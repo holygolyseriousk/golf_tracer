@@ -30,7 +30,24 @@
     }
 
 
-    function renderSettingsTab() { renderMyClubsList(); updatePracticeCountBadge(); syncGeminiKeyUI(); }
+    function renderSettingsTab() {
+      renderMyClubsList();
+      updatePracticeCountBadge();
+      syncGeminiKeyUI();
+      if (window.GolfDB && window.GolfDB.getStorageStats) {
+        window.GolfDB.getStorageStats().then(st => {
+          const b = document.getElementById('settings-db-status-badge');
+          if (!b) return;
+          if (st.connected) {
+            b.innerText = `💾 내부DB · ${st.kb}KB`;
+            b.className = 'text-[9px] font-black px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap';
+          } else {
+            b.innerText = '💾 기본저장소';
+            b.className = 'text-[9px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap';
+          }
+        });
+      }
+    }
 
 
     window.playerStance = localStorage.getItem('vibe_golf_stance') || 'Left';
@@ -48,9 +65,45 @@
         syncSGBenchmarkSelectors();
     });
 
+    function reloadAllInMemoryStoresFromStorage() {
+        syncLocalDatabase();
+        const savedPrac = localStorage.getItem('vibe_golf_practice_shots');
+        if (savedPrac) { try { practiceShotsDatabase = JSON.parse(savedPrac); } catch (_) {} }
+        const savedCourses = localStorage.getItem('vibe_golf_courses_v2');
+        if (savedCourses) { try { customGolfCourseMap = JSON.parse(savedCourses); } catch (_) {} }
+        const savedClubs = localStorage.getItem('vibe_golf_my_clubs');
+        if (savedClubs) { try { myClubs = JSON.parse(savedClubs); } catch (_) {} }
+        const savedNotes = localStorage.getItem('vibe_golf_yardage_notes');
+        if (savedNotes) { try { yardageNotesMap = JSON.parse(savedNotes); } catch (_) {} }
+        const savedStance = localStorage.getItem('vibe_golf_stance');
+        if (savedStance) window.playerStance = savedStance;
+        const savedBench = localStorage.getItem('vibe_golf_sg_benchmark');
+        if (savedBench && SG_BENCHMARKS[savedBench]) window.sgBenchmark = savedBench;
+    }
+
     ensureLocalCloudMetadata();
     buildRoundHistoryListView();
     switchTab(1);
+
+    // IndexedDB 비동기 수화(Hydration) & 기존 데이터 자동 이관
+    if (window.GolfDB && window.GolfDB.initAndHydrate) {
+        window.GolfDB.initAndHydrate().then((info) => {
+            reloadAllInMemoryStoresFromStorage();
+            ensureLocalCloudMetadata();
+            if (info && info.restoredKeys > 0) {
+                buildRoundHistoryListView();
+                if (!document.getElementById('tab-statistics').classList.contains('hidden')) renderStatisticsDashboard();
+                if (!document.getElementById('tab-settings').classList.contains('hidden')) renderSettingsTab();
+            }
+        }).catch((err) => console.warn('[GolfDB] init error:', err));
+    }
+
+    // 오프라인 PWA Service Worker 등록
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('[SW] register failed:', err));
+        });
+    }
 
 window.resetApp = function() {
     if (confirm("정말 모든 라운드 기록과 클럽 세팅을 삭제하시겠습니까?\n이 작업은 절대 복구할 수 없습니다.")) {

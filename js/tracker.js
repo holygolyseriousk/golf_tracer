@@ -818,7 +818,7 @@ window.handleHoleDistanceChange = function() {
                     orderTag: formatShotOrdinal(prevValidOrder + 1),
                     gpsDistance: parseFloat(ps.gpsDistance) || (gpsTraveledM && gpsTraveledM > 0 ? gpsTraveledM : 0),
                     isPutter: prevIsPutt,
-                    isTeeMode: (!prevIsPutt && (prevValidOrder === 0 || isTee(ps.landing)) && curPar > 3),
+                    isTeeMode: (!prevIsPutt && (prevValidOrder === 0 || isTee(ps.landing) || ps.landing === '티박스' || isDriver(ps.club)) && curPar > 3),
                     trajectory: ps.trajectory || (prevIsPutt ? 'ST/FL' : 'ST'),
                     targetMiss: ps.targetMiss || '',
                     shortSide: !!ps.shortSide,
@@ -1764,7 +1764,7 @@ window.handleHoleDistanceChange = function() {
             if (targetMissSection) {
                 targetMissSection.classList.remove('hidden');
                 const currentPar = parBoardData[currentHole] || 4;
-                const isTeeMode = ((st.shotOrder === 0 || isTee(st.landing)) && currentPar > 3);
+                const isTeeMode = ((st.shotOrder === 0 || isTee(st.landing) || st.landing === '티박스' || isDriver(st.club)) && currentPar > 3);
                 const lblEl = document.getElementById('modal-target-miss-label');
                 const ssBtn = document.getElementById('btn-modal-shortside');
                 const tmGrid = document.getElementById('modal-target-miss-grid');
