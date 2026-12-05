@@ -401,7 +401,7 @@ window.activateShotTracker = function(isResume) {
                 const newDist = window.lastSelectedGreen === '우그린' ? (parseFloat(parts[1]) || parseFloat(parts[0])) : parseFloat(parts[0]);
                 if (newDist > 0) {
                     holeDistanceCache[currentHole] = newDist;
-                    document.getElementById('hole-distance').value = newDist;
+                    document.getElementById('hole-distance').value = toDisplayField(newDist, 0);
                     handlePinChange();
                     return;
                 }
@@ -439,7 +439,7 @@ window.activateShotTracker = function(isResume) {
 
         let shots = window.currentRoundHoleShots[currentHole];
         if (shots && shots.length > 0) {
-            let base = parseFloat(document.getElementById('hole-distance').value) || 340;
+            let base = holeDistanceCache[currentHole] || 340;
             if (window.lastSelectedPin === '앞핀') base -= 10;
             else if (window.lastSelectedPin === '백핀') base += 10;
             
@@ -455,8 +455,9 @@ window.activateShotTracker = function(isResume) {
     };
 
 window.handleHoleDistanceChange = function() { 
-      let dist = parseFloat(document.getElementById('hole-distance').value) || 340;
-      holeDistanceCache[currentHole] = Math.round(dist * 10) / 10; 
+      let rawInput = parseFloat(document.getElementById('hole-distance').value);
+      let distM = (!isNaN(rawInput) && rawInput > 0) ? fromInputField(rawInput, 1) : 340;
+      holeDistanceCache[currentHole] = Math.round(distM * 10) / 10; 
       handlePinChange(); 
     };
     function updateHoleView() {
@@ -503,7 +504,9 @@ window.handleHoleDistanceChange = function() {
               }
           }
       }
-      document.getElementById('hole-distance').value = displayDist;
+      const holeDistLbl = document.getElementById('hole-dist-unit-label');
+      if (holeDistLbl) holeDistLbl.innerText = `전체거리(${getFieldUnit(true)})`;
+      document.getElementById('hole-distance').value = toDisplayField(displayDist, 0);
       
       document.getElementById('hole-pin').value = (window.currentRoundPins && window.currentRoundPins[currentHole]) ? window.currentRoundPins[currentHole] : (window.lastSelectedPin || "중핀");
 
@@ -522,7 +525,7 @@ window.handleHoleDistanceChange = function() {
           const defaultIron = myClubs.find(c => c.name.includes("7번") || c.name.toUpperCase() === "7I")?.name || myClubs[Math.floor(myClubs.length/2)]?.name;
           const defaultPutter = myClubs.find(c => isPutter(c.name))?.name || myClubs[myClubs.length-1]?.name;
           
-          let baseDist = parseFloat(document.getElementById('hole-distance').value) || 340;
+          let baseDist = holeDistanceCache[currentHole] || 340;
           let pin = document.getElementById('hole-pin').value;
           if (pin === '앞핀') baseDist -= 10; else if (pin === '백핀') baseDist += 10;
 
@@ -578,7 +581,7 @@ window.handleHoleDistanceChange = function() {
          tr.innerHTML = `
             <td class="py-2.5 text-center w-[10%] active:bg-gray-200" onclick="event.stopPropagation(); toggleMulligan(${idx});">${orderHtml}</td>
             <td class="py-2.5 pl-0.5 w-[22%] font-black text-[12px] sm:text-xs text-gray-800">${shot.club}</td>
-            <td class="py-2.5 w-[18%] font-black text-center text-emerald-700 text-[12px] sm:text-xs leading-tight">${shot.distance}m${(shot.gpsDistance && parseFloat(shot.gpsDistance) > 0) ? `<br><span class="text-[8.5px] font-black text-indigo-600">📍${shot.gpsDistance}m</span>` : ''}</td>
+            <td class="py-2.5 w-[18%] font-black text-center text-emerald-700 text-[12px] sm:text-xs leading-tight">${(isPutter(shot.club) || isConcede(shot.club) || isHoleIn(shot.club)) ? fmtPuttDist(shot.distance, 1) : fmtFieldDist(shot.distance, 0)}${(shot.gpsDistance && parseFloat(shot.gpsDistance) > 0) ? `<br><span class="text-[8.5px] font-black text-indigo-600">📍${fmtFieldDist(shot.gpsDistance, 0)}</span>` : ''}</td>
             <td class="py-2.5 w-[20%] font-bold text-center text-[10px] sm:text-[11px] leading-tight break-keep">${formatTraj(shot.trajectory)}</td>
             <td class="py-2.5 w-[20%] font-bold text-center text-[10px] sm:text-[11px] leading-tight break-keep">${lieColHtml}</td>
             <td class="py-2.5 text-center w-[10%] active:bg-gray-200"><button onclick="event.stopPropagation(); deleteShot(${idx});" class="text-gray-300 hover:text-red-500 font-bold text-lg leading-none transition-colors">×</button></td>
@@ -758,7 +761,7 @@ window.handleHoleDistanceChange = function() {
                     }
                 }
             } else {
-                let base = parseFloat(document.getElementById('hole-distance').value) || 340;
+                let base = holeDistanceCache[currentHole] || 340;
                 let pin = document.getElementById('hole-pin').value;
                 if (pin === '앞핀') base -= 10; else if (pin === '백핀') base += 10;
                 defDist = base;
@@ -854,8 +857,23 @@ window.handleHoleDistanceChange = function() {
 
     window.closeShotModal = function() { document.getElementById('shot-input-modal').classList.add('hidden'); }
     
+    window.onModalDistInputChanged = function(val) {
+        const st = window.modalShotState;
+        const isPt = isPutter(st.club) || isConcede(st.club) || isHoleIn(st.club);
+        st.distance = isPt ? fromInputPutt(val, 2) : fromInputField(val, 1);
+        renderModalCaddyInsight();
+    };
+
     window.adjModalDist = function(val) {
-        window.modalShotState.distance = Math.max(0, window.modalShotState.distance + val);
+        const st = window.modalShotState;
+        const isPt = isPutter(st.club) || isConcede(st.club) || isHoleIn(st.club);
+        if (isPt) {
+            const curDisp = toDisplayPutt(st.distance, 1);
+            st.distance = Math.max(0, fromInputPutt(Math.max(0, curDisp + val), 2));
+        } else {
+            const curDisp = toDisplayField(st.distance, 0);
+            st.distance = Math.max(0, fromInputField(Math.max(0, curDisp + val), 1));
+        }
         renderModalUI();
     }
     
@@ -1546,7 +1564,13 @@ window.handleHoleDistanceChange = function() {
         const isNewShotMode = (window.modalEditingIdx === -1);
         const hasPrevCard = (isNewShotMode && pst && pst.prevIdx >= 0);
 
-        document.getElementById('modal-dist-input').value = st.distance;
+        const isPuttDistMode = isPutter(st.club) || isConcede(st.club) || isHoleIn(st.club);
+        const activeUnitTxt = isPuttDistMode ? getPuttUnit() : getFieldUnit();
+        const mDistLbl = document.getElementById('modal-dist-label');
+        const mDistUnit = document.getElementById('modal-dist-unit');
+        if (mDistLbl) mDistLbl.innerText = `🎯 남은 거리 (${activeUnitTxt})`;
+        if (mDistUnit) mDistUnit.innerText = activeUnitTxt;
+        document.getElementById('modal-dist-input').value = isPuttDistMode ? toDisplayPutt(st.distance, 1) : toDisplayField(st.distance, 0);
 
         // 0. ⏮️ 직전 샷 결과 마감 카드 (새 샷 추가 / GPS 종료 시에만 표시)
         const prevCard = document.getElementById('modal-prev-result-card');
@@ -1572,7 +1596,7 @@ window.handleHoleDistanceChange = function() {
 
                 const prevTitle = document.getElementById('modal-prev-result-title');
                 if (prevTitle) {
-                    const gpsTag = pst.gpsDistance > 0 ? ` · 📍${pst.gpsDistance}m` : '';
+                    const gpsTag = pst.gpsDistance > 0 ? ` · 📍${fmtFieldDist(pst.gpsDistance, 0)}` : '';
                     prevTitle.innerText = `⏮️ 직전 샷 결과 (${pst.orderTag} ${pst.club}${gpsTag})`;
                 }
 
@@ -1838,7 +1862,7 @@ window.handleHoleDistanceChange = function() {
         const s = window.modalShotState;
         const sub = document.getElementById('concede-putt-subtitle');
         if (sub) {
-            const distTxt = (parseFloat(s.distance) || 0) > 0 ? `${s.distance}m 퍼트` : '방금 퍼트';
+            const distTxt = (parseFloat(s.distance) || 0) > 0 ? `${fmtPuttDist(s.distance, 1)} 퍼트` : '방금 퍼트';
             sub.innerText = `${distTxt}가 홀컵 기준으로 어디에 멈췄나요? (터치 시 바로 저장)`;
         }
         const grid = document.getElementById('concede-putt-9way-grid');
@@ -1989,7 +2013,8 @@ window.handleHoleDistanceChange = function() {
 
     function saveCurrentHoleDataSilent() {
       if(!document.getElementById('shot-tracker-box') || document.getElementById('shot-tracker-box').classList.contains('hidden')) return;
-      holeDistanceCache[currentHole] = parseFloat(document.getElementById('hole-distance').value) || 340;
+      const rawHoleDistInp = parseFloat(document.getElementById('hole-distance').value);
+      if (!isNaN(rawHoleDistInp) && rawHoleDistInp > 0) holeDistanceCache[currentHole] = fromInputField(rawHoleDistInp, 1);
       window.lastSelectedPin = document.getElementById('hole-pin').value;
       if(!window.currentRoundPins) window.currentRoundPins = {}; window.currentRoundPins[currentHole] = window.lastSelectedPin;
       if(!window.currentRoundLayouts) window.currentRoundLayouts = {}; if(document.getElementById('hole-layout')) window.currentRoundLayouts[currentHole] = document.getElementById('hole-layout').value;

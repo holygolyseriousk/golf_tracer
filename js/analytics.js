@@ -1050,7 +1050,7 @@
 document.getElementById('analysis-filter-container').classList.add('hidden');
       document.getElementById('target-analysis-title').innerText = round.courseName; 
       document.getElementById('target-analysis-date').innerText = `📅 ${round.date}   ⏰ ${round.time || ''}`; 
-      document.getElementById('target-analysis-distance').innerText = `🛣️ 총 전장: ${(round.totalDistance || 6120).toLocaleString()} M`;
+      document.getElementById('target-analysis-distance').innerText = `🛣️ 총 전장: ${toDisplayField(round.totalDistance || 6120, 0).toLocaleString()} ${getFieldUnit(true)}`;
 
       // 💡 추가: 홀별 경사도(holeElevations)를 평균 내어 화면에 표기
       let elevSum = 0;
@@ -1496,11 +1496,11 @@ document.getElementById('analysis-filter-container').classList.add('hidden');
       document.getElementById('an-killer-3putt').innerHTML = fmtPct(threePuttHoles, puttHoles);
       document.getElementById('an-score-db-rate').innerHTML = fmtPct(dbCount, evalHoles);
 
-      document.getElementById('an-dist-driver-avg').innerText = dCnt > 0 ? `${Math.round((dSum / dCnt) * 10) / 10} M` : "0 M"; document.getElementById('an-dist-max-tee').innerText = `${Math.round(maxTee * 10) / 10} M`;
+      document.getElementById('an-dist-driver-avg').innerText = dCnt > 0 ? `${toDisplayField(dSum / dCnt, 1)} ${getFieldUnit(true)}` : `0 ${getFieldUnit(true)}`; document.getElementById('an-dist-max-tee').innerText = `${toDisplayField(maxTee, 1)} ${getFieldUnit(true)}`;
       document.getElementById('an-strat-fw').innerHTML = fmtPct(fwHits, fwChances); document.getElementById('an-slice-rate').innerHTML = fmtPct(sliceCount, teeShotCount); document.getElementById('an-hook-rate').innerHTML = fmtPct(hookCount, teeShotCount);
 
       document.getElementById('an-score-gir').innerHTML = fmtPct(girHits, evalHoles); document.getElementById('an-scoring-gir').innerHTML = fmtPct(scoringHits, scoringChances);
-      document.getElementById('an-gir-dist').innerText = girDistCount > 0 ? `${(girDistSum / girDistCount).toFixed(1)} M` : "0.0 M"; document.getElementById('an-gir-putt-avg').innerText = girPuttCount > 0 ? `${(girPuttSum/girPuttCount).toFixed(1)} 개` : "0.0 개";
+      document.getElementById('an-gir-dist').innerText = girDistCount > 0 ? `${toDisplayPutt(girDistSum / girDistCount, 1).toFixed(1)} ${getPuttUnit(true)}` : `0.0 ${getPuttUnit(true)}`; document.getElementById('an-gir-putt-avg').innerText = girPuttCount > 0 ? `${(girPuttSum/girPuttCount).toFixed(1)} 개` : "0.0 개";
       
       let avgMissExtraVal = missedGirCount > 0 ? (missedGirExtraStrokesSum / missedGirCount) : 0; let extraSign = avgMissExtraVal > 0 ? "+" : "";
       document.getElementById('an-missed-extra-strokes').innerText = `${extraSign}${avgMissExtraVal.toFixed(1)} 타`;
@@ -1520,7 +1520,7 @@ document.getElementById('analysis-filter-container').classList.add('hidden');
       document.getElementById('an-missed-lie-dist').innerHTML = missLieHtml;
 
       document.getElementById('an-score-scrambling').innerHTML = fmtPct(scramblingSuccess, scramblingChances); document.getElementById('an-short-sand').innerHTML = fmtPct(sandSaves, grBunkerHits);
-      document.getElementById('an-appr-30').innerText = appr30Count > 0 ? `${(appr30Sum / appr30Count).toFixed(1)} M` : "0.0 M"; document.getElementById('an-appr-50').innerText = appr50Count > 0 ? `${(appr50Sum / appr50Count).toFixed(1)} M` : "0.0 M";
+      document.getElementById('an-appr-30').innerText = appr30Count > 0 ? `${toDisplayPutt(appr30Sum / appr30Count, 1).toFixed(1)} ${getPuttUnit(true)}` : `0.0 ${getPuttUnit(true)}`; document.getElementById('an-appr-50').innerText = appr50Count > 0 ? `${toDisplayPutt(appr50Sum / appr50Count, 1).toFixed(1)} ${getPuttUnit(true)}` : `0.0 ${getPuttUnit(true)}`;
 
       document.getElementById('an-putt-total-main').innerText = puttHoles > 0 ? `${totalPutts} 개` : "0 개";
       let mainSuccRate = totalPuttAttempts > 0 ? Math.round((totalPuttSuccess/totalPuttAttempts)*100) : 0;
@@ -1530,7 +1530,7 @@ document.getElementById('analysis-filter-container').classList.add('hidden');
       document.getElementById('p-mod-avg').innerText = puttHoles > 0 ? `${(totalPutts/puttHoles).toFixed(1)} 개` : "0.0 개";
       document.getElementById('p-mod-gir').innerText = girPuttCount > 0 ? `${(girPuttSum/girPuttCount).toFixed(1)} 개` : "0.0 개";
       document.getElementById('p-mod-3putt').innerHTML = `${threePuttHoles}회 <span class="text-[10px]">(${puttHoles > 0 ? Math.round(threePuttHoles/puttHoles*100) : 0}%)</span>`;
-      document.getElementById('p-mod-rem').innerText = firstPuttRemCount > 0 ? `${(firstPuttRemSum/firstPuttRemCount).toFixed(1)} m` : "0.0 m";
+      document.getElementById('p-mod-rem').innerText = firstPuttRemCount > 0 ? `${toDisplayPutt(firstPuttRemSum/firstPuttRemCount, 1).toFixed(1)} ${getPuttUnit()}` : `0.0 ${getPuttUnit()}`;
       document.getElementById('p-mod-concede').innerText = `${concedeCount} 개`;
 
 document.getElementById('putt-mod-safety').innerText = safetyChances > 0 ? Math.round((safetySuccess/safetyChances)*100) + '%' : '--%';
@@ -1558,7 +1558,7 @@ document.getElementById('putt-mod-safety').innerText = safetyChances > 0 ? Math.
               document.getElementById(distId).innerText = '평균 --m';
           } else {
               document.getElementById(rateId).innerText = Math.round((s.succ / s.att) * 100) + '%';
-              document.getElementById(distId).innerText = '평균 ' + (s.distSum / s.att).toFixed(1) + 'm';
+              document.getElementById(distId).innerText = '평균 ' + toDisplayPutt(s.distSum / s.att, 1).toFixed(1) + getPuttUnit();
           }
       };
 
@@ -1612,6 +1612,7 @@ document.getElementById('putt-mod-safety').innerText = safetyChances > 0 ? Math.
       let missions = [];
       const bLabelNow = (SG_BENCHMARKS[window.sgBenchmark] || SG_BENCHMARKS.single).label;
       const sgLabelsKo = { Driver: '드라이버', WoodLong: '우드/롱아이언', MidShort: '미들/숏아이언', Wedge: '웨지', Putter: '퍼터' };
+      const sgClubDefault = { Driver: 'DR', WoodLong: '3W', MidShort: '7I', Wedge: 'SW', Putter: 'PT' };
       const sgSorted = Object.keys(roundSG)
           .filter(k => roundSGUsed[k] > 0 && roundSG[k] < -0.3)
           .sort((a, b) => roundSG[a] - roundSG[b]);
@@ -1626,29 +1627,103 @@ document.getElementById('putt-mod-safety').innerText = safetyChances > 0 ? Math.
               Wedge: `30·50·80m 구간별 핀이 아닌 '낙구 지점(캐리)' 반경 5m 안착 7/10 게임`,
               Putter: `2m 클러치 10연속 성공 + 10m 롱퍼트 반경 1m 존 안착 8/10 루틴`
           };
-          missions.push(`📉 <b>${bLabelNow} 기준 최대 손실은 [${sgLabelsKo[worstKey]}](-${worstLoss}타)</b>입니다 → ${drillMap[worstKey]}.`);
+          missions.push({
+              key: `${round.id}::sg_${worstKey}`,
+              label: `${sgLabelsKo[worstKey]} 집중 보완`,
+              club: sgClubDefault[worstKey] || '7I',
+              target: 10,
+              html: `📉 <b>${bLabelNow} 기준 최대 손실은 [${sgLabelsKo[worstKey]}](-${worstLoss}타)</b>입니다 → ${drillMap[worstKey]}.`
+          });
       }
 
       let threePuttRate = puttHoles > 0 ? (threePuttHoles / puttHoles) : 0;
       if (threePuttRate >= 0.15 || threePuttHoles >= 2) {
-          missions.push(`🎯 쓰리펏이 ${threePuttHoles}회(${Math.round(threePuttRate*100)}%) 발생했습니다. 퍼팅매트에서 1st 펏 후 1m 이내 붙이기 거리감을 집중 점검하세요.`);
+          missions.push({
+              key: `${round.id}::three_putt`,
+              label: '퍼팅 거리감(3퍼트 방지)',
+              club: 'PT',
+              target: 10,
+              html: `🎯 쓰리펏이 ${threePuttHoles}회(${Math.round(threePuttRate*100)}%) 발생했습니다. 퍼팅매트에서 1st 펏 후 1m 이내 붙이기 거리감을 집중 점검하세요.`
+          });
       }
       if (teePen >= 2 || (fwChances > 0 && (fwHits / fwChances) < 0.4)) {
-          missions.push(`🚀 티샷 페널티(${teePen}회)·페어웨이 안착률 저하가 있었습니다. 스윙 스피드보다 체중 이동·일관된 템포와 에이밍 루틴을 먼저 고정하세요.`);
+          missions.push({
+              key: `${round.id}::tee_pen`,
+              label: '티샷 템포·에이밍 고정',
+              club: 'DR',
+              target: 10,
+              html: `🚀 티샷 페널티(${teePen}회)·페어웨이 안착률 저하가 있었습니다. 스윙 스피드보다 체중 이동·일관된 템포와 에이밍 루틴을 먼저 고정하세요.`
+          });
       }
       let scramRate = scramblingChances > 0 ? (scramblingSuccess / scramblingChances) : 1;
       if (scramblingChances >= 3 && scramRate < 0.3) {
-          missions.push(`⛳ 스크램블링(${Math.round(scramRate*100)}%)이 아쉬웠습니다. 그린 주변 10~30m에서 런까지 계산한 캐리 스팟 공략을 정리해 보세요.`);
+          missions.push({
+              key: `${round.id}::scrambling`,
+              label: '그린 주변 숏게임(10~30m)',
+              club: 'SW',
+              target: 10,
+              html: `⛳ 스크램블링(${Math.round(scramRate*100)}%)이 아쉬웠습니다. 그린 주변 10~30m에서 런까지 계산한 캐리 스팟 공략을 정리해 보세요.`
+          });
       }
       if (dbCount >= 3) {
-          missions.push(`🚨 더블보기 이상이 ${dbCount}홀 나왔습니다. 트러블 상황에서 원온 욕심 대신 보기로 막는 탈출 전략이 필요합니다.`);
+          missions.push({
+              key: `${round.id}::double_bogey`,
+              label: '트러블 탈출·레이업 컨트롤',
+              club: '7I',
+              target: 10,
+              html: `🚨 더블보기 이상이 ${dbCount}홀 나왔습니다. 트러블 상황에서 원온 욕심 대신 보기로 막는 탈출 전략이 필요합니다.`
+          });
       }
       if (missions.length === 0) {
-          missions.push("🌟 전반적으로 빈틈없는 안정적인 샷을 보여주었습니다! 현재의 좋은 템포와 리듬을 기억하며 가볍게 몸만 풀어주세요.");
+          missions.push({
+              key: `${round.id}::maintain`,
+              label: '템포 유지 가벼운 워밍업',
+              club: '7I',
+              target: 5,
+              html: `🌟 전반적으로 빈틈없는 안정적인 샷을 보여주었습니다! 현재의 좋은 템포와 리듬을 기억하며 가볍게 몸만 풀어주세요.`
+          });
       }
 
-      const missionContainer = document.getElementById('an-practice-missions');
-      missionContainer.innerHTML = missions.map(m => `<li class="break-keep">• ${m}</li>`).join('');
+      window.currentRoundMissionsList = missions;
+      window.renderCurrentRoundMissions = function() {
+          const missionContainer = document.getElementById('an-practice-missions');
+          if (!missionContainer) return;
+          const list = window.currentRoundMissionsList || [];
+          missionContainer.innerHTML = list.map((m, idx) => {
+              const prog = (typeof getMissionProgress === 'function')
+                  ? getMissionProgress(m.key, m.target)
+                  : { count: 0, target: m.target, completed: false, completedDate: null, lastPracticeDate: null };
+              const pct = Math.min(100, Math.round((prog.count / Math.max(1, prog.target)) * 100));
+              const cardCls = prog.completed
+                  ? 'bg-emerald-50/90 border-emerald-300 hover:bg-emerald-100/70'
+                  : 'bg-white/90 border-indigo-200 hover:bg-indigo-100/60';
+              const statusBadge = prog.completed
+                  ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-black shrink-0">✅ 완료 (${prog.completedDate || prog.lastPracticeDate || ''})</span>`
+                  : `<span class="px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 border border-indigo-200 text-[9px] font-black shrink-0">🎯 ${prog.count}/${prog.target}샷 · 연습입력 ❯</span>`;
+              const lastDateTxt = (!prog.completed && prog.lastPracticeDate)
+                  ? `<span class="text-[8.5px] text-slate-400 font-semibold">최근 연습: ${prog.lastPracticeDate}</span>`
+                  : `<span class="text-[8.5px] text-indigo-400 font-semibold">추천 클럽: ${m.club}</span>`;
+              return `<li onclick="startPracticeForMission(${idx})" class="cursor-pointer rounded-xl border p-2.5 transition-all active:scale-[0.99] space-y-1.5 ${cardCls}">
+                  <div class="text-[10.5px] leading-snug break-keep ${prog.completed ? 'text-emerald-900 line-through decoration-emerald-400/70' : 'text-indigo-900'}">${m.html}</div>
+                  <div class="flex items-center justify-between gap-2 pt-0.5">
+                      ${lastDateTxt}
+                      ${statusBadge}
+                  </div>
+                  <div class="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
+                      <div class="h-full ${prog.completed ? 'bg-emerald-500' : 'bg-indigo-500'} transition-all duration-300" style="width:${pct}%"></div>
+                  </div>
+              </li>`;
+          }).join('');
+      };
+
+      window.startPracticeForMission = function(idx) {
+          const list = window.currentRoundMissionsList || [];
+          const m = list[idx];
+          if (!m) return;
+          openPracticeInputModal(null, { key: m.key, label: m.label, club: m.club, target: m.target });
+      };
+
+      window.renderCurrentRoundMissions();
 
       document.getElementById('analysis-dashboard-view').classList.remove('hidden');
     }

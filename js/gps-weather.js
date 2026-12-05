@@ -346,7 +346,7 @@
             if (cancelBtn) cancelBtn.classList.add('hidden');
         } else if (mode === 'tracking') {
             btn.disabled = false;
-            btn.innerHTML = `<span class="text-[11px] font-black">🔴 공 도착 (${Math.round(distM)}m)</span><span class="text-[8.5px] font-semibold text-rose-100 mt-0.5">터치하여 비거리 기록</span>`;
+            btn.innerHTML = `<span class="text-[11px] font-black">🔴 공 도착 (${fmtFieldDist(distM, 0)})</span><span class="text-[8.5px] font-semibold text-rose-100 mt-0.5">터치하여 비거리 기록</span>`;
             btn.className = 'flex-1 min-w-0 py-2 px-2 bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white border border-rose-700 rounded-xl shadow-sm transition-all flex flex-col items-center justify-center leading-tight';
             if (cancelBtn) cancelBtn.classList.remove('hidden');
         } else {
@@ -425,7 +425,7 @@
             cancelShotGpsMeasure();
 
             const shots = window.currentRoundHoleShots[currentHole] || [];
-            let prevDist = parseFloat(document.getElementById('hole-distance')?.value) || holeDistanceCache[currentHole] || 340;
+            let prevDist = holeDistanceCache[currentHole] || 340;
             let prevShotIdx = -1;
             for (let i = shots.length - 1; i >= 0; i--) {
                 const s = shots[i];

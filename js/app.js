@@ -75,6 +75,13 @@
     window.changePlayerUnit = function(val) {
         window.playerUnit = (val === 'yd') ? 'yd' : 'm';
         localStorage.setItem('vibe_golf_unit', window.playerUnit);
+        // 열려 있는 모든 뷰를 새 단위(m 또는 yd/ft)로 즉시 갱신
+        renderMyClubsList();
+        if (!document.getElementById('shot-tracker-box').classList.contains('hidden')) updateHoleView();
+        if (!document.getElementById('tab-statistics').classList.contains('hidden')) renderStatisticsDashboard();
+        if (!document.getElementById('tab-analysis').classList.contains('hidden') && window.currentAnalysisRound) loadTargetRoundAnalysisData();
+        if (document.getElementById('tab-precision') && !document.getElementById('tab-precision').classList.contains('hidden')) renderPrecisionDashboard();
+        if (document.getElementById('modal-practice-list') && !document.getElementById('modal-practice-list').classList.contains('hidden')) renderPracticeDataList();
     };
 
     window.changeDefaultTee = function(val) {
@@ -92,6 +99,8 @@
         syncLocalDatabase();
         const savedPrac = localStorage.getItem('vibe_golf_practice_shots');
         if (savedPrac) { try { practiceShotsDatabase = JSON.parse(savedPrac); } catch (_) {} }
+        const savedMissions = localStorage.getItem('vibe_golf_mission_progress');
+        if (savedMissions) { try { missionProgressMap = JSON.parse(savedMissions); } catch (_) {} }
         const savedCourses = localStorage.getItem('vibe_golf_courses_v2');
         if (savedCourses) { try { customGolfCourseMap = JSON.parse(savedCourses); } catch (_) {} }
         const savedClubs = localStorage.getItem('vibe_golf_my_clubs');

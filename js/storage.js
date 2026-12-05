@@ -1,3 +1,55 @@
+    // =========================================================================
+    // 📏 실시간 거리 단위 변환 헬퍼 (DB는 항상 미터(m) 저장 · 화면 표시만 m ↔ yd/ft 변환)
+    // =========================================================================
+    const YARD_PER_METER = 1.0936133;
+    const FEET_PER_METER = 3.2808399;
+
+    function isYardMode() {
+        return (window.playerUnit || localStorage.getItem('vibe_golf_unit') || 'm') === 'yd';
+    }
+    function getFieldUnit(upper = false) {
+        const u = isYardMode() ? 'yd' : 'm';
+        return upper ? u.toUpperCase() : u;
+    }
+    function getPuttUnit(upper = false) {
+        const u = isYardMode() ? 'ft' : 'm';
+        return upper ? u.toUpperCase() : u;
+    }
+    function toDisplayField(mVal, dec = 0) {
+        const v = parseFloat(mVal);
+        if (isNaN(v)) return 0;
+        const conv = isYardMode() ? (v * YARD_PER_METER) : v;
+        const mult = Math.pow(10, dec);
+        return Math.round(conv * mult) / mult;
+    }
+    function fromInputField(dispVal, dec = 1) {
+        const v = parseFloat(dispVal);
+        if (isNaN(v)) return 0;
+        const m = isYardMode() ? (v / YARD_PER_METER) : v;
+        const mult = Math.pow(10, dec);
+        return Math.round(m * mult) / mult;
+    }
+    function toDisplayPutt(mVal, dec = 1) {
+        const v = parseFloat(mVal);
+        if (isNaN(v)) return 0;
+        const conv = isYardMode() ? (v * FEET_PER_METER) : v;
+        const mult = Math.pow(10, dec);
+        return Math.round(conv * mult) / mult;
+    }
+    function fromInputPutt(dispVal, dec = 2) {
+        const v = parseFloat(dispVal);
+        if (isNaN(v)) return 0;
+        const m = isYardMode() ? (v / FEET_PER_METER) : v;
+        const mult = Math.pow(10, dec);
+        return Math.round(m * mult) / mult;
+    }
+    function fmtFieldDist(mVal, dec = 0, upper = false) {
+        return `${toDisplayField(mVal, dec)}${getFieldUnit(upper)}`;
+    }
+    function fmtPuttDist(mVal, dec = 1, upper = false) {
+        return `${toDisplayPutt(mVal, dec)}${getPuttUnit(upper)}`;
+    }
+
 // CHANG Golf Shot Tracker Pro v7.5 — State, Storage, Cloud Metadata, Backup & Course/Club Management
     // =========================================================================
     // ☁️ 클라우드 동기화 & PC 확장 대비 메타데이터 표준 헬퍼 (Offline-First)
@@ -1550,17 +1602,27 @@ function getClubActualAvgDistance(clubName) {
     function renderMyClubsList() {
       const container = document.getElementById('my-clubs-container'); container.innerHTML = '';
       myClubs.forEach((club, index) => {
-        const avgDist = getClubActualAvgDistance(club.name); const tr = document.createElement('tr');
+        const avgDist = parseFloat(getClubActualAvgDistance(club.name)) || 0;
+        const isPt = isPutter(club.name);
+        const dispCfg = isPt ? toDisplayPutt(club.distance, 0) : toDisplayField(club.distance, 0);
+        const dispAvg = avgDist > 0 ? (isPt ? fmtPuttDist(avgDist, 1) : fmtFieldDist(avgDist, 1)) : '-';
+        const tr = document.createElement('tr');
         tr.innerHTML = `<td class="py-1 px-1 text-center border-b"><div class="flex flex-col items-center gap-0.5"><button onclick="moveClub(${index}, -1)" class="text-gray-400 bg-gray-100 rounded px-1 text-[10px]">▲</button><button onclick="moveClub(${index}, 1)" class="text-gray-400 bg-gray-100 rounded px-1 text-[10px]">▼</button></div></td>
           <td class="py-1 px-1 border-b"><input type="text" value="${club.name}" onchange="updateClubData(${index}, 'name', this.value)" class="w-full border rounded p-1 text-xs font-bold text-gray-700"></td>
-          <td class="py-1 px-1 border-b"><input type="number" value="${club.distance}" onchange="updateClubData(${index}, 'distance', this.value)" class="w-full border rounded p-1 text-xs font-bold text-center text-blue-600"></td>
-          <td class="py-1 px-1 border-b text-center font-black text-emerald-600">${avgDist > 0 ? avgDist : '-'}</td>
+          <td class="py-1 px-1 border-b"><input type="number" value="${dispCfg}" onchange="updateClubData(${index}, 'distance', this.value)" class="w-full border rounded p-1 text-xs font-bold text-center text-blue-600"></td>
+          <td class="py-1 px-1 border-b text-center font-black text-emerald-600">${dispAvg}</td>
           <td class="py-1 px-1 border-b text-center"><button onclick="deleteClub(${index})" class="text-red-400 font-bold px-2 text-base hover:text-red-600">×</button></td>`;
         container.appendChild(tr);
       });
     }
 
-    function updateClubData(idx, field, val) { if(field === 'distance') val = parseInt(val) || 0; myClubs[idx][field] = val; }
+    function updateClubData(idx, field, val) {
+      if (field === 'distance') {
+        const isPt = isPutter(myClubs[idx].name);
+        val = isPt ? Math.round(fromInputPutt(val, 1)) : Math.round(fromInputField(val, 1));
+      }
+      myClubs[idx][field] = val;
+    }
     function moveClub(idx, dir) { if(idx + dir < 0 || idx + dir >= myClubs.length) return; const t = myClubs[idx]; myClubs[idx] = myClubs[idx + dir]; myClubs[idx + dir] = t; renderMyClubsList(); }
     function deleteClub(idx) { if(!confirm("삭제하시겠습니까?")) return; myClubs.splice(idx, 1); renderMyClubsList(); }
     function addMyClub() { myClubs.push({ id: Date.now(), name: "새 클럽", distance: 100 }); renderMyClubsList(); }

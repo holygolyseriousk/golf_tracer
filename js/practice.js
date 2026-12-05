@@ -3,7 +3,46 @@
     // 🎯 연습모드 데이터 저장소 · OCR 자동인식 · 탄착군 · 필드 샷시퀀스 연동
     // =========================================================================
     let practiceShotsDatabase = JSON.parse(localStorage.getItem('vibe_golf_practice_shots') || '[]');
+    let missionProgressMap = JSON.parse(localStorage.getItem('vibe_golf_mission_progress') || '{}');
+    window.activePracticeMission = null;
     window.editingPracticeShotId = null;
+
+    function saveMissionProgressMap() {
+        localStorage.setItem('vibe_golf_mission_progress', JSON.stringify(missionProgressMap));
+    }
+
+    function getMissionProgress(missionKey, defaultTarget = 10) {
+        const cur = missionProgressMap[missionKey];
+        if (cur) return { count: cur.count || 0, target: cur.target || defaultTarget, completed: !!cur.completed, completedDate: cur.completedDate || null, lastPracticeDate: cur.lastPracticeDate || null };
+        return { count: 0, target: defaultTarget, completed: false, completedDate: null, lastPracticeDate: null };
+    }
+
+    function updatePracticeMissionBannerUI() {
+        const banner = document.getElementById('practice-mission-banner');
+        const titleEl = document.getElementById('practice-mission-banner-title');
+        const subEl = document.getElementById('practice-mission-banner-sub');
+        const badgeEl = document.getElementById('practice-mission-banner-badge');
+        if (!banner) return;
+        const m = window.activePracticeMission;
+        if (!m || !m.key) {
+            banner.classList.add('hidden');
+            return;
+        }
+        const prog = getMissionProgress(m.key, m.target || 10);
+        banner.classList.remove('hidden');
+        if (titleEl) titleEl.innerText = `🎯 ${m.label || '라운드 복기 미션'}`;
+        if (badgeEl) {
+            badgeEl.innerText = prog.completed ? `✅ ${prog.count}/${prog.target}` : `${prog.count}/${prog.target}샷`;
+            badgeEl.className = prog.completed
+                ? 'px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black shrink-0'
+                : 'px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-black shrink-0';
+        }
+        if (subEl) {
+            subEl.innerText = prog.completed
+                ? `완료됨 (${prog.completedDate || prog.lastPracticeDate || ''}) · 추가 연습도 기록 가능`
+                : `목표까지 ${Math.max(0, prog.target - prog.count)}샷 남음 · 저장 시 자동 카운트`;
+        }
+    }
     window.practiceDevSign = 'L';
     window.currentClubAnalysisCat = 'wood';
 
@@ -19,8 +58,11 @@
 
     function populatePracticeClubDropdown(selectEl, selectedVal) {
         if (!selectEl) return;
-        const clubs = myClubs.filter(c => c && c.name && !isPutter(c.name) && !isHoleIn(c.name) && !isConcede(c.name) && !isPenalty(c.name) && !isSpecialTee(c.name));
-        const list = clubs.length > 0 ? clubs : [{ name: 'DR' }, { name: '7I' }, { name: 'PW' }];
+        const clubs = myClubs.filter(c => c && c.name && !isHoleIn(c.name) && !isConcede(c.name) && !isPenalty(c.name) && !isSpecialTee(c.name));
+        const list = clubs.length > 0 ? clubs : [{ name: 'DR' }, { name: '7I' }, { name: 'PW' }, { name: 'PT' }];
+        if (selectedVal && !list.some(c => c.name === selectedVal)) {
+            list.push({ name: selectedVal });
+        }
         selectEl.innerHTML = list.map(c => `<option value="${c.name}" ${c.name === selectedVal ? 'selected' : ''}>${c.name}</option>`).join('');
         if (selectedVal && list.some(c => c.name === selectedVal)) selectEl.value = selectedVal;
     }
@@ -77,8 +119,9 @@
         });
     }
 
-    window.openPracticeInputModal = function(editId = null) {
+    window.openPracticeInputModal = function(editId = null, missionContext = null) {
         window.editingPracticeShotId = editId;
+        window.activePracticeMission = editId ? null : (missionContext || null);
         const titleEl = document.getElementById('practice-input-modal-title');
         const clubSel = document.getElementById('prac-club');
         const monSel = document.getElementById('prac-monitor');
@@ -90,7 +133,8 @@
         if (dbgDet) { dbgDet.classList.add('hidden'); dbgDet.open = false; }
 
         const lastItem = practiceShotsDatabase.length > 0 ? practiceShotsDatabase[practiceShotsDatabase.length - 1] : null;
-        const lastClub = lastItem ? lastItem.club : (myClubs[0]?.name || 'DR');
+        const missionClub = (missionContext && missionContext.club) ? missionContext.club : null;
+        const lastClub = missionClub || (lastItem ? lastItem.club : (myClubs[0]?.name || 'DR'));
         populatePracticeClubDropdown(clubSel, lastClub);
         clearPracticeFormInputs();
 
@@ -116,6 +160,7 @@
             setPracticeDevSign('L');
             if (advDet) advDet.open = false;
         }
+        updatePracticeMissionBannerUI();
         syncGeminiKeyUI();
         toggleModalGeminiKeyBox(!getSavedGeminiApiKey());
         document.getElementById('modal-practice-input').classList.remove('hidden');
@@ -559,13 +604,40 @@
             entry.smashFactor = Math.round((entry.ballSpeed / entry.headSpeed) * 100) / 100;
         }
 
+        const linkedMission = (!window.editingPracticeShotId && window.activePracticeMission && window.activePracticeMission.key)
+            ? window.activePracticeMission
+            : null;
+        if (linkedMission) {
+            entry.missionKey = linkedMission.key;
+        }
+
         stampCloudMeta(entry);
+        let justCompletedMission = false;
+        let missionProgNow = null;
+
         if (window.editingPracticeShotId) {
             const idx = practiceShotsDatabase.findIndex(p => p.id === window.editingPracticeShotId);
             if (idx !== -1) practiceShotsDatabase[idx] = entry;
             window.editingPracticeShotId = null;
         } else {
             practiceShotsDatabase.push(entry);
+            if (linkedMission) {
+                const prevProg = getMissionProgress(linkedMission.key, linkedMission.target || 10);
+                const nextCount = prevProg.count + 1;
+                const nowCompleted = prevProg.completed || (nextCount >= prevProg.target);
+                justCompletedMission = (!prevProg.completed && nowCompleted);
+                missionProgressMap[linkedMission.key] = {
+                    count: nextCount,
+                    target: prevProg.target,
+                    completed: nowCompleted,
+                    completedDate: nowCompleted ? (prevProg.completedDate || entry.date) : null,
+                    lastPracticeDate: entry.date
+                };
+                missionProgNow = missionProgressMap[linkedMission.key];
+                saveMissionProgressMap();
+                updatePracticeMissionBannerUI();
+                if (window.renderCurrentRoundMissions) window.renderCurrentRoundMissions();
+            }
         }
         savePracticeDatabase();
 
@@ -575,12 +647,22 @@
             const prevWrap = document.getElementById('practice-ocr-preview-wrap');
             if (prevWrap && statusEl) {
                 prevWrap.classList.remove('hidden');
-                statusEl.innerHTML = `✅ <b>${club} ${entry.distance}m</b> 저장 완료! 다음 샷을 입력하세요.`;
+                const distDisp = isPutter(club) ? fmtPuttDist(entry.distance, 1) : fmtFieldDist(entry.distance, 1);
+                if (justCompletedMission && missionProgNow) {
+                    statusEl.innerHTML = `🎉 <b>미션 목표(${missionProgNow.count}/${missionProgNow.target}샷) 달성 완료!</b> (${missionProgNow.completedDate})`;
+                } else if (missionProgNow) {
+                    statusEl.innerHTML = `✅ <b>${club} ${distDisp}</b> 저장! 미션 진행: <b>${missionProgNow.count}/${missionProgNow.target}샷</b>`;
+                } else {
+                    statusEl.innerHTML = `✅ <b>${club} ${distDisp}</b> 저장 완료! 다음 샷을 입력하세요.`;
+                }
             }
         } else {
             closeSettingModal('modal-practice-input');
             const listModal = document.getElementById('modal-practice-list');
             if (listModal && !listModal.classList.contains('hidden')) renderPracticeDataList();
+            if (justCompletedMission && missionProgNow) {
+                alert(`🎉 연습 미션 목표(${missionProgNow.count}/${missionProgNow.target}샷)를 달성했습니다!\n완료일: ${missionProgNow.completedDate}`);
+            }
         }
     };
 
@@ -603,8 +685,10 @@
 
     function formatDevText(dev) {
         const v = parseFloat(dev) || 0;
-        if (Math.abs(v) < 0.05) return '중앙 0m';
-        return v < 0 ? `L ${Math.abs(v).toFixed(1)}m` : `R ${v.toFixed(1)}m`;
+        const u = getFieldUnit();
+        if (Math.abs(v) < 0.05) return `중앙 0${u}`;
+        const disp = Math.abs(toDisplayField(v, 1)).toFixed(1);
+        return v < 0 ? `L ${disp}${u}` : `R ${disp}${u}`;
     }
 
     window.renderPracticeDataList = function() {
@@ -623,7 +707,7 @@
             ? (filtered.reduce((s, x) => s + (parseFloat(x.distance) || 0), 0) / filtered.length).toFixed(1)
             : '--';
         if (sumBar) {
-            sumBar.innerHTML = `<span>조회: <b>${filtered.length}샷</b> (전체 ${practiceShotsDatabase.length}샷)</span><span>평균 비거리: <b>${avgDist}m</b></span>`;
+            sumBar.innerHTML = `<span>조회: <b>${filtered.length}샷</b> (전체 ${practiceShotsDatabase.length}샷)</span><span>평균 비거리: <b>${avgDist === '--' ? '--' : fmtFieldDist(avgDist, 1)}</b></span>`;
         }
 
         if (filtered.length === 0) {
@@ -635,7 +719,7 @@
             const devCls = (p.deviation || 0) < -0.1 ? 'text-blue-600' : ((p.deviation || 0) > 0.1 ? 'text-red-500' : 'text-emerald-600');
             const smash = p.smashFactor || ((p.headSpeed && p.ballSpeed && p.headSpeed > 0) ? (p.ballSpeed / p.headSpeed).toFixed(2) : null);
             const specs = [];
-            if (p.carry !== null && p.carry !== undefined) specs.push(`캐리 ${p.carry}m`);
+            if (p.carry !== null && p.carry !== undefined) specs.push(`캐리 ${fmtFieldDist(p.carry, 1)}`);
             if (p.headSpeed !== null && p.headSpeed !== undefined) specs.push(`HS ${p.headSpeed}`);
             if (p.ballSpeed !== null && p.ballSpeed !== undefined) specs.push(`BS ${p.ballSpeed}`);
             if (smash) specs.push(`SF ${smash}`);
@@ -657,7 +741,7 @@
                     <div class="flex items-center gap-1.5 flex-wrap">
                         <span class="px-2 py-0.5 bg-slate-800 text-white rounded font-black text-[11px]">${p.club}</span>
                         ${monBadge}
-                        <span class="font-black text-emerald-700 text-sm">${p.distance}m</span>
+                        <span class="font-black text-emerald-700 text-sm">${fmtFieldDist(p.distance, 1)}</span>
                         <span class="font-black text-[11px] ${devCls}">${formatDevText(p.deviation)}</span>
                         <span class="text-[9.5px] text-gray-400 font-semibold ml-auto">${p.date || ''}</span>
                     </div>
