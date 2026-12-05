@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CHANG Golf Shot Tracker Pro v7.2</title>
+  <title>CHANG Golf Shot Tracker Pro v7.3</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
@@ -29,7 +29,7 @@
     
     <header class="bg-emerald-600 text-white py-3.5 px-5 sticky top-0 shadow-md flex justify-between items-center z-50">
       <h1 class="text-xl font-black tracking-wide">⛳ Chang Golf Tracker</h1>
-      <span class="text-xs bg-emerald-700 px-2 py-1 rounded-full font-bold">v7.2</span>
+      <span class="text-xs bg-emerald-700 px-2 py-1 rounded-full font-bold">v7.3</span>
     </header>
 
     <main class="flex-1 p-4 flex flex-col space-y-4 safe-bottom w-full overflow-x-hidden">
@@ -1103,9 +1103,15 @@
                  <div>
                     <div class="flex justify-between items-center mb-1">
                        <label id="modal-prev-target-miss-label" class="text-[9.5px] font-black text-rose-800">🎯 타겟 결과</label>
-                       <button type="button" id="btn-modal-prev-shortside" onclick="togglePrevModalShortSide()" class="px-2 py-0.5 rounded-full border text-[9px] font-black transition-all active:scale-95 bg-white text-gray-500 border-gray-200">⚠️ 숏사이드</button>
+                       <div class="flex items-center gap-1.5">
+                          <button type="button" id="btn-modal-prev-shortside" onclick="togglePrevModalShortSide()" class="px-2 py-0.5 rounded-full border text-[9px] font-black transition-all active:scale-95 bg-white text-gray-500 border-gray-200">⚠️ 숏사이드</button>
+                          <span class="text-[9px] font-black text-red-700 w-[70px] text-center">🚨 페널티</span>
+                       </div>
                     </div>
-                    <div id="modal-prev-target-miss-grid" class="grid grid-cols-3 gap-1"></div>
+                    <div class="flex gap-1.5 items-stretch">
+                       <div id="modal-prev-target-miss-grid" class="flex-1 min-w-0 grid grid-cols-3 gap-1"></div>
+                       <div id="modal-prev-penalty-col" class="w-[70px] shrink-0 flex flex-col gap-1"></div>
+                    </div>
                  </div>
               </div>
               <div id="modal-prev-putt-wrap" class="hidden">
@@ -5730,7 +5736,7 @@ window.handleHoleDistanceChange = function() {
             window.modalShotState.distance = overrideDist;
         }
         // 새 샷 추가(idx === -1)일 때 직전 유효 샷의 결과 마감 상태 세팅 (수정 모드일 때는 비활성)
-        window.modalPrevShotState = { prevIdx: -1, club: '', orderTag: '', gpsDistance: 0, isPutter: false, isTeeMode: false, trajectory: 'ST', targetMiss: '', shortSide: false, puttResult: '' };
+        window.modalPrevShotState = { prevIdx: -1, club: '', orderTag: '', gpsDistance: 0, isPutter: false, isTeeMode: false, trajectory: 'ST', targetMiss: '', shortSide: false, puttResult: '', penaltyType: '', gpsTraveledM: gpsTraveledM, origNextShotSnapshot: null };
         if (idx === -1 && shots.length > 0) {
             let lastValidIdx = -1;
             for (let i = shots.length - 1; i >= 0; i--) {
@@ -5755,7 +5761,16 @@ window.handleHoleDistanceChange = function() {
                     trajectory: ps.trajectory || (prevIsPutt ? 'ST/FL' : 'ST'),
                     targetMiss: ps.targetMiss || '',
                     shortSide: !!ps.shortSide,
-                    puttResult: ps.puttResult || ''
+                    puttResult: ps.puttResult || '',
+                    penaltyType: '',
+                    gpsTraveledM: gpsTraveledM,
+                    origNextShotSnapshot: {
+                        club: window.modalShotState.club,
+                        distance: window.modalShotState.distance,
+                        landing: window.modalShotState.landing,
+                        windDir: window.modalShotState.windDir,
+                        undulation: window.modalShotState.undulation
+                    }
                 };
             }
         }
@@ -5833,6 +5848,48 @@ window.handleHoleDistanceChange = function() {
     window.setPrevModalTargetMiss = function(tm) { window.modalPrevShotState.targetMiss = tm; renderModalUI(); }
     window.togglePrevModalShortSide = function() { window.modalPrevShotState.shortSide = !window.modalPrevShotState.shortSide; renderModalUI(); }
     window.setPrevModalPuttResult = function(pr) { window.modalPrevShotState.puttResult = pr; renderModalUI(); }
+    window.setPrevModalPenalty = function(penType) {
+        const pst = window.modalPrevShotState;
+        const st = window.modalShotState;
+        if (!pst || pst.prevIdx < 0) return;
+
+        const shots = window.currentRoundHoleShots[currentHole] || [];
+        const prevShot = shots[pst.prevIdx];
+        const nextType = (pst.penaltyType === penType) ? '' : penType;
+        pst.penaltyType = nextType;
+
+        if (!nextType && pst.origNextShotSnapshot) {
+            st.club = pst.origNextShotSnapshot.club;
+            st.distance = pst.origNextShotSnapshot.distance;
+            st.landing = pst.origNextShotSnapshot.landing;
+            st.windDir = pst.origNextShotSnapshot.windDir;
+            st.undulation = pst.origNextShotSnapshot.undulation;
+        } else if (nextType === 'OB_RETEE' && prevShot) {
+            // OB 재티/재샷: 직전 샷의 클럽·남은거리·라이·바람·경사를 그대로 복원
+            st.club = prevShot.club;
+            st.distance = prevShot.distance;
+            st.landing = prevShot.landing || (pst.isTeeMode ? 'TEE' : 'FW');
+            st.windDir = prevShot.windDir || '무';
+            st.undulation = prevShot.undulation || '평지';
+        } else if (nextType === 'OB_ST' && pst.origNextShotSnapshot) {
+            // OB 특설티 이동: 특설티 페어웨이(FW) 기준 2벌타 추가
+            st.club = pst.origNextShotSnapshot.club;
+            st.distance = pst.origNextShotSnapshot.distance;
+            st.landing = 'FW';
+            st.windDir = pst.origNextShotSnapshot.windDir;
+            st.undulation = '평지';
+        } else if (nextType === 'HZ' && pst.origNextShotSnapshot) {
+            // 해저드(HZ): 1벌타 추가, 드롭 후 다음 샷 진행
+            st.club = pst.origNextShotSnapshot.club;
+            st.distance = pst.origNextShotSnapshot.distance;
+            st.landing = pst.origNextShotSnapshot.landing === 'TEE' ? 'RH' : pst.origNextShotSnapshot.landing;
+            st.windDir = pst.origNextShotSnapshot.windDir;
+            st.undulation = pst.origNextShotSnapshot.undulation;
+        }
+
+        syncModalLieOptions();
+        renderModalUI();
+    };
     
     window.syncModalLieOptions = function() {
         let c = window.modalShotState.club; let isStrictFirst = window.modalShotState.isStrictFirst;
@@ -6433,8 +6490,20 @@ window.handleHoleDistanceChange = function() {
         if (prevCard) {
             if (hasPrevCard) {
                 prevCard.classList.remove('hidden');
+                const penOffset = pst.penaltyType === 'OB_ST' ? 2 : ((pst.penaltyType === 'HZ' || pst.penaltyType === 'OB_RETEE') ? 1 : 0);
+                const effOrderTag = formatShotOrdinal((st.shotOrder || 0) + 1 + penOffset);
                 if (setupDivider) setupDivider.classList.remove('hidden');
-                if (setupLabel) setupLabel.innerText = `⛳ ${formatShotOrdinal((st.shotOrder || 0) + 1)} 샷 준비`;
+                if (setupLabel) {
+                    const penBadgeTxt = pst.penaltyType === 'HZ' ? ' (+1벌타)' : (pst.penaltyType === 'OB_RETEE' ? ' (OB 재티 +1)' : (pst.penaltyType === 'OB_ST' ? ' (특설티 +2)' : ''));
+                    setupLabel.innerText = `⛳ ${effOrderTag} 샷 준비${penBadgeTxt}`;
+                }
+                const titleEl = document.getElementById('shot-modal-title');
+                if (titleEl && isNewShotMode) {
+                    const gDist = pst.gpsTraveledM;
+                    titleEl.innerText = (gDist !== null && gDist !== undefined && !isNaN(gDist))
+                        ? `⛳ ${effOrderTag} 샷 정보 입력 · 📍GPS ${gDist}m`
+                        : `⛳ ${effOrderTag} 샷 정보 입력`;
+                }
 
                 const prevTitle = document.getElementById('modal-prev-result-title');
                 if (prevTitle) {
@@ -6489,7 +6558,20 @@ window.handleHoleDistanceChange = function() {
                                 else if (o.v === 'TL' || o.v === 'TR') cls = 'bg-red-600 text-white border-red-700 shadow-sm';
                                 else cls = 'bg-rose-500 text-white border-rose-600 shadow-sm';
                             }
-                            return `<button type="button" onclick="setPrevModalTargetMiss('${o.v}')" class="py-1.5 px-1 border rounded-lg font-bold text-[10px] transition-all active:scale-95 ${cls}">${o.n}</button>`;
+                            return `<button type="button" onclick="setPrevModalTargetMiss('${o.v}')" class="py-1.5 px-0.5 border rounded-lg font-bold text-[10px] transition-all active:scale-95 ${cls}">${o.n}</button>`;
+                        }).join('');
+                    }
+                    const prevPenCol = document.getElementById('modal-prev-penalty-col');
+                    if (prevPenCol) {
+                        const penBtns = [
+                            { k: 'HZ', label: '🌊 HZ', activeCls: 'bg-amber-500 text-white border-amber-600 shadow-sm' },
+                            { k: 'OB_RETEE', label: '🚫 OB재티', activeCls: 'bg-red-600 text-white border-red-700 shadow-sm' },
+                            { k: 'OB_ST', label: '🚩 OB특설', activeCls: 'bg-rose-700 text-white border-rose-800 shadow-sm' }
+                        ];
+                        prevPenCol.innerHTML = penBtns.map(b => {
+                            const isAct = pst.penaltyType === b.k;
+                            const cls = isAct ? b.activeCls : 'bg-white text-red-700 border-red-200 hover:bg-red-50';
+                            return `<button type="button" onclick="setPrevModalPenalty('${b.k}')" class="flex-1 py-1 px-0.5 border rounded-lg font-black text-[9.5px] leading-tight transition-all active:scale-95 whitespace-nowrap ${cls}">${b.label}</button>`;
                         }).join('');
                     }
                 } else {
@@ -6748,6 +6830,23 @@ window.handleHoleDistanceChange = function() {
                     targetPrev.trajectory = pst.trajectory || 'ST';
                     targetPrev.targetMiss = pst.targetMiss || '';
                     targetPrev.shortSide = !!pst.shortSide;
+                }
+                // 선택된 페널티(HZ / OB재티 / OB특설)가 있으면 직전 샷과 현재 샷 사이에 PEN(·S.T) 행 자동 삽입
+                if (pst.penaltyType === 'HZ') {
+                    window.currentRoundHoleShots[currentHole].push({
+                        club: 'PEN', distance: s.distance, trajectory: '-', landing: 'HZ', puttResult: '', isMulligan: false
+                    });
+                } else if (pst.penaltyType === 'OB_RETEE') {
+                    window.currentRoundHoleShots[currentHole].push({
+                        club: 'PEN', distance: targetPrev.distance, trajectory: '-', landing: 'OB', puttResult: '', isMulligan: false
+                    });
+                } else if (pst.penaltyType === 'OB_ST') {
+                    window.currentRoundHoleShots[currentHole].push({
+                        club: 'PEN', distance: targetPrev.distance, trajectory: '-', landing: 'OB', puttResult: '', isMulligan: false
+                    });
+                    window.currentRoundHoleShots[currentHole].push({
+                        club: 'S.T', distance: s.distance, trajectory: '-', landing: 'FW', puttResult: '', isMulligan: false
+                    });
                 }
             }
             window.currentRoundHoleShots[currentHole].push(newShot);
