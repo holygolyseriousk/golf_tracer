@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CHANG Golf Shot Tracker Pro v6.9</title>
+  <title>CHANG Golf Shot Tracker Pro v7.0</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
@@ -29,7 +29,7 @@
     
     <header class="bg-emerald-600 text-white py-3.5 px-5 sticky top-0 shadow-md flex justify-between items-center z-50">
       <h1 class="text-xl font-black tracking-wide">⛳ Chang Golf Tracker</h1>
-      <span class="text-xs bg-emerald-700 px-2 py-1 rounded-full font-bold">v6.9</span>
+      <span class="text-xs bg-emerald-700 px-2 py-1 rounded-full font-bold">v7.0</span>
     </header>
 
     <main class="flex-1 p-4 flex flex-col space-y-4 safe-bottom w-full overflow-x-hidden">
@@ -1089,10 +1089,41 @@
           <button onclick="closeShotModal()" class="text-gray-400 hover:text-red-500 font-bold text-2xl leading-none">&times;</button>
         </div>
         <div class="px-3.5 py-2.5 overflow-y-auto space-y-2.5">
-           <!-- Distance -->
+           <!-- ⏮️ 직전 샷 결과 마감 카드 (새 샷 추가 / GPS 종료 시에만 표시) -->
+           <div id="modal-prev-result-card" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2 shadow-inner">
+              <div class="flex justify-between items-center gap-1 border-b border-slate-200 pb-1">
+                 <span id="modal-prev-result-title" class="text-[10.5px] font-black text-slate-700 truncate">⏮️ 직전 샷 결과</span>
+                 <span class="text-[8.5px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded-full shrink-0">직전 샷 마감</span>
+              </div>
+              <div id="modal-prev-field-wrap" class="space-y-2">
+                 <div>
+                    <label class="block text-[9.5px] font-black text-blue-800 mb-1">🚀 직전 구질</label>
+                    <select id="modal-prev-traj-select" onchange="setPrevModalTraj(this.value)" class="w-full px-2.5 py-1.5 bg-white border border-blue-200 rounded-xl text-xs font-black text-blue-900 outline-none focus:ring-2 focus:ring-blue-400"></select>
+                 </div>
+                 <div>
+                    <div class="flex justify-between items-center mb-1">
+                       <label id="modal-prev-target-miss-label" class="text-[9.5px] font-black text-rose-800">🎯 타겟 결과</label>
+                       <button type="button" id="btn-modal-prev-shortside" onclick="togglePrevModalShortSide()" class="px-2 py-0.5 rounded-full border text-[9px] font-black transition-all active:scale-95 bg-white text-gray-500 border-gray-200">⚠️ 숏사이드</button>
+                    </div>
+                    <div id="modal-prev-target-miss-grid" class="grid grid-cols-3 gap-1"></div>
+                 </div>
+              </div>
+              <div id="modal-prev-putt-wrap" class="hidden">
+                 <label class="block text-[9.5px] font-black text-purple-800 mb-1">⛳ 직전 퍼트 미스 원인</label>
+                 <div id="modal-prev-putt-result-grid" class="grid grid-cols-5 gap-1"></div>
+              </div>
+           </div>
+
+           <!-- ⛳ 현재 샷 준비 (샷 전 정보) -->
+           <div id="modal-current-setup-divider" class="hidden flex items-center gap-1.5 pt-0.5">
+              <span id="modal-current-setup-label" class="text-[10px] font-black text-emerald-700 whitespace-nowrap">⛳ 다음 샷 준비</span>
+              <div class="flex-1 h-px bg-emerald-100"></div>
+           </div>
+
+           <!-- 1. 남은 거리 -->
            <div>
              <div class="flex justify-between items-center mb-1">
-                <label class="text-[11px] font-black text-emerald-800">🎯 비거리 / 남은 거리 (m)</label>
+                <label class="text-[11px] font-black text-emerald-800">🎯 남은 거리 (m)</label>
                 <div class="flex items-baseline gap-1">
                     <input type="number" step="any" id="modal-dist-input" oninput="window.modalShotState.distance=parseFloat(this.value)||0; renderModalCaddyInsight();" onchange="window.modalShotState.distance=parseFloat(this.value)||0; renderModalCaddyInsight();" class="text-2xl font-black text-emerald-600 bg-transparent text-right w-24 outline-none p-0 border-none m-0 focus:ring-0">
                     <span class="text-xs font-bold text-gray-400">m</span>
@@ -1108,19 +1139,19 @@
              </div>
            </div>
 
-           <!-- Club & Trajectory Dropdowns (1 row, zero scroll) -->
-           <div class="grid grid-cols-2 gap-2">
-              <div>
+           <!-- 2. 사용 클럽 (+ 퍼터일 때 퍼트 라인/경사) -->
+           <div id="modal-club-row" class="grid grid-cols-2 gap-2">
+              <div id="modal-club-col" class="col-span-2">
                 <label class="block text-[10px] font-black text-emerald-800 mb-1">🏌️‍♂️ 사용 클럽</label>
                 <select id="modal-club-select" onchange="setModalClub(this.value)" class="w-full px-2.5 py-2 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-black text-emerald-900 outline-none focus:ring-2 focus:ring-emerald-400"></select>
               </div>
-              <div id="modal-traj-section">
-                <label class="block text-[10px] font-black text-emerald-800 mb-1">🚀 궤적 및 구질</label>
-                <select id="modal-traj-select" onchange="setModalTraj(this.value)" class="w-full px-2.5 py-2 bg-blue-50 border border-blue-200 rounded-xl text-xs font-black text-blue-900 outline-none focus:ring-2 focus:ring-blue-400"></select>
+              <div id="modal-putt-line-col" class="hidden">
+                <label class="block text-[10px] font-black text-blue-800 mb-1">⛳ 퍼트 라인/경사</label>
+                <select id="modal-putt-line-select" onchange="setModalTraj(this.value)" class="w-full px-2.5 py-2 bg-blue-50 border border-blue-200 rounded-xl text-xs font-black text-blue-900 outline-none focus:ring-2 focus:ring-blue-400"></select>
               </div>
            </div>
 
-           <!-- Lie & Undulation Dropdowns (1 row, compact) -->
+           <!-- 3. 공의 위치(라이) & 언듈레이션(경사) -->
            <div id="modal-lie-undul-row" class="grid grid-cols-2 gap-2">
               <div id="modal-land-section">
                 <label class="block text-[10px] font-black text-emerald-800 mb-1">📍 공의 위치 (라이)</label>
@@ -1132,7 +1163,7 @@
               </div>
            </div>
 
-           <!-- Wind Direction Grid (바람 방향) -->
+           <!-- 4. 바람 방향 -->
            <div id="modal-wind-section">
               <div class="flex justify-between items-center mb-1 gap-1">
                 <label class="text-[10px] font-black text-sky-800">💨 바람 방향</label>
@@ -1141,22 +1172,7 @@
               <div id="modal-wind-grid" class="grid grid-cols-5 gap-1"></div>
            </div>
 
-           <!-- DECADE Target Miss Grid (해당 샷 결과 · 3x3 또는 티샷 5방향) -->
-           <div id="modal-target-miss-section">
-              <div class="flex justify-between items-center mb-1">
-                <label id="modal-target-miss-label" class="text-[10px] font-black text-rose-800">🎯 타겟 결과 (핀/목표 기준)</label>
-                <button type="button" id="btn-modal-shortside" onclick="toggleModalShortSide()" class="px-2 py-0.5 rounded-full border text-[9px] font-black transition-all active:scale-95 bg-white text-gray-500 border-gray-200">⚠️ 숏사이드</button>
-              </div>
-              <div id="modal-target-miss-grid" class="grid grid-cols-3 gap-1"></div>
-           </div>
-
-           <!-- Putt Result Grid -->
-           <div id="modal-putt-result-section" class="hidden">
-              <label class="block text-[10px] font-black text-purple-800 mb-1">⛳ 퍼트 미스 원인</label>
-              <div id="modal-putt-result-grid" class="grid grid-cols-5 gap-1"></div>
-           </div>
-
-           <!-- Past Data Caddy Analysis Box (2열 2행 TOP 2 추천 + 선택 클럽 미스 예측) -->
+           <!-- 5. AI 클럽 추천 (Past Data Caddy Analysis Box) -->
            <div id="modal-caddy-box" class="bg-slate-900 text-white rounded-xl px-2.5 py-2 border border-slate-700 shadow-inner space-y-1.5">
               <div class="space-y-1">
                 <div id="modal-caddy-dist-header" class="text-[10px] font-bold text-amber-300 truncate">🎯 거리별 과거 클럽 추천 분석 중...</div>
@@ -1169,11 +1185,33 @@
                 <div id="modal-caddy-line2" class="text-[10px] font-semibold text-slate-300 truncate">클럽·라이·언듈을 선택하면 미스 확률을 미리 알려드립니다.</div>
               </div>
            </div>
+
+           <!-- 6. 현재 샷 결과 (기존 샷 수정 시 표시 · 새 샷 추가 시 숨김) -->
+           <div id="modal-current-result-section" class="space-y-2.5 pt-1 border-t border-gray-100">
+              <div id="modal-traj-section">
+                <label class="block text-[10px] font-black text-blue-800 mb-1">🚀 구질</label>
+                <select id="modal-traj-select" onchange="setModalTraj(this.value)" class="w-full px-2.5 py-2 bg-blue-50 border border-blue-200 rounded-xl text-xs font-black text-blue-900 outline-none focus:ring-2 focus:ring-blue-400"></select>
+              </div>
+
+              <div id="modal-target-miss-section">
+                <div class="flex justify-between items-center mb-1">
+                  <label id="modal-target-miss-label" class="text-[10px] font-black text-rose-800">🎯 타겟 결과</label>
+                  <button type="button" id="btn-modal-shortside" onclick="toggleModalShortSide()" class="px-2 py-0.5 rounded-full border text-[9px] font-black transition-all active:scale-95 bg-white text-gray-500 border-gray-200">⚠️ 숏사이드</button>
+                </div>
+                <div id="modal-target-miss-grid" class="grid grid-cols-3 gap-1"></div>
+              </div>
+
+              <div id="modal-putt-result-section" class="hidden">
+                <label class="block text-[10px] font-black text-purple-800 mb-1">⛳ 퍼트 미스 원인</label>
+                <div id="modal-putt-result-grid" class="grid grid-cols-5 gap-1"></div>
+              </div>
+           </div>
         </div>
-        <div class="px-3.5 py-2.5 border-t sticky bottom-0 bg-white safe-bottom-padding shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] flex gap-2">
-           <button onclick="saveShotModal('SAVE')" class="flex-[2] bg-slate-800 hover:bg-slate-900 active:bg-black text-white py-2.5 rounded-xl text-xs font-black shadow-md transition-colors">✅ 저장</button>
-           <button onclick="saveShotModal('HOLE')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white py-2.5 rounded-xl text-xs font-black shadow-md transition-colors">🎯 홀인</button>
-           <button onclick="saveShotModal('CONCEDE')" class="flex-1 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white py-2.5 rounded-xl text-xs font-black shadow-md transition-colors">⭕ 컨시드</button>
+        <div class="px-3 py-2.5 border-t sticky bottom-0 bg-white safe-bottom-padding shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] flex gap-1.5">
+           <button onclick="saveShotModal('SAVE')" class="flex-[1.1] bg-slate-800 hover:bg-slate-900 active:bg-black text-white py-2.5 px-1 rounded-xl text-[11px] font-black shadow-md transition-colors whitespace-nowrap">✅ 저장</button>
+           <button id="btn-modal-save-gps" onclick="saveShotModal('SAVE_GPS')" class="flex-[1.4] bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white py-2.5 px-1 rounded-xl text-[11px] font-black shadow-md transition-colors whitespace-nowrap">📍 저장+GPS</button>
+           <button onclick="saveShotModal('HOLE')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white py-2.5 px-1 rounded-xl text-[11px] font-black shadow-md transition-colors whitespace-nowrap">🎯 홀인</button>
+           <button onclick="saveShotModal('CONCEDE')" class="flex-1 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white py-2.5 px-1 rounded-xl text-[11px] font-black shadow-md transition-colors whitespace-nowrap">⭕ 컨시드</button>
         </div>
       </div>
     </div>
@@ -5294,7 +5332,14 @@ window.handleHoleDistanceChange = function() {
     ];
 
     window.modalShotState = { club: '', distance: 0, trajectory: '', landing: '', windDir: '무', inheritedWindDir: '무', windTouched: false, undulation: '평지', targetMiss: '', shortSide: false, puttResult: '', isFirst: false, isStrictFirst: false, shotOrder: 0 };
+    window.modalPrevShotState = { prevIdx: -1, club: '', orderTag: '', gpsDistance: 0, isPutter: false, isTeeMode: false, trajectory: 'ST', targetMiss: '', shortSide: false, puttResult: '' };
     window.modalEditingIdx = -1;
+
+    function formatShotOrdinal(num) {
+        const n = Math.max(1, parseInt(num, 10) || 1);
+        const suf = (n % 100 >= 11 && n % 100 <= 13) ? 'th' : (n % 10 === 1 ? 'st' : (n % 10 === 2 ? 'nd' : (n % 10 === 3 ? 'rd' : 'th')));
+        return `${n}${suf}`;
+    }
 
     function getPrevHoleWindDir(shots, beforeIdx) {
         if (!Array.isArray(shots) || shots.length === 0) return '무';
@@ -5596,14 +5641,41 @@ window.handleHoleDistanceChange = function() {
         if (overrideDist !== null && !isNaN(overrideDist)) {
             window.modalShotState.distance = overrideDist;
         }
+        // 새 샷 추가(idx === -1)일 때 직전 유효 샷의 결과 마감 상태 세팅 (수정 모드일 때는 비활성)
+        window.modalPrevShotState = { prevIdx: -1, club: '', orderTag: '', gpsDistance: 0, isPutter: false, isTeeMode: false, trajectory: 'ST', targetMiss: '', shortSide: false, puttResult: '' };
+        if (idx === -1 && shots.length > 0) {
+            let lastValidIdx = -1;
+            for (let i = shots.length - 1; i >= 0; i--) {
+                const cand = shots[i];
+                if (cand && !cand.isMulligan && !isPenalty(cand.club) && !isSpecialTee(cand.club) && !isHoleIn(cand.club) && !isConcede(cand.club)) {
+                    lastValidIdx = i;
+                    break;
+                }
+            }
+            if (lastValidIdx !== -1) {
+                const ps = shots[lastValidIdx];
+                const prevValidOrder = shots.slice(0, lastValidIdx).filter(x => x && !x.isMulligan).length;
+                const curPar = parBoardData[currentHole] || 4;
+                const prevIsPutt = isPutter(ps.club);
+                window.modalPrevShotState = {
+                    prevIdx: lastValidIdx,
+                    club: ps.club,
+                    orderTag: formatShotOrdinal(prevValidOrder + 1),
+                    gpsDistance: parseFloat(ps.gpsDistance) || (gpsTraveledM && gpsTraveledM > 0 ? gpsTraveledM : 0),
+                    isPutter: prevIsPutt,
+                    isTeeMode: (!prevIsPutt && prevValidOrder === 0 && curPar > 3),
+                    trajectory: ps.trajectory || (prevIsPutt ? 'ST/FL' : 'ST'),
+                    targetMiss: ps.targetMiss || '',
+                    shortSide: !!ps.shortSide,
+                    puttResult: ps.puttResult || ''
+                };
+            }
+        }
+
         const modalTitleEl = document.getElementById('shot-modal-title');
         if (modalTitleEl) {
             const isEditingMg = (idx >= 0 && shots[idx] && shots[idx].isMulligan);
-            const shotNum = (window.modalShotState.shotOrder || 0) + 1;
-            const ordSuffix = (shotNum % 100 >= 11 && shotNum % 100 <= 13)
-                ? 'th'
-                : (shotNum % 10 === 1 ? 'st' : (shotNum % 10 === 2 ? 'nd' : (shotNum % 10 === 3 ? 'rd' : 'th')));
-            const orderTag = isEditingMg ? 'MG' : `${shotNum}${ordSuffix}`;
+            const orderTag = isEditingMg ? 'MG' : formatShotOrdinal((window.modalShotState.shotOrder || 0) + 1);
             modalTitleEl.innerText = (gpsTraveledM !== null && !isNaN(gpsTraveledM))
                 ? `⛳ ${orderTag} 샷 정보 입력 · 📍GPS ${gpsTraveledM}m`
                 : `⛳ ${orderTag} 샷 정보 입력`;
@@ -5669,6 +5741,10 @@ window.handleHoleDistanceChange = function() {
     window.setModalTargetMiss = function(tm) { window.modalShotState.targetMiss = tm; renderModalUI(); }
     window.toggleModalShortSide = function() { window.modalShotState.shortSide = !window.modalShotState.shortSide; renderModalUI(); }
     window.setModalPuttResult = function(pr) { window.modalShotState.puttResult = pr; renderModalUI(); }
+    window.setPrevModalTraj = function(t) { window.modalPrevShotState.trajectory = t; renderModalUI(); }
+    window.setPrevModalTargetMiss = function(tm) { window.modalPrevShotState.targetMiss = tm; renderModalUI(); }
+    window.togglePrevModalShortSide = function() { window.modalPrevShotState.shortSide = !window.modalPrevShotState.shortSide; renderModalUI(); }
+    window.setPrevModalPuttResult = function(pr) { window.modalPrevShotState.puttResult = pr; renderModalUI(); }
     
     window.syncModalLieOptions = function() {
         let c = window.modalShotState.club; let isStrictFirst = window.modalShotState.isStrictFirst;
@@ -6254,9 +6330,107 @@ window.handleHoleDistanceChange = function() {
     
     window.renderModalUI = function() {
         const st = window.modalShotState;
+        const pst = window.modalPrevShotState;
+        const isNewShotMode = (window.modalEditingIdx === -1);
+        const hasPrevCard = (isNewShotMode && pst && pst.prevIdx >= 0);
+
         document.getElementById('modal-dist-input').value = st.distance;
-        
-        // 1. 클럽 드롭다운
+
+        // 0. ⏮️ 직전 샷 결과 마감 카드 (새 샷 추가 / GPS 종료 시에만 표시)
+        const prevCard = document.getElementById('modal-prev-result-card');
+        const setupDivider = document.getElementById('modal-current-setup-divider');
+        const setupLabel = document.getElementById('modal-current-setup-label');
+        if (prevCard) {
+            if (hasPrevCard) {
+                prevCard.classList.remove('hidden');
+                if (setupDivider) setupDivider.classList.remove('hidden');
+                if (setupLabel) setupLabel.innerText = `⛳ ${formatShotOrdinal((st.shotOrder || 0) + 1)} 샷 준비`;
+
+                const prevTitle = document.getElementById('modal-prev-result-title');
+                if (prevTitle) {
+                    const gpsTag = pst.gpsDistance > 0 ? ` · 📍${pst.gpsDistance}m` : '';
+                    prevTitle.innerText = `⏮️ 직전 샷 결과 (${pst.orderTag} ${pst.club}${gpsTag})`;
+                }
+
+                const prevFieldWrap = document.getElementById('modal-prev-field-wrap');
+                const prevPuttWrap = document.getElementById('modal-prev-putt-wrap');
+                if (!pst.isPutter) {
+                    if (prevFieldWrap) prevFieldWrap.classList.remove('hidden');
+                    if (prevPuttWrap) prevPuttWrap.classList.add('hidden');
+
+                    const prevTrajSel = document.getElementById('modal-prev-traj-select');
+                    if (prevTrajSel) {
+                        const fieldTrajOpts = [
+                            {n:"ST(직진)",v:"ST"}, {n:"DW(드로우)",v:"DW"}, {n:"FD(페이드)",v:"FD"}, {n:"PL(풀)",v:"PL"},
+                            {n:"HK(훅)",v:"HK"}, {n:"PSL(푸시슬)",v:"PSL"}, {n:"PS(푸시)",v:"PS"}, {n:"SL(슬라이스)",v:"SL"},
+                            {n:"PHK(풀훅)",v:"PHK"}, {n:"TP(탑핑)",v:"TP"}, {n:"DF(뒷땅)",v:"DF"}, {n:"AP(어프로치)",v:"AP"}
+                        ];
+                        prevTrajSel.innerHTML = fieldTrajOpts.map(t => `<option value="${t.v}" ${t.v === pst.trajectory ? 'selected' : ''}>${t.n}</option>`).join('');
+                        prevTrajSel.value = pst.trajectory || 'ST';
+                    }
+
+                    const prevTmLbl = document.getElementById('modal-prev-target-miss-label');
+                    const prevSsBtn = document.getElementById('btn-modal-prev-shortside');
+                    const prevTmGrid = document.getElementById('modal-prev-target-miss-grid');
+                    if (prevTmLbl) {
+                        const lp = buildPracticeLateralProfile().getClubSpread(pst.club);
+                        const spreadHint = lp.hasAnyPractice ? ` (연습 L${lp.avgLeft}/R${lp.avgRight}m)` : '';
+                        prevTmLbl.innerText = (pst.isTeeMode ? '🎯 티샷 타겟 결과' : '🎯 타겟 결과') + spreadHint;
+                    }
+                    if (prevSsBtn) {
+                        if (pst.isTeeMode) {
+                            prevSsBtn.classList.add('hidden');
+                            pst.shortSide = false;
+                        } else {
+                            prevSsBtn.classList.remove('hidden');
+                            prevSsBtn.className = pst.shortSide
+                                ? 'px-2 py-0.5 rounded-full border text-[9px] font-black transition-all active:scale-95 bg-red-600 text-white border-red-700 shadow-sm'
+                                : 'px-2 py-0.5 rounded-full border text-[9px] font-bold transition-all active:scale-95 bg-white text-gray-500 border-gray-200 hover:bg-rose-50';
+                        }
+                    }
+                    if (prevTmGrid) {
+                        const opts = pst.isTeeMode ? TARGET_MISS_TEE_OPTIONS : TARGET_MISS_3X3_OPTIONS;
+                        prevTmGrid.className = pst.isTeeMode ? 'grid grid-cols-5 gap-1' : 'grid grid-cols-3 gap-1';
+                        prevTmGrid.innerHTML = opts.map(o => {
+                            const active = (pst.targetMiss || '') === o.v;
+                            let cls = 'bg-white text-gray-700 border-gray-200 hover:bg-rose-50';
+                            if (active) {
+                                if (o.v === '') cls = 'bg-emerald-600 text-white border-emerald-700 shadow-sm';
+                                else if (o.v === 'TL' || o.v === 'TR') cls = 'bg-red-600 text-white border-red-700 shadow-sm';
+                                else cls = 'bg-rose-500 text-white border-rose-600 shadow-sm';
+                            }
+                            return `<button type="button" onclick="setPrevModalTargetMiss('${o.v}')" class="py-1.5 px-1 border rounded-lg font-bold text-[10px] transition-all active:scale-95 ${cls}">${o.n}</button>`;
+                        }).join('');
+                    }
+                } else {
+                    if (prevFieldWrap) prevFieldWrap.classList.add('hidden');
+                    if (prevPuttWrap) prevPuttWrap.classList.remove('hidden');
+                    const prevPuttGrid = document.getElementById('modal-prev-putt-result-grid');
+                    if (prevPuttGrid) {
+                        const pOpts = String(pst.trajectory || '').startsWith('ST')
+                            ? [{n:"성공", v:""}, {n:"짧음", v:"SHT"}, {n:"길음", v:"LNG"}, {n:"당김", v:"PUL"}, {n:"밀림", v:"PSH"}]
+                            : [{n:"성공", v:""}, {n:"짧음", v:"SHT"}, {n:"길음", v:"LNG"}, {n:"높게", v:"PRO"}, {n:"낮게", v:"AMA"}];
+                        prevPuttGrid.innerHTML = pOpts.map(p => {
+                            const active = p.v === (pst.puttResult || '');
+                            let bgClass = "bg-white text-gray-700 border-gray-200 hover:bg-purple-50";
+                            if (active) {
+                                if (p.v === '') bgClass = "bg-gray-500 text-white border-gray-600 shadow-sm";
+                                else if (p.v === 'SHT') bgClass = "bg-blue-500 text-white border-blue-600 shadow-sm";
+                                else if (p.v === 'LNG') bgClass = "bg-red-500 text-white border-red-600 shadow-sm";
+                                else if (p.v === 'PRO' || p.v === 'PUL') bgClass = "bg-purple-500 text-white border-purple-600 shadow-sm";
+                                else if (p.v === 'AMA' || p.v === 'PSH') bgClass = "bg-orange-500 text-white border-orange-600 shadow-sm";
+                            }
+                            return `<button type="button" onclick="setPrevModalPuttResult('${p.v}')" class="py-1.5 px-0.5 border rounded-lg font-bold text-[10px] transition-all active:scale-95 ${bgClass}">${p.n}</button>`;
+                        }).join('');
+                    }
+                }
+            } else {
+                prevCard.classList.add('hidden');
+                if (setupDivider) setupDivider.classList.add('hidden');
+            }
+        }
+
+        // 1. 클럽 드롭다운 (+ 퍼터 선택 시 퍼트 라인/경사 드롭다운을 샷 전 정보에 나란히 배치)
         let allClubs = [...myClubs, {name: 'PEN'}, {name: 'S.T'}, {name: 'HOLE'}, {name: 'OK'}];
         if (st.club && !allClubs.some(c => c.name === st.club)) {
             allClubs.unshift({ name: st.club });
@@ -6266,25 +6440,32 @@ window.handleHoleDistanceChange = function() {
             clubSel.innerHTML = allClubs.map(c => `<option value="${c.name}" ${c.name === st.club ? 'selected' : ''}>${c.name}</option>`).join('');
             clubSel.value = st.club;
         }
-        
-        // 2. 구질 드롭다운
-        const trajSel = document.getElementById('modal-traj-select');
-        if (trajSel) {
-            trajSel.innerHTML = window.currentModalTrajOptions.map(t => `<option value="${t.v}" ${t.v === st.trajectory ? 'selected' : ''}>${t.n}</option>`).join('');
-            trajSel.value = st.trajectory;
-        }
-        
+
         const isPutt = isPutter(st.club);
         const isSys = isHoleIn(st.club) || isConcede(st.club) || isPenalty(st.club) || isSpecialTee(st.club);
+
+        const clubCol = document.getElementById('modal-club-col');
+        const puttLineCol = document.getElementById('modal-putt-line-col');
+        const puttLineSel = document.getElementById('modal-putt-line-select');
+        if (isPutt) {
+            if (clubCol) clubCol.className = '';
+            if (puttLineCol) puttLineCol.classList.remove('hidden');
+            if (puttLineSel) {
+                puttLineSel.innerHTML = window.currentModalTrajOptions.map(t => `<option value="${t.v}" ${t.v === st.trajectory ? 'selected' : ''}>${t.n}</option>`).join('');
+                puttLineSel.value = st.trajectory;
+            }
+        } else {
+            if (clubCol) clubCol.className = 'col-span-2';
+            if (puttLineCol) puttLineCol.classList.add('hidden');
+        }
+
+        // 2. 공 위치(라이) & 언듈레이션 드롭다운 (1줄)
         const landSection = document.getElementById('modal-land-section');
         const landSel = document.getElementById('modal-land-select');
         const undulSection = document.getElementById('modal-undul-section');
         const undulSel = document.getElementById('modal-undul-select');
         const windSection = document.getElementById('modal-wind-section');
-        const targetMissSection = document.getElementById('modal-target-miss-section');
-        const puttSection = document.getElementById('modal-putt-result-section');
 
-        // 3. 공 위치(라이) & 언듈레이션 드롭다운 (1줄)
         if (landSel) {
             landSel.innerHTML = window.currentModalLandOptions.map(l => `<option value="${l.v}" ${l.v === st.landing ? 'selected' : ''}>${l.n}</option>`).join('');
             landSel.value = st.landing;
@@ -6301,7 +6482,7 @@ window.handleHoleDistanceChange = function() {
             if (undulSection) undulSection.classList.add('hidden');
         }
 
-        // 4. 바람 방향 & 타겟 결과 미스 그리드 (일반 필드 샷에만 표시)
+        // 3. 바람 방향 (일반 필드 샷에만 표시)
         if (!isPutt && !isSys) {
             if (windSection) {
                 windSection.classList.remove('hidden');
@@ -6334,6 +6515,29 @@ window.handleHoleDistanceChange = function() {
                     }).join('');
                 }
             }
+        } else {
+            if (windSection) windSection.classList.add('hidden');
+        }
+
+        // 4. 현재 샷 결과 섹션 (기존 샷 수정 모드에서만 표시 · 새 샷 추가 시에는 아직 치기 전이므로 숨김)
+        const curResultSection = document.getElementById('modal-current-result-section');
+        const trajSection = document.getElementById('modal-traj-section');
+        const trajSel = document.getElementById('modal-traj-select');
+        const targetMissSection = document.getElementById('modal-target-miss-section');
+        const puttSection = document.getElementById('modal-putt-result-section');
+
+        const showCurrentResult = (!isNewShotMode && !isSys);
+        if (curResultSection) {
+            if (showCurrentResult) curResultSection.classList.remove('hidden');
+            else curResultSection.classList.add('hidden');
+        }
+
+        if (showCurrentResult && !isPutt) {
+            if (trajSection) trajSection.classList.remove('hidden');
+            if (trajSel) {
+                trajSel.innerHTML = window.currentModalTrajOptions.map(t => `<option value="${t.v}" ${t.v === st.trajectory ? 'selected' : ''}>${t.n}</option>`).join('');
+                trajSel.value = st.trajectory;
+            }
             if (targetMissSection) {
                 targetMissSection.classList.remove('hidden');
                 const currentPar = parBoardData[currentHole] || 4;
@@ -6345,7 +6549,7 @@ window.handleHoleDistanceChange = function() {
                 if (lblEl) {
                     const lp = buildPracticeLateralProfile().getClubSpread(st.club);
                     const spreadHint = lp.hasAnyPractice ? ` (연습 L${lp.avgLeft}/R${lp.avgRight}m)` : '';
-                    lblEl.innerText = (isTeeMode ? '🎯 티샷 탄착 방향' : '🎯 타겟 결과') + spreadHint;
+                    lblEl.innerText = (isTeeMode ? '🎯 티샷 타겟 결과' : '🎯 타겟 결과') + spreadHint;
                 }
                 if (ssBtn) {
                     if (isTeeMode) {
@@ -6373,33 +6577,45 @@ window.handleHoleDistanceChange = function() {
                     }).join('');
                 }
             }
-        } else {
-            if (windSection) windSection.classList.add('hidden');
-            if (targetMissSection) targetMissSection.classList.add('hidden');
-        }
-
-        // 5. 퍼트 미스 원인 (퍼터일 때만 표시)
-        if (isPutt) {
-            puttSection.classList.remove('hidden');
-            let pResHtml = window.currentModalPuttResultOptions.map(p => {
-                let active = p.v === st.puttResult;
-                let bgClass = "bg-white text-gray-700 border-gray-200 hover:bg-purple-50";
-                if (active) {
-                    if (p.v === '') bgClass = "bg-gray-500 text-white border-gray-600 shadow-sm";
-                    else if (p.v === 'SHT') bgClass = "bg-blue-500 text-white border-blue-600 shadow-sm";
-                    else if (p.v === 'LNG') bgClass = "bg-red-500 text-white border-red-600 shadow-sm";
-                    else if (p.v === 'PRO' || p.v === 'PUL') bgClass = "bg-purple-500 text-white border-purple-600 shadow-sm";
-                    else if (p.v === 'AMA' || p.v === 'PSH') bgClass = "bg-orange-500 text-white border-orange-600 shadow-sm";
-                }
-                return `<button type="button" onclick="setModalPuttResult('${p.v}')" class="py-1.5 px-0.5 border rounded-lg font-bold text-[10px] transition-all active:scale-95 ${bgClass}">${p.n}</button>`;
-            }).join('');
-            document.getElementById('modal-putt-result-grid').innerHTML = pResHtml;
-        } else {
-            puttSection.classList.add('hidden');
+            if (puttSection) puttSection.classList.add('hidden');
             st.puttResult = '';
+        } else if (showCurrentResult && isPutt) {
+            if (trajSection) trajSection.classList.add('hidden');
+            if (targetMissSection) targetMissSection.classList.add('hidden');
+            if (puttSection) {
+                puttSection.classList.remove('hidden');
+                let pResHtml = window.currentModalPuttResultOptions.map(p => {
+                    let active = p.v === st.puttResult;
+                    let bgClass = "bg-white text-gray-700 border-gray-200 hover:bg-purple-50";
+                    if (active) {
+                        if (p.v === '') bgClass = "bg-gray-500 text-white border-gray-600 shadow-sm";
+                        else if (p.v === 'SHT') bgClass = "bg-blue-500 text-white border-blue-600 shadow-sm";
+                        else if (p.v === 'LNG') bgClass = "bg-red-500 text-white border-red-600 shadow-sm";
+                        else if (p.v === 'PRO' || p.v === 'PUL') bgClass = "bg-purple-500 text-white border-purple-600 shadow-sm";
+                        else if (p.v === 'AMA' || p.v === 'PSH') bgClass = "bg-orange-500 text-white border-orange-600 shadow-sm";
+                    }
+                    return `<button type="button" onclick="setModalPuttResult('${p.v}')" class="py-1.5 px-0.5 border rounded-lg font-bold text-[10px] transition-all active:scale-95 ${bgClass}">${p.n}</button>`;
+                }).join('');
+                document.getElementById('modal-putt-result-grid').innerHTML = pResHtml;
+            }
+        } else {
+            if (trajSection) trajSection.classList.add('hidden');
+            if (targetMissSection) targetMissSection.classList.add('hidden');
+            if (puttSection) puttSection.classList.add('hidden');
+            if (!isPutt) st.puttResult = '';
         }
 
-        // 6. 2줄 과거 데이터 기반 미스 예측 박스 갱신
+        // 저장+GPS 버튼은 퍼터/홀인/컨시드/벌타가 아닌 일반 필드 샷에서 특히 유용 (시스템 샷일 때는 비활성)
+        const saveGpsBtn = document.getElementById('btn-modal-save-gps');
+        if (saveGpsBtn) {
+            if (isHoleIn(st.club) || isConcede(st.club) || isPenalty(st.club)) {
+                saveGpsBtn.classList.add('hidden');
+            } else {
+                saveGpsBtn.classList.remove('hidden');
+            }
+        }
+
+        // 5. AI 클럽 추천 박스 갱신
         renderModalCaddyInsight();
     }
 
@@ -6413,6 +6629,18 @@ window.handleHoleDistanceChange = function() {
         };
         if (!window.currentRoundHoleShots[currentHole]) window.currentRoundHoleShots[currentHole] = [];
         if (window.modalEditingIdx === -1) {
+            // 직전 샷 결과 마감 데이터를 직전 샷 객체에만 안전하게 반영 (distance/gpsDistance/club/landing 등 SG·GIR 핵심 변수는 절대 미변경)
+            const pst = window.modalPrevShotState;
+            if (pst && pst.prevIdx >= 0 && window.currentRoundHoleShots[currentHole][pst.prevIdx]) {
+                const targetPrev = window.currentRoundHoleShots[currentHole][pst.prevIdx];
+                if (pst.isPutter) {
+                    targetPrev.puttResult = pst.puttResult || '';
+                } else {
+                    targetPrev.trajectory = pst.trajectory || 'ST';
+                    targetPrev.targetMiss = pst.targetMiss || '';
+                    targetPrev.shortSide = !!pst.shortSide;
+                }
+            }
             window.currentRoundHoleShots[currentHole].push(newShot);
         } else {
             const prevObj = window.currentRoundHoleShots[currentHole][window.modalEditingIdx];
@@ -6452,6 +6680,9 @@ window.handleHoleDistanceChange = function() {
             closeShotModal(); 
             saveCurrentHoleDataSilent(); 
             updateHoleView();
+            if (action === 'SAVE_GPS' && !window.shotGpsState.active) {
+                toggleShotGpsMeasure();
+            }
         }
     }
 
