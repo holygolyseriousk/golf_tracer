@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CHANG Golf Shot Tracker Pro v7.9</title>
+  <title>CHANG Golf Shot Tracker Pro v8.0</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link rel="manifest" href="./manifest.json">
@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./icons/icon.svg">
   <meta name="theme-color" content="#059669">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="./css/style.css?v=7.9">
+  <link rel="stylesheet" href="./css/style.css?v=8.0">
 </head>
 <body class="font-sans antialiased flex justify-center">
 
@@ -19,7 +19,7 @@
     
     <header class="bg-emerald-600 text-white py-3.5 px-5 sticky top-0 shadow-md flex justify-between items-center z-50">
       <h1 class="text-xl font-black tracking-wide">⛳ Chang Golf Tracker</h1>
-      <span class="text-xs bg-emerald-700 px-2 py-1 rounded-full font-bold">v7.9</span>
+      <span class="text-xs bg-emerald-700 px-2 py-1 rounded-full font-bold">v8.0</span>
     </header>
 
     <main class="flex-1 p-4 flex flex-col space-y-4 safe-bottom w-full overflow-x-hidden">
@@ -1201,6 +1201,15 @@
               </div>
            </div>
 
+           <!-- 3.5 체감 거리 (Plays Like: 바람·고도·경사 자동 보정) -->
+           <div id="modal-plays-like-bar" class="hidden bg-sky-50 border border-sky-200 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-[10px] font-black text-sky-900 whitespace-nowrap">📐 체감 거리</span>
+                <span id="modal-plays-like-value" class="text-[12.5px] font-black text-sky-700 whitespace-nowrap">--m</span>
+              </div>
+              <span id="modal-plays-like-detail" class="text-[9px] font-bold text-slate-600 truncate text-right">정거리 (보정 없음)</span>
+           </div>
+
            <!-- 4. AI 클럽 추천 (Past Data Caddy Analysis Box) -->
            <div id="modal-caddy-box" class="bg-slate-900 text-white rounded-xl px-2 py-1.5 border border-slate-700 shadow-inner space-y-1">
               <div class="space-y-0.5">
@@ -1275,7 +1284,7 @@
     <div id="modal-backup" class="hidden fixed inset-0 bg-black/60 z-[100] flex items-center justify-center p-3">
       <div class="bg-white p-4 rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] flex flex-col space-y-2.5 relative">
         <button onclick="closeSettingModal('modal-backup')" class="absolute top-3.5 right-4 text-gray-400 hover:text-gray-600 text-2xl font-black leading-none">&times;</button>
-        <h3 class="text-sm font-black text-gray-800 border-b pb-2">💾 스코어데이터 백업 / 복원</h3>
+        <h3 class="text-sm font-black text-gray-800 border-b pb-2">💾 통합 데이터 백업 / 복원</h3>
 
         <div class="overflow-y-auto flex-1 space-y-3 pr-0.5">
           <!-- 1) 백업할 라운드 선택 -->
@@ -1292,14 +1301,18 @@
               <button type="button" onclick="selectBackupRounds('THIS_YEAR')" class="px-2 py-1 text-[9.5px] font-bold rounded-md bg-amber-50 border border-amber-200 text-amber-800 hover:bg-amber-100 active:scale-95">올해</button>
             </div>
             <div id="backup-round-list" class="max-h-36 overflow-y-auto bg-white border border-slate-200 rounded-lg divide-y divide-slate-100 text-[10.5px]"></div>
-            <div class="flex items-center justify-between text-[10px] text-slate-600 font-bold pt-0.5">
-              <label class="flex items-center gap-1.5 cursor-pointer select-none">
-                <input type="checkbox" id="backup-include-notes" checked onchange="updateBackupSelectedSummary()" class="rounded text-emerald-600 focus:ring-0">
-                <span>야디지북 메모 포함</span>
+            <div class="flex flex-wrap items-center justify-between gap-y-1 gap-x-2 text-[10px] text-slate-600 font-bold pt-0.5">
+              <label class="flex items-center gap-1 cursor-pointer select-none">
+                <input type="checkbox" id="backup-include-extra" checked onchange="updateBackupSelectedSummary()" class="rounded text-emerald-600 focus:ring-0">
+                <span class="text-emerald-700">연습·클럽·미션 포함</span>
               </label>
-              <label class="flex items-center gap-1.5 cursor-pointer select-none">
+              <label class="flex items-center gap-1 cursor-pointer select-none">
+                <input type="checkbox" id="backup-include-notes" checked onchange="updateBackupSelectedSummary()" class="rounded text-emerald-600 focus:ring-0">
+                <span>야디지북</span>
+              </label>
+              <label class="flex items-center gap-1 cursor-pointer select-none">
                 <input type="checkbox" id="backup-minify-json" checked onchange="updateBackupSelectedSummary()" class="rounded text-emerald-600 focus:ring-0">
-                <span>한 줄 압축 (용량 절감)</span>
+                <span>압축</span>
               </label>
             </div>
           </div>
@@ -1791,6 +1804,25 @@
               </div>
             </div>
 
+            <!-- 📅 날짜별(세션별) 연습 추이 비교 -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
+              <div class="flex justify-between items-center gap-2">
+                <span class="text-[10.5px] font-black text-slate-800">📅 날짜별(세션별) 연습 추이</span>
+                <select id="club-session-metric-select" onchange="renderClubSessionTrendChart()" class="px-2 py-0.5 bg-white border border-slate-300 rounded-lg text-[9.5px] font-black text-emerald-700 outline-none">
+                  <option value="distance" selected>평균 비거리</option>
+                  <option value="absDev">평균 좌우편차(±)</option>
+                  <option value="ballSpeed">평균 볼스피드</option>
+                  <option value="smashFactor">스매시팩터</option>
+                </select>
+              </div>
+              <div id="club-session-trend-chart-wrap" class="w-full h-36 relative">
+                <canvas id="club-session-trend-canvas"></canvas>
+              </div>
+              <div id="club-session-trend-summary" class="text-[9.5px] font-bold text-slate-600 bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-center break-keep">
+                연습 데이터가 2일 이상 쌓이면 세션별 추이를 비교해 드립니다.
+              </div>
+            </div>
+
             <!-- 상세 분석 인사이트 -->
             <div id="single-club-detail-insight" class="bg-indigo-50 border border-indigo-200 rounded-xl p-2.5 text-[10px] font-semibold text-indigo-950 space-y-1 leading-snug break-keep"></div>
           </div>
@@ -1800,13 +1832,13 @@
 
   </div>
 
-  <script src="./data/courses.js?v=7.9"></script>
-  <script src="./js/db.js?v=7.9"></script>
-  <script src="./js/storage.js?v=7.9"></script>
-  <script src="./js/gps-weather.js?v=7.9"></script>
-  <script src="./js/practice.js?v=7.9"></script>
-  <script src="./js/tracker.js?v=7.9"></script>
-  <script src="./js/analytics.js?v=7.9"></script>
-  <script src="./js/app.js?v=7.9"></script>
+  <script src="./data/courses.js?v=8.0"></script>
+  <script src="./js/db.js?v=8.0"></script>
+  <script src="./js/storage.js?v=8.0"></script>
+  <script src="./js/gps-weather.js?v=8.0"></script>
+  <script src="./js/practice.js?v=8.0"></script>
+  <script src="./js/tracker.js?v=8.0"></script>
+  <script src="./js/analytics.js?v=8.0"></script>
+  <script src="./js/app.js?v=8.0"></script>
 </body>
 </html>

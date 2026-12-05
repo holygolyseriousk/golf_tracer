@@ -1473,10 +1473,143 @@
                 }
                 const clubDynTxt = clubDynParts.length > 0 ? `<br>• 클럽 궤도 평균: ${clubDynParts.join(' · ')}` : '';
                 insightEl.innerHTML = `
-                    <div>🎯 <b>${clubName} 탄착 중심:</b> 비거리 <b>${avgD.toFixed(1)}m (±${stdD.toFixed(1)}m)</b> · ${devTxt} <span class="text-indigo-600">(연습 ${pracRecs.length}샷 + 실전 ${fieldRecs.length}샷)</span></div>
+                    <div>🎯 <b>${clubName} 탄착 중심:</b> 비거리 <b>${fmtFieldDist(avgD, 1)} (±${fmtFieldDist(stdD, 1)})</b> · ${devTxt} <span class="text-indigo-600">(연습 ${pracRecs.length}샷 + 실전 ${fieldRecs.length}샷)</span></div>
                     <div>🧭 ${aimAdvice}${speedTxt}${clubDynTxt}</div>
                 `;
             }
         }
+
+        renderClubSessionTrendChart();
+    };
+
+    // 📅 날짜별(세션별) 연습 추이 차트 & 직전 세션 대비 변화 요약
+    window.renderClubSessionTrendChart = function() {
+        const clubSel = document.getElementById('club-detail-select');
+        const metricSel = document.getElementById('club-session-metric-select');
+        const canvas = document.getElementById('club-session-trend-canvas');
+        const wrap = document.getElementById('club-session-trend-chart-wrap');
+        const sumEl = document.getElementById('club-session-trend-summary');
+        if (!clubSel || !canvas || !sumEl) return;
+
+        const clubName = clubSel.value;
+        const metric = metricSel ? metricSel.value : 'distance';
+        const rawList = (practiceShotsDatabase || []).filter(p => p && p.club === clubName && p.date);
+
+        const byDate = {};
+        rawList.forEach(p => {
+            const dKey = String(p.date).slice(0, 10);
+            if (!byDate[dKey]) byDate[dKey] = [];
+            byDate[dKey].push(p);
+        });
+
+        const sortedDates = Object.keys(byDate).sort((a, b) => a.localeCompare(b)).slice(-10);
+
+        if (myCharts['club-session-trend']) {
+            myCharts['club-session-trend'].destroy();
+            delete myCharts['club-session-trend'];
+        }
+
+        const sessions = sortedDates.map(dt => {
+            const arr = byDate[dt];
+            const dists = arr.map(x => parseFloat(x.distance)).filter(v => !isNaN(v) && v > 0);
+            const devs = arr.map(x => Math.abs(parseFloat(x.deviation) || 0));
+            const bss = arr.map(x => parseFloat(x.ballSpeed)).filter(v => !isNaN(v) && v > 0);
+            const sfs = arr.map(x => {
+                if (x.smashFactor && !isNaN(parseFloat(x.smashFactor))) return parseFloat(x.smashFactor);
+                if (x.headSpeed > 0 && x.ballSpeed > 0) return x.ballSpeed / x.headSpeed;
+                return null;
+            }).filter(v => v !== null && !isNaN(v));
+
+            const avg = (a) => a.length > 0 ? a.reduce((s, v) => s + v, 0) / a.length : null;
+            return {
+                date: dt,
+                label: dt.slice(5),
+                count: arr.length,
+                distance: avg(dists),
+                absDev: avg(devs),
+                ballSpeed: avg(bss),
+                smashFactor: avg(sfs)
+            };
+        }).filter(s => s[metric] !== null);
+
+        if (sessions.length < 2) {
+            if (wrap) wrap.classList.add('hidden');
+            const mNames = { distance: '비거리', absDev: '좌우편차', ballSpeed: '볼스피드', smashFactor: '스매시팩터' };
+            sumEl.innerHTML = sessions.length === 1
+                ? `📌 <b>${clubName}</b>의 ${mNames[metric]} 연습 기록이 1일(${sessions[0].date}, ${sessions[0].count}샷) 있습니다. 다른 날짜 기록이 추가되면 추이 그래프가 표시됩니다.`
+                : `📌 <b>${clubName}</b>의 날짜별 ${mNames[metric]} 연습 데이터가 2일 이상 쌓이면 세션 비교 그래프가 표시됩니다.`;
+            return;
+        }
+
+        if (wrap) wrap.classList.remove('hidden');
+
+        const isLowerBetter = (metric === 'absDev');
+        const labels = sessions.map(s => `${s.label}(${s.count})`);
+        const values = sessions.map(s => {
+            const v = s[metric];
+            if (metric === 'distance' || metric === 'absDev') return toDisplayField(v, 1);
+            if (metric === 'smashFactor') return Math.round(v * 100) / 100;
+            return Math.round(v * 10) / 10;
+        });
+
+        const unitSuffix = (metric === 'distance' || metric === 'absDev') ? getFieldUnit() : (metric === 'ballSpeed' ? 'm/s' : '');
+        const lineColor = metric === 'absDev' ? '#f43f5e' : (metric === 'ballSpeed' ? '#3b82f6' : (metric === 'smashFactor' ? '#f59e0b' : '#10b981'));
+        const fillColor = metric === 'absDev' ? 'rgba(244, 63, 94, 0.12)' : (metric === 'ballSpeed' ? 'rgba(59, 130, 246, 0.12)' : (metric === 'smashFactor' ? 'rgba(245, 158, 11, 0.12)' : 'rgba(16, 185, 129, 0.14)'));
+
+        myCharts['club-session-trend'] = new Chart(canvas.getContext('2d'), {
+            type: 'line',
+            data: {
+                labels,
+                datasets: [{
+                    data: values,
+                    borderColor: lineColor,
+                    backgroundColor: fillColor,
+                    fill: true,
+                    tension: 0.25,
+                    pointRadius: 4,
+                    pointBackgroundColor: lineColor,
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => `${ctx.parsed.y}${unitSuffix}`
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: '#64748b', font: { size: 9, weight: 'bold' } }
+                    },
+                    y: {
+                        grid: { color: 'rgba(148, 163, 184, 0.2)' },
+                        ticks: {
+                            color: '#64748b',
+                            font: { size: 9, weight: 'bold' },
+                            callback: (v) => `${v}${unitSuffix}`
+                        }
+                    }
+                }
+            }
+        });
+
+        const latest = sessions[sessions.length - 1];
+        const prev = sessions[sessions.length - 2];
+        const latestV = values[values.length - 1];
+        const prevV = values[values.length - 2];
+        const diff = Math.round((latestV - prevV) * 100) / 100;
+        const improved = isLowerBetter ? (diff < 0) : (diff > 0);
+        const sign = diff > 0 ? '+' : '';
+        const diffColor = Math.abs(diff) < 0.01 ? 'text-slate-600' : (improved ? 'text-emerald-600' : 'text-rose-500');
+        const statusWord = Math.abs(diff) < 0.01 ? '유지' : (improved ? '개선 ▲' : '아쉬움 ▼');
+        const dec = metric === 'smashFactor' ? 2 : 1;
+
+        sumEl.innerHTML = `최근 <b>${latest.label}</b>(${latestV.toFixed(dec)}${unitSuffix}) vs 이전 <b>${prev.label}</b>(${prevV.toFixed(dec)}${unitSuffix}) → <span class="${diffColor} font-black">${sign}${diff.toFixed(dec)}${unitSuffix} (${statusWord})</span>`;
     };
 

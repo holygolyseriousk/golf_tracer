@@ -857,10 +857,92 @@ window.handleHoleDistanceChange = function() {
 
     window.closeShotModal = function() { document.getElementById('shot-input-modal').classList.add('hidden'); }
     
+    window.renderModalPlaysLikeBar = function() {
+        const bar = document.getElementById('modal-plays-like-bar');
+        const valEl = document.getElementById('modal-plays-like-value');
+        const detEl = document.getElementById('modal-plays-like-detail');
+        if (!bar || !valEl || !detEl) return;
+
+        const st = window.modalShotState;
+        const c = st.club;
+        const d = parseFloat(st.distance) || 0;
+        if (!c || d <= 0 || isPutter(c) || isHoleIn(c) || isConcede(c) || isPenalty(c) || isSpecialTee(c)) {
+            bar.classList.add('hidden');
+            return;
+        }
+        bar.classList.remove('hidden');
+
+        // 1) 바람 보정: 실측 풍속(Open-Meteo) 우선, 없으면 라운드 바람 세기 매핑
+        const wDir = st.windDir || '무';
+        let windDeltaM = 0;
+        let windTag = '';
+        if (wDir !== '무') {
+            let speedMs = 0;
+            const rw = window.currentRoundWeather;
+            if (rw && typeof rw.windSpeedMs === 'number') {
+                const isBack9 = currentHole >= 10;
+                speedMs = (isBack9 && typeof rw.backWindMs === 'number') ? rw.backWindMs : (typeof rw.frontWindMs === 'number' ? rw.frontWindMs : rw.windSpeedMs);
+            } else {
+                const rWind = document.getElementById('round-wind') ? document.getElementById('round-wind').value : '중간';
+                const spdMap = { '없음': 1.0, '약함': 2.5, '중간': 4.5, '강함': 7.0 };
+                speedMs = spdMap[rWind] !== undefined ? spdMap[rWind] : 4.0;
+            }
+            if (wDir === '앞') {
+                windDeltaM = Math.round(d * Math.min(0.22, speedMs * 0.015));
+                if (windDeltaM > 0) windTag = `맞바람 +${fmtFieldDist(windDeltaM, 0)}`;
+            } else if (wDir === '뒤') {
+                windDeltaM = -Math.round(d * Math.min(0.16, speedMs * 0.011));
+                if (windDeltaM < 0) windTag = `뒷바람 -${fmtFieldDist(Math.abs(windDeltaM), 0)}`;
+            } else if (wDir === '슬라이스' || wDir === '훅') {
+                windDeltaM = Math.round(d * Math.min(0.06, speedMs * 0.004));
+                windTag = windDeltaM > 0 ? `${wDir}풍 +${fmtFieldDist(windDeltaM, 0)}` : `${wDir}풍(좌우주의)`;
+            }
+        }
+
+        // 2) 고도 / 경사 보정
+        let elevDeltaM = 0;
+        let elevTag = '';
+        const isTeeShotNow = st.isFirst || isTee(st.landing);
+        if (isTeeShotNow) {
+            const holeElev = parseInt(document.getElementById('hole-elevation')?.value, 10) || 0;
+            if (holeElev !== 0) {
+                elevDeltaM = holeElev;
+                elevTag = holeElev > 0 ? `오르막 +${fmtFieldDist(holeElev, 0)}` : `내리막 -${fmtFieldDist(Math.abs(holeElev), 0)}`;
+            }
+        } else {
+            const und = st.undulation || '평지';
+            if (und === '오르막') {
+                elevDeltaM = Math.max(2, Math.round(d * 0.05));
+                elevTag = `오르막 +${fmtFieldDist(elevDeltaM, 0)}`;
+            } else if (und === '내리막') {
+                elevDeltaM = -Math.max(2, Math.round(d * 0.04));
+                elevTag = `내리막 -${fmtFieldDist(Math.abs(elevDeltaM), 0)}`;
+            }
+        }
+
+        const totalDelta = windDeltaM + elevDeltaM;
+        const playsLikeM = Math.max(1, Math.round(d + totalDelta));
+        const parts = [windTag, elevTag].filter(Boolean);
+
+        valEl.innerText = fmtFieldDist(playsLikeM, 0);
+        if (totalDelta > 0) {
+            valEl.className = 'text-[12.5px] font-black text-rose-600 whitespace-nowrap';
+            bar.className = 'bg-rose-50/80 border border-rose-200 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2';
+        } else if (totalDelta < 0) {
+            valEl.className = 'text-[12.5px] font-black text-emerald-700 whitespace-nowrap';
+            bar.className = 'bg-emerald-50/80 border border-emerald-200 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2';
+        } else {
+            valEl.className = 'text-[12.5px] font-black text-sky-700 whitespace-nowrap';
+            bar.className = 'bg-sky-50 border border-sky-200 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2';
+        }
+        detEl.innerText = parts.length > 0 ? parts.join(' · ') : '정거리 (바람·경사 보정 없음)';
+    };
+
     window.onModalDistInputChanged = function(val) {
         const st = window.modalShotState;
         const isPt = isPutter(st.club) || isConcede(st.club) || isHoleIn(st.club);
         st.distance = isPt ? fromInputPutt(val, 2) : fromInputField(val, 1);
+        renderModalPlaysLikeBar();
         renderModalCaddyInsight();
     };
 
@@ -1854,7 +1936,8 @@ window.handleHoleDistanceChange = function() {
             }
         }
 
-        // 5. AI 클럽 추천 박스 갱신
+        // 5. 체감 거리 & AI 클럽 추천 박스 갱신
+        renderModalPlaysLikeBar();
         renderModalCaddyInsight();
     }
 

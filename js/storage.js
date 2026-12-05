@@ -345,6 +345,7 @@
         syncLocalDatabase();
         const selectedRounds = roundHistoryDatabase.filter(r => window.backupSelectedRoundIds.has(r.id));
         const includeNotes = document.getElementById('backup-include-notes') ? document.getElementById('backup-include-notes').checked : true;
+        const includeExtra = document.getElementById('backup-include-extra') ? document.getElementById('backup-include-extra').checked : true;
         const minify = document.getElementById('backup-minify-json') ? document.getElementById('backup-minify-json').checked : true;
 
         let filteredNotes = null;
@@ -362,23 +363,63 @@
             }
         }
 
-        const payload = filteredNotes
-            ? { version: '5.3', exportedAt: new Date().toISOString(), rounds: selectedRounds, yardageNotes: filteredNotes }
-            : selectedRounds;
+        const pracList = (includeExtra && typeof practiceShotsDatabase !== 'undefined' && Array.isArray(practiceShotsDatabase)) ? practiceShotsDatabase : [];
+        const clubList = (includeExtra && Array.isArray(myClubs)) ? myClubs : null;
+        const missionObj = (includeExtra && typeof missionProgressMap !== 'undefined' && missionProgressMap && Object.keys(missionProgressMap).length > 0) ? missionProgressMap : null;
+        const playerSettingsObj = includeExtra ? {
+            stance: window.playerStance || 'Left',
+            unit: window.playerUnit || 'm',
+            defaultTee: window.playerDefaultTee || 'White'
+        } : null;
+
+        const hasExtra = !!(includeExtra && (pracList.length > 0 || (clubList && clubList.length > 0) || missionObj));
+        const useObjectWrapper = !!(filteredNotes || hasExtra);
+
+        let payload;
+        if (useObjectWrapper) {
+            payload = {
+                version: '8.0',
+                exportedAt: new Date().toISOString(),
+                rounds: selectedRounds
+            };
+            if (filteredNotes) payload.yardageNotes = filteredNotes;
+            if (includeExtra) {
+                payload.practiceShots = pracList;
+                if (clubList) payload.myClubs = clubList;
+                if (missionObj) payload.missionProgress = missionObj;
+                if (playerSettingsObj) payload.playerSettings = playerSettingsObj;
+            }
+        } else {
+            payload = selectedRounds;
+        }
 
         let jsonStr = '';
         if (minify) {
-            // 라운드마다 줄바꿈을 넣어 모바일 뷰어/클립보드의 단일 초장문 줄 잘림 방지 (표준 JSON 유지)
             if (Array.isArray(payload)) {
                 jsonStr = '[\n' + payload.map(r => JSON.stringify(r)).join(',\n') + '\n]';
             } else {
-                const roundsStr = '[\n' + payload.rounds.map(r => JSON.stringify(r)).join(',\n') + '\n]';
-                jsonStr = `{\n"version":${JSON.stringify(payload.version)},\n"exportedAt":${JSON.stringify(payload.exportedAt)},\n"rounds":${roundsStr},\n"yardageNotes":${JSON.stringify(payload.yardageNotes)}\n}`;
+                const parts = [
+                    `"version":${JSON.stringify(payload.version)}`,
+                    `"exportedAt":${JSON.stringify(payload.exportedAt)}`,
+                    `"rounds":[\n` + payload.rounds.map(r => JSON.stringify(r)).join(',\n') + '\n]'
+                ];
+                if (payload.yardageNotes) parts.push(`"yardageNotes":${JSON.stringify(payload.yardageNotes)}`);
+                if (payload.practiceShots) parts.push(`"practiceShots":[\n` + payload.practiceShots.map(p => JSON.stringify(p)).join(',\n') + '\n]');
+                if (payload.myClubs) parts.push(`"myClubs":${JSON.stringify(payload.myClubs)}`);
+                if (payload.missionProgress) parts.push(`"missionProgress":${JSON.stringify(payload.missionProgress)}`);
+                if (payload.playerSettings) parts.push(`"playerSettings":${JSON.stringify(payload.playerSettings)}`);
+                jsonStr = '{\n' + parts.join(',\n') + '\n}';
             }
         } else {
             jsonStr = JSON.stringify(payload, null, 2);
         }
-        return { jsonStr, count: selectedRounds.length, hasNotes: !!filteredNotes };
+        return {
+            jsonStr,
+            count: selectedRounds.length,
+            hasNotes: !!filteredNotes,
+            pracCount: pracList.length,
+            hasExtra
+        };
     }
 
     function setInlineBackupStatus(elId, msg, isWarn = false) {
@@ -441,28 +482,30 @@
         if (!badge) return;
         syncLocalDatabase();
         const total = roundHistoryDatabase.length;
-        const { jsonStr, count } = buildSelectedBackupString();
+        const { jsonStr, count, pracCount } = buildSelectedBackupString();
         const kb = (new Blob([jsonStr]).size / 1024).toFixed(1);
-        badge.innerText = `${count} / ${total}경기 · ${kb}KB`;
+        const pracTxt = pracCount > 0 ? ` + 연습${pracCount}` : '';
+        badge.innerText = `${count}/${total}경기${pracTxt} · ${kb}KB`;
     };
 
     window.downloadBackupFile = function() {
-        const { jsonStr, count, hasNotes } = buildSelectedBackupString();
-        if (count === 0) return alert("백업할 라운드를 1개 이상 선택하세요.");
+        const { jsonStr, count, hasNotes, pracCount, hasExtra } = buildSelectedBackupString();
+        if (count === 0 && !hasExtra) return alert("백업할 라운드 또는 연습 데이터를 선택하세요.");
 
         const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-        const fileName = `golf_backup_${today}_${count}R.txt`;
+        const fileName = `golf_backup_${today}_${count}R${pracCount > 0 ? '_' + pracCount + 'P' : ''}.txt`;
         try {
             const kb = triggerSafeTextFileDownload(fileName, jsonStr);
-            setInlineBackupStatus('score-backup-status', `✅ <b>${fileName}</b> 저장 요청 완료 (${count}경기${hasNotes ? ' + 야디지북' : ''} · ${kb}KB · ${jsonStr.length.toLocaleString()}자)<br><span class="text-[8.5px] text-emerald-700 font-semibold">다운로드 폴더에서 확인 후 '📁 파일 선택'으로 복원하세요.</span>`);
+            const extraTxt = hasExtra ? ` + 연습(${pracCount})·클럽·미션` : '';
+            setInlineBackupStatus('score-backup-status', `✅ <b>${fileName}</b> 저장 요청 완료 (${count}경기${extraTxt}${hasNotes ? ' + 야디지북' : ''} · ${kb}KB · ${jsonStr.length.toLocaleString()}자)<br><span class="text-[8.5px] text-emerald-700 font-semibold">다운로드 폴더에서 확인 후 '📁 파일 선택'으로 복원하세요.</span>`);
         } catch(e) {
             setInlineBackupStatus('score-backup-status', `❌ 파일 생성 오류: ${e.message}`, true);
         }
     };
 
     window.shareBackupFile = async function() {
-        const { jsonStr, count } = buildSelectedBackupString();
-        if (count === 0) return alert("공유할 라운드를 1개 이상 선택하세요.");
+        const { jsonStr, count, hasExtra } = buildSelectedBackupString();
+        if (count === 0 && !hasExtra) return alert("공유할 라운드 또는 연습 데이터를 선택하세요.");
         const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
         const fileName = `golf_backup_${today}_${count}R.txt`;
         try {
@@ -506,31 +549,75 @@
             const parsed = JSON.parse(val);
             let incomingRounds = null;
             let incomingNotes = null;
+            let incomingPractice = null;
+            let incomingClubs = null;
+            let incomingMissions = null;
+            let incomingSettings = null;
+
             if (Array.isArray(parsed)) {
                 incomingRounds = parsed;
-            } else if (parsed && Array.isArray(parsed.rounds)) {
-                incomingRounds = parsed.rounds;
+            } else if (parsed && typeof parsed === 'object') {
+                if (Array.isArray(parsed.rounds)) incomingRounds = parsed.rounds;
                 if (parsed.yardageNotes && typeof parsed.yardageNotes === 'object') incomingNotes = parsed.yardageNotes;
+                if (Array.isArray(parsed.practiceShots)) incomingPractice = parsed.practiceShots;
+                if (Array.isArray(parsed.myClubs)) incomingClubs = parsed.myClubs;
+                if (parsed.missionProgress && typeof parsed.missionProgress === 'object') incomingMissions = parsed.missionProgress;
+                if (parsed.playerSettings && typeof parsed.playerSettings === 'object') incomingSettings = parsed.playerSettings;
             }
-            if (incomingRounds) {
+
+            if (incomingRounds || incomingPractice || incomingClubs || incomingMissions) {
                 syncLocalDatabase();
+                const roundsArr = incomingRounds || [];
                 const currentMap = new Map(roundHistoryDatabase.map(r => [r.id, r]));
                 let newCnt = 0, updCnt = 0;
-                incomingRounds.forEach(r => {
+                roundsArr.forEach(r => {
                     if (!r || !r.id) return;
                     if (currentMap.has(r.id)) updCnt++;
                     else newCnt++;
                 });
-                const noteMsg = incomingNotes ? `\n- 야디지북 메모: ${Object.keys(incomingNotes).length}개` : '';
-                if (confirm(`총 ${incomingRounds.length}경기 (신규 ${newCnt}건 / 기존 갱신 ${updCnt}건)${noteMsg}\n기존 데이터와 병합 복원할까요?`)) {
-                    incomingRounds.forEach(r => { if (r && r.id) currentMap.set(r.id, r); });
-                    roundHistoryDatabase = Array.from(currentMap.values());
-                    localStorage.setItem('vibe_golf_history_db', JSON.stringify(roundHistoryDatabase));
+
+                const summaryLines = [];
+                if (roundsArr.length > 0) summaryLines.push(`- 라운드: ${roundsArr.length}경기 (신규 ${newCnt} / 갱신 ${updCnt})`);
+                if (incomingPractice && incomingPractice.length > 0) summaryLines.push(`- 연습데이터: ${incomingPractice.length}샷`);
+                if (incomingClubs && incomingClubs.length > 0) summaryLines.push(`- 클럽 세팅: ${incomingClubs.length}개`);
+                if (incomingMissions && Object.keys(incomingMissions).length > 0) summaryLines.push(`- 미션 기록: ${Object.keys(incomingMissions).length}건`);
+                if (incomingNotes && Object.keys(incomingNotes).length > 0) summaryLines.push(`- 야디지북 메모: ${Object.keys(incomingNotes).length}개`);
+
+                if (confirm(`📦 통합 백업 복원 확인\n${summaryLines.join('\n')}\n\n기존 데이터와 병합 복원할까요?`)) {
+                    if (roundsArr.length > 0) {
+                        roundsArr.forEach(r => { if (r && r.id) currentMap.set(r.id, r); });
+                        roundHistoryDatabase = Array.from(currentMap.values());
+                        localStorage.setItem('vibe_golf_history_db', JSON.stringify(roundHistoryDatabase));
+                    }
                     if (incomingNotes) {
                         yardageNotesMap = { ...yardageNotesMap, ...incomingNotes };
                         localStorage.setItem('vibe_golf_yardage_notes', JSON.stringify(yardageNotesMap));
                     }
-                    alert(`✅ ${incomingRounds.length}경기 데이터가 성공적으로 복원되었습니다!`);
+                    if (incomingPractice && typeof practiceShotsDatabase !== 'undefined') {
+                        const pMap = new Map((practiceShotsDatabase || []).map(p => [p.id, p]));
+                        incomingPractice.forEach(p => { if (p && p.id) pMap.set(p.id, p); });
+                        practiceShotsDatabase = Array.from(pMap.values());
+                        localStorage.setItem('vibe_golf_practice_shots', JSON.stringify(practiceShotsDatabase));
+                    }
+                    if (incomingClubs && incomingClubs.length > 0) {
+                        myClubs = incomingClubs;
+                        localStorage.setItem('vibe_golf_my_clubs', JSON.stringify(myClubs));
+                    }
+                    if (incomingMissions && typeof missionProgressMap !== 'undefined') {
+                        Object.entries(incomingMissions).forEach(([k, v]) => {
+                            const cur = missionProgressMap[k];
+                            if (!cur || (v && (v.completed || (v.count || 0) > (cur.count || 0)))) {
+                                missionProgressMap[k] = v;
+                            }
+                        });
+                        localStorage.setItem('vibe_golf_mission_progress', JSON.stringify(missionProgressMap));
+                    }
+                    if (incomingSettings) {
+                        if (incomingSettings.stance) localStorage.setItem('vibe_golf_stance', incomingSettings.stance);
+                        if (incomingSettings.unit) localStorage.setItem('vibe_golf_unit', incomingSettings.unit);
+                        if (incomingSettings.defaultTee) localStorage.setItem('vibe_golf_default_tee', incomingSettings.defaultTee);
+                    }
+                    alert(`✅ 통합 데이터 복원이 완료되었습니다!`);
                     location.reload();
                 }
             } else {
