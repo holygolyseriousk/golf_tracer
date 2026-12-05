@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CHANG Golf Shot Tracker Pro v7.0</title>
+  <title>CHANG Golf Shot Tracker Pro v7.1</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
@@ -29,7 +29,7 @@
     
     <header class="bg-emerald-600 text-white py-3.5 px-5 sticky top-0 shadow-md flex justify-between items-center z-50">
       <h1 class="text-xl font-black tracking-wide">⛳ Chang Golf Tracker</h1>
-      <span class="text-xs bg-emerald-700 px-2 py-1 rounded-full font-bold">v7.0</span>
+      <span class="text-xs bg-emerald-700 px-2 py-1 rounded-full font-bold">v7.1</span>
     </header>
 
     <main class="flex-1 p-4 flex flex-col space-y-4 safe-bottom w-full overflow-x-hidden">
@@ -1109,8 +1109,8 @@
                  </div>
               </div>
               <div id="modal-prev-putt-wrap" class="hidden">
-                 <label class="block text-[9.5px] font-black text-purple-800 mb-1">⛳ 직전 퍼트 미스 원인</label>
-                 <div id="modal-prev-putt-result-grid" class="grid grid-cols-5 gap-1"></div>
+                 <label class="block text-[9.5px] font-black text-purple-800 mb-1">⛳ 직전 퍼트 결과 (홀컵 기준 9방위)</label>
+                 <div id="modal-prev-putt-result-grid" class="grid grid-cols-3 gap-1"></div>
               </div>
            </div>
 
@@ -1139,31 +1139,7 @@
              </div>
            </div>
 
-           <!-- 2. 사용 클럽 (+ 퍼터일 때 퍼트 라인/경사) -->
-           <div id="modal-club-row" class="grid grid-cols-2 gap-2">
-              <div id="modal-club-col" class="col-span-2">
-                <label class="block text-[10px] font-black text-emerald-800 mb-1">🏌️‍♂️ 사용 클럽</label>
-                <select id="modal-club-select" onchange="setModalClub(this.value)" class="w-full px-2.5 py-2 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-black text-emerald-900 outline-none focus:ring-2 focus:ring-emerald-400"></select>
-              </div>
-              <div id="modal-putt-line-col" class="hidden">
-                <label class="block text-[10px] font-black text-blue-800 mb-1">⛳ 퍼트 라인/경사</label>
-                <select id="modal-putt-line-select" onchange="setModalTraj(this.value)" class="w-full px-2.5 py-2 bg-blue-50 border border-blue-200 rounded-xl text-xs font-black text-blue-900 outline-none focus:ring-2 focus:ring-blue-400"></select>
-              </div>
-           </div>
-
-           <!-- 3. 공의 위치(라이) & 언듈레이션(경사) -->
-           <div id="modal-lie-undul-row" class="grid grid-cols-2 gap-2">
-              <div id="modal-land-section">
-                <label class="block text-[10px] font-black text-emerald-800 mb-1">📍 공의 위치 (라이)</label>
-                <select id="modal-land-select" onchange="setModalLand(this.value)" class="w-full px-2.5 py-2 bg-amber-50 border border-amber-200 rounded-xl text-xs font-black text-amber-900 outline-none focus:ring-2 focus:ring-amber-400"></select>
-              </div>
-              <div id="modal-undul-section">
-                <label class="block text-[10px] font-black text-amber-800 mb-1">⛰️ 언듈레이션 (라이 경사)</label>
-                <select id="modal-undul-select" onchange="setModalUndul(this.value)" class="w-full px-2.5 py-2 bg-orange-50 border border-orange-200 rounded-xl text-xs font-black text-orange-900 outline-none focus:ring-2 focus:ring-orange-400"></select>
-              </div>
-           </div>
-
-           <!-- 4. 바람 방향 -->
+           <!-- 2. 바람 방향 -->
            <div id="modal-wind-section">
               <div class="flex justify-between items-center mb-1 gap-1">
                 <label class="text-[10px] font-black text-sky-800">💨 바람 방향</label>
@@ -1172,7 +1148,27 @@
               <div id="modal-wind-grid" class="grid grid-cols-5 gap-1"></div>
            </div>
 
-           <!-- 5. AI 클럽 추천 (Past Data Caddy Analysis Box) -->
+           <!-- 3. 클럽 · 라이 · 경사 (한 줄 3열 배치) -->
+           <div id="modal-club-lie-undul-row" class="grid grid-cols-3 gap-1.5">
+              <div id="modal-club-col">
+                <label class="block text-[9.5px] font-black text-emerald-800 mb-1 truncate">🏌️‍♂️ 클럽</label>
+                <select id="modal-club-select" onchange="setModalClub(this.value)" class="w-full px-1.5 py-2 bg-emerald-50 border border-emerald-200 rounded-xl text-[11px] font-black text-emerald-900 outline-none focus:ring-2 focus:ring-emerald-400"></select>
+              </div>
+              <div id="modal-land-section">
+                <label class="block text-[9.5px] font-black text-amber-800 mb-1 truncate">📍 라이</label>
+                <select id="modal-land-select" onchange="setModalLand(this.value)" class="w-full px-1.5 py-2 bg-amber-50 border border-amber-200 rounded-xl text-[11px] font-black text-amber-900 outline-none focus:ring-2 focus:ring-amber-400"></select>
+              </div>
+              <div id="modal-undul-section">
+                <label class="block text-[9.5px] font-black text-orange-800 mb-1 truncate">⛰️ 경사</label>
+                <select id="modal-undul-select" onchange="setModalUndul(this.value)" class="w-full px-1.5 py-2 bg-orange-50 border border-orange-200 rounded-xl text-[11px] font-black text-orange-900 outline-none focus:ring-2 focus:ring-orange-400"></select>
+              </div>
+              <div id="modal-putt-line-col" class="hidden">
+                <label class="block text-[9.5px] font-black text-blue-800 mb-1 truncate">⛳ 라인/경사</label>
+                <select id="modal-putt-line-select" onchange="setModalTraj(this.value)" class="w-full px-1.5 py-2 bg-blue-50 border border-blue-200 rounded-xl text-[11px] font-black text-blue-900 outline-none focus:ring-2 focus:ring-blue-400"></select>
+              </div>
+           </div>
+
+           <!-- 4. AI 클럽 추천 (Past Data Caddy Analysis Box) -->
            <div id="modal-caddy-box" class="bg-slate-900 text-white rounded-xl px-2.5 py-2 border border-slate-700 shadow-inner space-y-1.5">
               <div class="space-y-1">
                 <div id="modal-caddy-dist-header" class="text-[10px] font-bold text-amber-300 truncate">🎯 거리별 과거 클럽 추천 분석 중...</div>
@@ -1186,7 +1182,7 @@
               </div>
            </div>
 
-           <!-- 6. 현재 샷 결과 (기존 샷 수정 시 표시 · 새 샷 추가 시 숨김) -->
+           <!-- 5. 현재 샷 결과 (기존 샷 수정 시 표시 · 새 샷 추가 시 숨김) -->
            <div id="modal-current-result-section" class="space-y-2.5 pt-1 border-t border-gray-100">
               <div id="modal-traj-section">
                 <label class="block text-[10px] font-black text-blue-800 mb-1">🚀 구질</label>
@@ -1202,8 +1198,8 @@
               </div>
 
               <div id="modal-putt-result-section" class="hidden">
-                <label class="block text-[10px] font-black text-purple-800 mb-1">⛳ 퍼트 미스 원인</label>
-                <div id="modal-putt-result-grid" class="grid grid-cols-5 gap-1"></div>
+                <label class="block text-[10px] font-black text-purple-800 mb-1">⛳ 퍼트 결과 (홀컵 기준 9방위)</label>
+                <div id="modal-putt-result-grid" class="grid grid-cols-3 gap-1"></div>
               </div>
            </div>
         </div>
@@ -5282,14 +5278,14 @@ window.handleHoleDistanceChange = function() {
             lieColHtml += `<br><span class="text-[8px] font-bold tracking-tighter">${subTags.join('·')}</span>`;
          }
          if (shot.puttResult) {
-            let pCol = 'text-gray-500';
-            if(shot.puttResult === 'SHT') pCol = 'text-blue-500';
-            if(shot.puttResult === 'LNG') pCol = 'text-red-500';
-            if(shot.puttResult === 'PRO' || shot.puttResult === 'PUL') pCol = 'text-purple-500';
-            if(shot.puttResult === 'AMA' || shot.puttResult === 'PSH') pCol = 'text-orange-500';
-            let prLabel = shot.puttResult;
-            if(prLabel === 'PUL') prLabel = '당김';
-            if(prLabel === 'PSH') prLabel = '밀림';
+            const pr = shot.puttResult;
+            const prMap = { OL:'좌·김', OC:'김', OR:'우·김', ML:'좌측', MR:'우측', SL:'좌·짧', SC:'짧음', SR:'우·짧', PUL:'당김', PSH:'밀림' };
+            let pCol = 'text-purple-600';
+            if (pr === 'SHT' || pr.startsWith('S')) pCol = 'text-blue-500';
+            else if (pr === 'LNG' || pr.startsWith('O')) pCol = 'text-red-500';
+            else if (pr === 'PRO' || pr === 'PUL') pCol = 'text-purple-500';
+            else if (pr === 'AMA' || pr === 'PSH') pCol = 'text-orange-500';
+            const prLabel = prMap[pr] || pr;
             lieColHtml += `<br><span class="${pCol} font-black text-[9px]">${prLabel}</span>`;
          }
 
@@ -5330,6 +5326,80 @@ window.handleHoleDistanceChange = function() {
     const TARGET_MISS_TEE_OPTIONS = [
         { n: '좌심함', v: 'TL' }, { n: '좌미스', v: 'ML' }, { n: '🎯 중앙', v: '' }, { n: '우미스', v: 'MR' }, { n: '우심함', v: 'TR' }
     ];
+
+    const PUTT_MISS_3X3_OPTIONS = [
+        { n: '좌·김', v: 'OL' }, { n: '김', v: 'OC' }, { n: '우·김', v: 'OR' },
+        { n: '좌측', v: 'ML' },  { n: '⛳ 홀인', v: '' }, { n: '우측', v: 'MR' },
+        { n: '좌·짧음', v: 'SL' }, { n: '짧음', v: 'SC' }, { n: '우·짧음', v: 'SR' }
+    ];
+
+    // ⛳ 퍼트 결과(신규 9방위 OL~SR + 기존 PRO/AMA/PUL/PSH/SHT/LNG)를 분석용 미스 코드 배열로 통합 변환
+    function decodePuttMissComponents(puttResult, traj, stanceOverride) {
+        const pr = String(puttResult || '').trim();
+        if (!pr) return [];
+        if (['PRO', 'AMA', 'SHT', 'LNG', 'PUL', 'PSH'].includes(pr)) return [pr];
+
+        const line = (traj && String(traj).includes('/')) ? String(traj).split('/')[0] : 'ST';
+        const stance = stanceOverride || window.playerStance || 'Left';
+        const out = [];
+
+        // 1) 거리 성분
+        if (pr.startsWith('O')) out.push('LNG');
+        else if (pr.startsWith('S')) out.push('SHT');
+
+        // 2) 좌우 성분 (스탠스·라인 반영: 우타 SL은 좌=PRO/우=AMA, 좌타 SL은 우=PRO/좌=AMA)
+        const isLeft = pr.endsWith('L');
+        const isRight = pr.endsWith('R');
+        if (isLeft || isRight) {
+            if (line === 'ST') {
+                if (stance === 'Right') out.push(isLeft ? 'PUL' : 'PSH');
+                else out.push(isRight ? 'PUL' : 'PSH');
+            } else if (line === 'SL') {
+                if (stance === 'Right') out.push(isLeft ? 'PRO' : 'AMA');
+                else out.push(isRight ? 'PRO' : 'AMA');
+            } else if (line === 'HK') {
+                if (stance === 'Right') out.push(isRight ? 'PRO' : 'AMA');
+                else out.push(isLeft ? 'PRO' : 'AMA');
+            }
+        }
+        return out;
+    }
+
+    // 기존 저장된 구버전 퍼트 결과(SHT/LNG/PRO/AMA/PUL/PSH)를 9방위 UI 선택값으로 자연스럽게 매핑
+    function normalizePuttResultFor9Way(pr, traj) {
+        if (!pr) return '';
+        if (['OL','OC','OR','ML','MR','SL','SC','SR'].includes(pr)) return pr;
+        if (pr === 'LNG') return 'OC';
+        if (pr === 'SHT') return 'SC';
+        const line = (traj && String(traj).includes('/')) ? String(traj).split('/')[0] : 'ST';
+        const stance = window.playerStance || 'Left';
+        if (pr === 'PUL') return (stance === 'Right') ? 'ML' : 'MR';
+        if (pr === 'PSH') return (stance === 'Right') ? 'MR' : 'ML';
+        if (pr === 'PRO') {
+            if (line === 'SL') return (stance === 'Right') ? 'ML' : 'MR';
+            return (stance === 'Right') ? 'MR' : 'ML';
+        }
+        if (pr === 'AMA') {
+            if (line === 'SL') return (stance === 'Right') ? 'MR' : 'ML';
+            return (stance === 'Right') ? 'ML' : 'MR';
+        }
+        return '';
+    }
+
+    function renderPutt9WayGridHtml(currentVal, traj, onclickFnName) {
+        const normVal = normalizePuttResultFor9Way(currentVal, traj);
+        return PUTT_MISS_3X3_OPTIONS.map(o => {
+            const active = normVal === o.v;
+            let cls = 'bg-white text-gray-700 border-gray-200 hover:bg-purple-50';
+            if (active) {
+                if (o.v === '') cls = 'bg-emerald-600 text-white border-emerald-700 shadow-sm';
+                else if (o.v.startsWith('O')) cls = 'bg-red-500 text-white border-red-600 shadow-sm';
+                else if (o.v.startsWith('S')) cls = 'bg-blue-500 text-white border-blue-600 shadow-sm';
+                else cls = 'bg-purple-600 text-white border-purple-700 shadow-sm';
+            }
+            return `<button type="button" onclick="${onclickFnName}('${o.v}')" class="py-1.5 px-1 border rounded-lg font-bold text-[10px] transition-all active:scale-95 ${cls}">${o.n}</button>`;
+        }).join('');
+    }
 
     window.modalShotState = { club: '', distance: 0, trajectory: '', landing: '', windDir: '무', inheritedWindDir: '무', windTouched: false, undulation: '평지', targetMiss: '', shortSide: false, puttResult: '', isFirst: false, isStrictFirst: false, shotOrder: 0 };
     window.modalPrevShotState = { prevIdx: -1, club: '', orderTag: '', gpsDistance: 0, isPutter: false, isTeeMode: false, trajectory: 'ST', targetMiss: '', shortSide: false, puttResult: '' };
@@ -5903,7 +5973,9 @@ window.handleHoleDistanceChange = function() {
                             if (nxt && isHoleIn(nxt.club)) {
                                 succ++;
                             } else if (sh.puttResult) {
-                                missMap[sh.puttResult] = (missMap[sh.puttResult] || 0) + 1;
+                                decodePuttMissComponents(sh.puttResult, sh.trajectory).forEach(code => {
+                                    missMap[code] = (missMap[code] || 0) + 1;
+                                });
                             }
                         });
                     });
@@ -6407,21 +6479,7 @@ window.handleHoleDistanceChange = function() {
                     if (prevPuttWrap) prevPuttWrap.classList.remove('hidden');
                     const prevPuttGrid = document.getElementById('modal-prev-putt-result-grid');
                     if (prevPuttGrid) {
-                        const pOpts = String(pst.trajectory || '').startsWith('ST')
-                            ? [{n:"성공", v:""}, {n:"짧음", v:"SHT"}, {n:"길음", v:"LNG"}, {n:"당김", v:"PUL"}, {n:"밀림", v:"PSH"}]
-                            : [{n:"성공", v:""}, {n:"짧음", v:"SHT"}, {n:"길음", v:"LNG"}, {n:"높게", v:"PRO"}, {n:"낮게", v:"AMA"}];
-                        prevPuttGrid.innerHTML = pOpts.map(p => {
-                            const active = p.v === (pst.puttResult || '');
-                            let bgClass = "bg-white text-gray-700 border-gray-200 hover:bg-purple-50";
-                            if (active) {
-                                if (p.v === '') bgClass = "bg-gray-500 text-white border-gray-600 shadow-sm";
-                                else if (p.v === 'SHT') bgClass = "bg-blue-500 text-white border-blue-600 shadow-sm";
-                                else if (p.v === 'LNG') bgClass = "bg-red-500 text-white border-red-600 shadow-sm";
-                                else if (p.v === 'PRO' || p.v === 'PUL') bgClass = "bg-purple-500 text-white border-purple-600 shadow-sm";
-                                else if (p.v === 'AMA' || p.v === 'PSH') bgClass = "bg-orange-500 text-white border-orange-600 shadow-sm";
-                            }
-                            return `<button type="button" onclick="setPrevModalPuttResult('${p.v}')" class="py-1.5 px-0.5 border rounded-lg font-bold text-[10px] transition-all active:scale-95 ${bgClass}">${p.n}</button>`;
-                        }).join('');
+                        prevPuttGrid.innerHTML = renderPutt9WayGridHtml(pst.puttResult, pst.trajectory, 'setPrevModalPuttResult');
                     }
                 }
             } else {
@@ -6444,26 +6502,14 @@ window.handleHoleDistanceChange = function() {
         const isPutt = isPutter(st.club);
         const isSys = isHoleIn(st.club) || isConcede(st.club) || isPenalty(st.club) || isSpecialTee(st.club);
 
+        // 2. 클럽 · 라이 · 경사(또는 퍼트 라인/경사) 한 줄 3열 배치
         const clubCol = document.getElementById('modal-club-col');
-        const puttLineCol = document.getElementById('modal-putt-line-col');
-        const puttLineSel = document.getElementById('modal-putt-line-select');
-        if (isPutt) {
-            if (clubCol) clubCol.className = '';
-            if (puttLineCol) puttLineCol.classList.remove('hidden');
-            if (puttLineSel) {
-                puttLineSel.innerHTML = window.currentModalTrajOptions.map(t => `<option value="${t.v}" ${t.v === st.trajectory ? 'selected' : ''}>${t.n}</option>`).join('');
-                puttLineSel.value = st.trajectory;
-            }
-        } else {
-            if (clubCol) clubCol.className = 'col-span-2';
-            if (puttLineCol) puttLineCol.classList.add('hidden');
-        }
-
-        // 2. 공 위치(라이) & 언듈레이션 드롭다운 (1줄)
         const landSection = document.getElementById('modal-land-section');
         const landSel = document.getElementById('modal-land-select');
         const undulSection = document.getElementById('modal-undul-section');
         const undulSel = document.getElementById('modal-undul-select');
+        const puttLineCol = document.getElementById('modal-putt-line-col');
+        const puttLineSel = document.getElementById('modal-putt-line-select');
         const windSection = document.getElementById('modal-wind-section');
 
         if (landSel) {
@@ -6471,15 +6517,31 @@ window.handleHoleDistanceChange = function() {
             landSel.value = st.landing;
         }
         if (!isPutt && !isSys) {
+            // 일반 필드 샷: [클럽] [라이] [경사] 3열 1줄
+            if (clubCol) clubCol.className = '';
             if (landSection) landSection.className = '';
-            if (undulSection) undulSection.classList.remove('hidden');
+            if (undulSection) { undulSection.className = ''; undulSection.classList.remove('hidden'); }
+            if (puttLineCol) puttLineCol.classList.add('hidden');
             if (undulSel) {
                 undulSel.innerHTML = SHOT_UNDUL_OPTIONS.map(u => `<option value="${u.v}" ${(st.undulation || '평지') === u.v ? 'selected' : ''}>${u.n}</option>`).join('');
                 undulSel.value = st.undulation || '평지';
             }
+        } else if (isPutt) {
+            // 퍼터: [클럽] [라이] [라인/경사] 3열 1줄
+            if (clubCol) clubCol.className = '';
+            if (landSection) landSection.className = '';
+            if (undulSection) undulSection.classList.add('hidden');
+            if (puttLineCol) { puttLineCol.className = ''; puttLineCol.classList.remove('hidden'); }
+            if (puttLineSel) {
+                puttLineSel.innerHTML = window.currentModalTrajOptions.map(t => `<option value="${t.v}" ${t.v === st.trajectory ? 'selected' : ''}>${t.n}</option>`).join('');
+                puttLineSel.value = st.trajectory;
+            }
         } else {
+            // 시스템 샷(PEN/S.T/HOLE/OK): [클럽] [라이(2칸)]
+            if (clubCol) clubCol.className = '';
             if (landSection) landSection.className = 'col-span-2';
             if (undulSection) undulSection.classList.add('hidden');
+            if (puttLineCol) puttLineCol.classList.add('hidden');
         }
 
         // 3. 바람 방향 (일반 필드 샷에만 표시)
@@ -6584,19 +6646,7 @@ window.handleHoleDistanceChange = function() {
             if (targetMissSection) targetMissSection.classList.add('hidden');
             if (puttSection) {
                 puttSection.classList.remove('hidden');
-                let pResHtml = window.currentModalPuttResultOptions.map(p => {
-                    let active = p.v === st.puttResult;
-                    let bgClass = "bg-white text-gray-700 border-gray-200 hover:bg-purple-50";
-                    if (active) {
-                        if (p.v === '') bgClass = "bg-gray-500 text-white border-gray-600 shadow-sm";
-                        else if (p.v === 'SHT') bgClass = "bg-blue-500 text-white border-blue-600 shadow-sm";
-                        else if (p.v === 'LNG') bgClass = "bg-red-500 text-white border-red-600 shadow-sm";
-                        else if (p.v === 'PRO' || p.v === 'PUL') bgClass = "bg-purple-500 text-white border-purple-600 shadow-sm";
-                        else if (p.v === 'AMA' || p.v === 'PSH') bgClass = "bg-orange-500 text-white border-orange-600 shadow-sm";
-                    }
-                    return `<button type="button" onclick="setModalPuttResult('${p.v}')" class="py-1.5 px-0.5 border rounded-lg font-bold text-[10px] transition-all active:scale-95 ${bgClass}">${p.n}</button>`;
-                }).join('');
-                document.getElementById('modal-putt-result-grid').innerHTML = pResHtml;
+                document.getElementById('modal-putt-result-grid').innerHTML = renderPutt9WayGridHtml(st.puttResult, st.trajectory, 'setModalPuttResult');
             }
         } else {
             if (trajSection) trajSection.classList.add('hidden');
@@ -9070,9 +9120,12 @@ window.resetApp = function() {
                     if(s.isMulligan || !isPutter(s.club) || s.distance > distLimit) return;
                     let t = s.trajectory ? s.trajectory.split('/')[0] : 'ST';
                     if(!pMatrix[t]) t = 'ST';
-                    let pr = s.puttResult || '';
-                    if(['PRO','AMA','SHT','LNG','PUL','PSH'].includes(pr)) {
-                        pMatrix[t][pr.toLowerCase()]++;
+                    const comps = decodePuttMissComponents(s.puttResult, s.trajectory);
+                    if (comps.length > 0) {
+                        comps.forEach(code => {
+                            const k = code.toLowerCase();
+                            if (pMatrix[t][k] !== undefined) pMatrix[t][k]++;
+                        });
                         missTot++;
                     }
                 });
@@ -9321,8 +9374,10 @@ window.resetApp = function() {
                     if (isPutter(c)) {
                         pCount++;
                         if (pCount === 1) firstPuttDist = parseFloat(s.distance) || 0;
-                        if (s.puttResult && puttMissCounts[s.puttResult] !== undefined && (parseFloat(s.distance) || 0) <= 6) {
-                            puttMissCounts[s.puttResult]++;
+                        if (s.puttResult && (parseFloat(s.distance) || 0) <= 6) {
+                            decodePuttMissComponents(s.puttResult, s.trajectory).forEach(code => {
+                                if (puttMissCounts[code] !== undefined) puttMissCounts[code]++;
+                            });
                         }
                     } else if (isConcede(c)) {
                         pCount++;
