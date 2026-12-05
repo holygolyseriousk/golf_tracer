@@ -1,0 +1,11 @@
+{
+  "name": "Chang Golf Shot Tracker Pro",
+  "short_name": "GolfTracker",
+  "description": "라운드 샷 트래킹, 스트로크 게인드(SG), 디케이드 탄착군 및 런치모니터 연습 분석 앱",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f4f6",
+  "theme_color": "#059669",
+  "lang": "ko"
+}
