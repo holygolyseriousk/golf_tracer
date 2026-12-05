@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CHANG Golf Shot Tracker Pro v7.1</title>
+  <title>CHANG Golf Shot Tracker Pro v7.2</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
@@ -29,7 +29,7 @@
     
     <header class="bg-emerald-600 text-white py-3.5 px-5 sticky top-0 shadow-md flex justify-between items-center z-50">
       <h1 class="text-xl font-black tracking-wide">⛳ Chang Golf Tracker</h1>
-      <span class="text-xs bg-emerald-700 px-2 py-1 rounded-full font-bold">v7.1</span>
+      <span class="text-xs bg-emerald-700 px-2 py-1 rounded-full font-bold">v7.2</span>
     </header>
 
     <main class="flex-1 p-4 flex flex-col space-y-4 safe-bottom w-full overflow-x-hidden">
@@ -1208,6 +1208,24 @@
            <button id="btn-modal-save-gps" onclick="saveShotModal('SAVE_GPS')" class="flex-[1.4] bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white py-2.5 px-1 rounded-xl text-[11px] font-black shadow-md transition-colors whitespace-nowrap">📍 저장+GPS</button>
            <button onclick="saveShotModal('HOLE')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white py-2.5 px-1 rounded-xl text-[11px] font-black shadow-md transition-colors whitespace-nowrap">🎯 홀인</button>
            <button onclick="saveShotModal('CONCEDE')" class="flex-1 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white py-2.5 px-1 rounded-xl text-[11px] font-black shadow-md transition-colors whitespace-nowrap">⭕ 컨시드</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ⭕ 컨시드 시 방금 퍼트 미스 방향 원터치 선택 팝업 -->
+    <div id="concede-putt-result-modal" class="hidden fixed inset-0 bg-black/70 z-[125] flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xs p-4 space-y-3 border border-blue-100">
+        <div class="flex justify-between items-start gap-2">
+          <div>
+            <h4 class="text-sm font-black text-gray-800">⭕ 컨시드 · 퍼트 결과</h4>
+            <p id="concede-putt-subtitle" class="text-[10px] font-bold text-blue-600 mt-0.5">방금 퍼트가 홀컵 기준으로 어디에 멈췄나요?</p>
+          </div>
+          <button type="button" onclick="closeConcedePuttModal()" class="text-gray-400 hover:text-red-500 text-xl font-black leading-none">&times;</button>
+        </div>
+        <div id="concede-putt-9way-grid" class="grid grid-cols-3 gap-1.5"></div>
+        <div class="flex gap-1.5 pt-1 border-t border-gray-100">
+          <button type="button" onclick="closeConcedePuttModal()" class="flex-1 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-600 text-[11px] font-bold transition-colors">취소</button>
+          <button type="button" onclick="confirmConcedePuttResult('')" class="flex-1 py-2 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-[11px] font-bold transition-colors">방향 생략하고 저장</button>
         </div>
       </div>
     </div>
@@ -6669,8 +6687,49 @@ window.handleHoleDistanceChange = function() {
         renderModalCaddyInsight();
     }
 
-    window.saveShotModal = function(action = 'SAVE') {
+    window.openConcedePuttModal = function() {
+        const s = window.modalShotState;
+        const sub = document.getElementById('concede-putt-subtitle');
+        if (sub) {
+            const distTxt = (parseFloat(s.distance) || 0) > 0 ? `${s.distance}m 퍼트` : '방금 퍼트';
+            sub.innerText = `${distTxt}가 홀컵 기준으로 어디에 멈췄나요? (터치 시 바로 저장)`;
+        }
+        const grid = document.getElementById('concede-putt-9way-grid');
+        if (grid) {
+            grid.innerHTML = PUTT_MISS_3X3_OPTIONS.map(o => {
+                if (o.v === '') {
+                    return `<div class="py-2.5 px-1 rounded-xl bg-slate-100 border border-dashed border-slate-300 text-slate-400 font-black text-[10px] flex items-center justify-center select-none">⛳ 홀컵</div>`;
+                }
+                const colorCls = o.v.startsWith('O')
+                    ? 'bg-red-50 hover:bg-red-500 hover:text-white text-red-700 border-red-200'
+                    : (o.v.startsWith('S')
+                        ? 'bg-blue-50 hover:bg-blue-500 hover:text-white text-blue-700 border-blue-200'
+                        : 'bg-purple-50 hover:bg-purple-600 hover:text-white text-purple-700 border-purple-200');
+                return `<button type="button" onclick="confirmConcedePuttResult('${o.v}')" class="py-2.5 px-1 border rounded-xl font-black text-[11px] transition-all active:scale-95 shadow-sm ${colorCls}">${o.n}</button>`;
+            }).join('');
+        }
+        const modal = document.getElementById('concede-putt-result-modal');
+        if (modal) modal.classList.remove('hidden');
+    };
+
+    window.closeConcedePuttModal = function() {
+        const modal = document.getElementById('concede-putt-result-modal');
+        if (modal) modal.classList.add('hidden');
+    };
+
+    window.confirmConcedePuttResult = function(missCode) {
+        window.modalShotState.puttResult = missCode || '';
+        closeConcedePuttModal();
+        saveShotModal('CONCEDE', true);
+    };
+
+    window.saveShotModal = function(action = 'SAVE', skipConcedePrompt = false) {
         let s = window.modalShotState;
+        // 퍼터에서 컨시드(OK)를 누를 때 미스 방향이 비어 있으면, 숏펏 통계 왜곡 방지를 위해 원터치 9방위 결과를 먼저 받음
+        if (action === 'CONCEDE' && !skipConcedePrompt && isPutter(s.club) && !s.puttResult) {
+            openConcedePuttModal();
+            return;
+        }
         let newShot = {
             club: s.club, distance: s.distance, trajectory: s.trajectory, landing: s.landing,
             windDir: s.windDir || '무', undulation: s.undulation || '평지',
