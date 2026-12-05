@@ -6306,7 +6306,7 @@ window.handleHoleDistanceChange = function() {
                 const tmGrid = document.getElementById('modal-target-miss-grid');
 
                 if (lblEl) {
-                    const lp = buildPracticeLateralProfile().getClubSpread(c);
+                    const lp = buildPracticeLateralProfile().getClubSpread(st.club);
                     const spreadHint = lp.hasAnyPractice ? ` (연습 L${lp.avgLeft}/R${lp.avgRight}m)` : '';
                     lblEl.innerText = (isTeeMode ? '🎯 티샷 탄착 방향' : '🎯 타겟 결과') + spreadHint;
                 }
