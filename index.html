@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CHANG Golf Shot Tracker Pro v7.4</title>
+  <title>CHANG Golf Shot Tracker Pro v7.5</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
@@ -29,7 +29,7 @@
     
     <header class="bg-emerald-600 text-white py-3.5 px-5 sticky top-0 shadow-md flex justify-between items-center z-50">
       <h1 class="text-xl font-black tracking-wide">⛳ Chang Golf Tracker</h1>
-      <span class="text-xs bg-emerald-700 px-2 py-1 rounded-full font-bold">v7.4</span>
+      <span class="text-xs bg-emerald-700 px-2 py-1 rounded-full font-bold">v7.5</span>
     </header>
 
     <main class="flex-1 p-4 flex flex-col space-y-4 safe-bottom w-full overflow-x-hidden">
@@ -436,7 +436,7 @@
             <div>
               <label class="block text-[11px] font-bold text-gray-400 mb-1">지역 선택</label>
               <select id="round-region" onchange="updateCourseDropdown()" class="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm font-semibold text-gray-700">
-                <option value="경기/인천">경기/인천</option><option value="강원">강원</option><option value="충청">충청</option><option value="경상">경상</option><option value="전라/제주">전라/제주</option>
+                <option value="경기/인천">경기/인천</option><option value="강원">강원</option><option value="충청">충청</option><option value="경상">경상</option><option value="전라/제주">전라/제주</option><option value="해외">해외</option>
               </select>
             </div>
             <div class="col-span-2">
@@ -1043,6 +1043,18 @@
             </button>
           </div>
 
+          <input type="file" id="trackman-csv-file-input" accept=".csv,.txt,text/csv,text/plain" onchange="handleTrackmanCsvImport(this)" class="hidden">
+          <button type="button" onclick="triggerTrackmanCsvImport()" class="w-full bg-amber-50 hover:bg-amber-100 active:scale-[0.99] border border-amber-300 text-amber-900 rounded-xl px-3 py-2.5 shadow-sm transition-all flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-lg shrink-0">📂</span>
+              <div class="text-left min-w-0">
+                <div class="text-[11px] font-black truncate">트랙맨 CSV 파일 일괄 가져오기</div>
+                <div class="text-[9px] font-semibold text-amber-700 truncate">USB·포털 내보내기 CSV · 야드/mph 자동 환산</div>
+              </div>
+            </div>
+            <span class="px-2 py-1 bg-amber-600 text-white rounded-lg text-[9.5px] font-black shrink-0">파일 선택</span>
+          </button>
+
           <!-- 🔑 Gemini Vision API 키 설정 카드 -->
           <div class="bg-white p-3 rounded-xl shadow-sm border border-indigo-200 space-y-2">
             <div class="flex justify-between items-center gap-1">
@@ -1362,12 +1374,32 @@
         <button onclick="closeSettingModal('modal-course')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 text-2xl font-black leading-none">&times;</button>
         <h3 class="text-sm font-black text-gray-800 border-b pb-2">⛳ 골프장 상세 정보 관리</h3>
 
+        <!-- 📸 종이 스코어카드 AI 스캔 박스 (해외·신규 구장 자동 등록) -->
+        <div class="bg-gradient-to-r from-slate-800 via-slate-900 to-indigo-950 text-white p-2.5 rounded-xl border border-indigo-700/70 space-y-1.5">
+          <div class="flex justify-between items-center gap-2">
+            <div class="min-w-0">
+              <p class="text-[10.5px] font-black text-emerald-300 truncate">📸 스코어카드 AI 자동 스캔</p>
+              <p class="text-[8.5px] text-slate-300 leading-tight truncate">종이 스코어카드 촬영 시 Par·거리(야드→m)·CR/SR 자동 입력</p>
+            </div>
+            <div class="flex gap-1 shrink-0">
+              <input type="file" id="course-scan-camera-input" accept="image/*" capture="environment" onchange="handleCourseScorecardScan(this)" class="hidden">
+              <input type="file" id="course-scan-gallery-input" accept="image/*" onchange="handleCourseScorecardScan(this)" class="hidden">
+              <button type="button" onclick="triggerCourseScorecardScan('camera')" class="px-2 py-1 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white rounded-lg text-[9.5px] font-black shadow-sm">📷 촬영</button>
+              <button type="button" onclick="triggerCourseScorecardScan('gallery')" class="px-2 py-1 bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white rounded-lg text-[9.5px] font-black shadow-sm">🖼️ 앨범</button>
+            </div>
+          </div>
+          <div id="course-scan-result-bar" class="hidden bg-slate-950/75 border border-slate-700 rounded-lg px-2 py-1.5 space-y-1.5">
+            <div id="course-scan-status" class="text-[9.5px] font-semibold text-amber-200 leading-snug break-keep">스코어카드 분석 중...</div>
+            <div id="course-scan-actions" class="hidden flex flex-wrap items-center gap-1"></div>
+          </div>
+        </div>
+
         <div class="flex flex-col gap-2">
             <div class="grid grid-cols-2 gap-2">
                 <div>
                     <label class="block text-[10px] font-bold text-gray-400 mb-0.5">지역</label>
                     <select id="manage-region" onchange="updateManageCourseDropdown()" class="w-full p-2 border rounded text-xs bg-gray-50 font-bold">
-                        <option value="경기/인천">경기/인천</option><option value="강원">강원</option><option value="충청">충청</option><option value="경상">경상</option><option value="전라/제주">전라/제주</option>
+                        <option value="경기/인천">경기/인천</option><option value="강원">강원</option><option value="충청">충청</option><option value="경상">경상</option><option value="전라/제주">전라/제주</option><option value="해외">해외</option>
                     </select>
                 </div>
                 <div>
@@ -1644,9 +1676,12 @@
     <div id="modal-practice-list" class="hidden fixed inset-0 bg-black/65 z-[115] flex items-center justify-center p-3">
       <div class="bg-white p-4 rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] flex flex-col space-y-2.5 relative">
         <button onclick="closeSettingModal('modal-practice-list')" class="absolute top-3.5 right-4 text-gray-400 hover:text-gray-600 text-2xl font-black leading-none">&times;</button>
-        <div class="flex items-center justify-between border-b pb-2 pr-7">
-          <h3 class="text-sm font-black text-gray-800">📋 연습데이터 목록</h3>
-          <button type="button" onclick="closeSettingModal('modal-practice-list'); openPracticeInputModal();" class="px-2.5 py-1 bg-emerald-600 text-white rounded-lg text-[10px] font-black shadow-sm">+ 새 샷 추가</button>
+        <div class="flex items-center justify-between border-b pb-2 pr-7 gap-1.5">
+          <h3 class="text-sm font-black text-gray-800 truncate">📋 연습데이터 목록</h3>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" onclick="triggerTrackmanCsvImport()" class="px-2 py-1 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-[10px] font-black shadow-sm">📂 CSV</button>
+            <button type="button" onclick="closeSettingModal('modal-practice-list'); openPracticeInputModal();" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[10px] font-black shadow-sm">+ 새 샷</button>
+          </div>
         </div>
 
         <div class="grid grid-cols-2 gap-2 text-xs">
@@ -2165,16 +2200,24 @@
         if (!rawClub) return null;
         const up = String(rawClub).trim().toUpperCase().replace(/\s+/g, '');
         if (!up || up === 'NULL' || up === 'NONE') return null;
-        if (up === 'DRIVER' || up === '1W' || up === 'DR' || up.includes('드라이버')) return 'DR';
-        if (/^([2-9])W$/.test(up)) return up;
+        if (up === 'DRIVER' || up === '1W' || up === 'DR' || up === '1WOOD' || up.includes('드라이버')) return 'DR';
+        if (/^([2-9])(?:W|WOOD)$/.test(up)) return up.match(/^([2-9])/)[1] + 'W';
         if (/^([2-9])번?우드$/.test(up)) return up.match(/^([2-9])/)[1] + 'W';
-        if (/^([1-9])(?:U|H|UT|HY)$/.test(up)) return up.match(/^([1-9])/)[1] + 'U';
-        if (/^([3-9])I?$/.test(up)) return up.match(/^([3-9])/)[1] + 'I';
-        if (/^([3-9])번?아이언$/.test(up)) return up.match(/^([3-9])/)[1] + 'I';
-        if (['PW', 'P', '피칭'].includes(up)) return 'PW';
-        if (['AW', 'A', 'GW', 'G', '어프로치'].includes(up)) return 'AW';
-        if (['SW', 'S', '샌드'].includes(up)) return 'SW';
-        if (['LW', 'L'].includes(up)) return 'LW';
+        if (/^([1-9])(?:U|H|UT|HY|HYBRID|UTILITY|RESCUE)$/.test(up)) return up.match(/^([1-9])/)[1] + 'U';
+        if (/^([1-9])번?(?:유틸|하이브리드)/.test(up)) return up.match(/^([1-9])/)[1] + 'U';
+        if (/^([1-9])(?:I|IRON)?$/.test(up)) return up.match(/^([1-9])/)[1] + 'I';
+        if (/^([1-9])번?아이언$/.test(up)) return up.match(/^([1-9])/)[1] + 'I';
+        if (['PW', 'P', 'PITCHINGWEDGE', 'PITCHING', '피칭', '피칭웨지'].includes(up)) return 'PW';
+        if (['AW', 'A', 'GW', 'G', 'UW', 'GAPWEDGE', 'APPROACHWEDGE', '어프로치', '어프로치웨지', '갭웨지'].includes(up)) return 'AW';
+        if (['SW', 'S', 'SANDWEDGE', '샌드', '샌드웨지'].includes(up)) return 'SW';
+        if (['LW', 'L', 'LOBWEDGE', '로브웨지'].includes(up)) return 'LW';
+        if (/^(4[6-9]|5[0-9]|6[0-4])(°|도|W)?$/.test(up)) {
+            const deg = parseInt(up.match(/^(\d+)/)[1], 10);
+            if (deg <= 48) return 'PW';
+            if (deg <= 53) return 'AW';
+            if (deg <= 58) return 'SW';
+            return 'LW';
+        }
         return up;
     }
 
@@ -2575,6 +2618,269 @@
         practiceShotsDatabase = practiceShotsDatabase.filter(p => p.id !== id);
         savePracticeDatabase();
         renderPracticeDataList();
+    };
+
+    // =========================================================================
+    // 📂 트랙맨(TrackMan) CSV 파일 일괄 가져오기 (USB · 포털 내보내기 지원)
+    // =========================================================================
+    window.triggerTrackmanCsvImport = function() {
+        const inp = document.getElementById('trackman-csv-file-input');
+        if (inp) inp.click();
+    };
+
+    function splitCsvLine(line, delimiter) {
+        const out = [];
+        let cur = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+            const ch = line[i];
+            if (ch === '"') {
+                if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+                else inQuotes = !inQuotes;
+            } else if (ch === delimiter && !inQuotes) {
+                out.push(cur.trim());
+                cur = '';
+            } else {
+                cur += ch;
+            }
+        }
+        out.push(cur.trim());
+        return out;
+    }
+
+    function normalizeCsvDate(raw) {
+        if (!raw) return new Date().toISOString().slice(0, 10);
+        const s = String(raw).trim();
+        let m = s.match(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);
+        if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+        m = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+        if (m) return `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`;
+        return new Date().toISOString().slice(0, 10);
+    }
+
+    function convertCsvUnitValue(val, unitStr, kind) {
+        if (val === null || val === undefined || isNaN(val)) return null;
+        const u = String(unitStr || '').toLowerCase().trim();
+        if (kind === 'dist') {
+            if (u.includes('yd') || u.includes('yard')) return Math.round(val * 0.9144 * 10) / 10;
+            if (u === 'ft' || u.includes('feet')) return Math.round(val * 0.3048 * 10) / 10;
+            return Math.round(val * 10) / 10;
+        }
+        if (kind === 'speed') {
+            if (u.includes('mph')) return Math.round(val * 0.44704 * 10) / 10;
+            if (u.includes('kph') || u.includes('km/h') || u.includes('kmh')) return Math.round((val / 3.6) * 10) / 10;
+            return Math.round(val * 10) / 10;
+        }
+        if (kind === 'int') return Math.round(val);
+        return Math.round(val * 100) / 100;
+    }
+
+    function parseTrackmanCsvText(rawText) {
+        const cleanText = String(rawText || '').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+        const rawLines = cleanText.split('\n').filter(l => l.trim().length > 0);
+        if (rawLines.length < 2) throw new Error('CSV 파일에 데이터가 충분하지 않습니다.');
+
+        // 구분자 자동 감지 (쉼표 / 세미콜론 / 탭)
+        const sampleText = rawLines.slice(0, Math.min(10, rawLines.length)).join('\n');
+        const commaCnt = (sampleText.match(/,/g) || []).length;
+        const semiCnt = (sampleText.match(/;/g) || []).length;
+        const tabCnt = (sampleText.match(/\t/g) || []).length;
+        const delimiter = (tabCnt > commaCnt && tabCnt > semiCnt) ? '\t' : ((semiCnt > commaCnt) ? ';' : ',');
+
+        const rows = rawLines.map(l => splitCsvLine(l, delimiter));
+
+        // 헤더 행 자동 탐색 (Club/Carry/Total/Ball Speed/클럽/캐리 등이 포함된 행)
+        let headerIdx = -1;
+        for (let i = 0; i < Math.min(20, rows.length); i++) {
+            const joined = rows[i].map(c => c.toLowerCase()).join('|');
+            if ((joined.includes('carry') || joined.includes('total') || joined.includes('캐리') || joined.includes('비거리')) &&
+                (joined.includes('club') || joined.includes('ball speed') || joined.includes('클럽') || joined.includes('볼스피드'))) {
+                headerIdx = i;
+                break;
+            }
+        }
+        if (headerIdx === -1) throw new Error('트랙맨/런치모니터 CSV 헤더(Club, Carry, Total 등)를 찾을 수 없습니다.');
+
+        const headers = rows[headerIdx].map(h => h.toLowerCase().replace(/\s+/g, ' ').trim());
+
+        // 단위 행 자동 감지 (헤더 바로 다음 줄에 m, yds, mph, rpm, deg 등이 있는 경우)
+        let dataStartIdx = headerIdx + 1;
+        let units = headers.map(() => '');
+        if (dataStartIdx < rows.length) {
+            const nextRow = rows[dataStartIdx].map(c => c.toLowerCase().trim());
+            const unitTokens = ['m', 'yd', 'yds', 'ft', 'mph', 'm/s', 'kph', 'km/h', 'rpm', 'deg', '°'];
+            const unitMatches = nextRow.filter(c => unitTokens.includes(c) || /^\[?(m|yds?|ft|mph|m\/s|rpm|deg)\]?$/.test(c)).length;
+            if (unitMatches >= 2) {
+                units = nextRow;
+                dataStartIdx++;
+            }
+        }
+
+        // 헤더에 괄호 단위 포함 시 보완 (예: "Carry (yds)")
+        headers.forEach((h, idx) => {
+            if (!units[idx]) {
+                const um = h.match(/\(([^)]+)\)/);
+                if (um) units[idx] = um[1].toLowerCase().trim();
+            }
+        });
+
+        const findCol = (patterns) => {
+            for (const p of patterns) {
+                const exact = headers.findIndex(h => h.replace(/\([^)]*\)/g, '').trim() === p);
+                if (exact !== -1) return exact;
+            }
+            for (const p of patterns) {
+                const partial = headers.findIndex(h => h.includes(p));
+                if (partial !== -1) return partial;
+            }
+            return -1;
+        };
+
+        const colMap = {
+            club: findCol(['club', 'club type', '클럽']),
+            date: findCol(['date', 'timestamp', 'time', '날짜']),
+            distance: findCol(['total', 'total length', 'total distance', '토털', '토탈', '토탈비거리', '비거리']),
+            carry: findCol(['carry', 'carry length', 'carry flat', '캐리']),
+            deviation: findCol(['side total', 'side tot.', 'total side', '사이드 토털', '사이드토털', '벗어난거리', '좌우편차', 'side', 'carry side', '사이드']),
+            headSpeed: findCol(['club speed', 'head speed', '클럽스피드', '헤드스피드']),
+            ballSpeed: findCol(['ball speed', '볼스피드']),
+            smashFactor: findCol(['smash factor', 'smash', '스매시팩터', '스매시']),
+            backSpin: findCol(['spin rate', 'back spin', 'backspin', '스핀량', '백스핀']),
+            sideSpin: findCol(['side spin', 'sidespin', '사이드스핀']),
+            launchAngle: findCol(['launch angle', 'launch ang.', '발사각', '론치앵글']),
+            launchDir: findCol(['launch direction', 'launch dir.', '좌우방향각', '론치디렉션']),
+            attackAngle: findCol(['attack angle', 'attack ang.', '어택앵글']),
+            clubPath: findCol(['club path', '클럽패스']),
+            faceAngle: findCol(['face angle', 'face ang.', '페이스앵글']),
+            faceToPath: findCol(['face to path', '페이스투패스']),
+            dynamicLoft: findCol(['dynamic loft', 'dyn. loft', '다이나믹로프트']),
+            spinAxis: findCol(['spin axis', '스핀액시스']),
+            apexHeight: findCol(['max height', 'height', 'apex', '최고높이']),
+            landingAngle: findCol(['landing angle', 'land. angle', '랜딩앵글']),
+            curve: findCol(['curve', '커브'])
+        };
+
+        // 파일 상단 메타데이터에서 기본 날짜 추출 시도
+        let fallbackDate = new Date().toISOString().slice(0, 10);
+        for (let i = 0; i < headerIdx; i++) {
+            const lineStr = rows[i].join(' ');
+            const dm = lineStr.match(/(\d{4}[-./]\d{1,2}[-./]\d{1,2}|\d{1,2}\/\d{1,2}\/\d{4})/);
+            if (dm) { fallbackDate = normalizeCsvDate(dm[1]); break; }
+        }
+
+        const parsedShots = [];
+        const convertedUnits = new Set();
+
+        for (let r = dataStartIdx; r < rows.length; r++) {
+            const row = rows[r];
+            if (!row || row.length < 2) continue;
+
+            // 요약 행(Average, Std. Dev., 평균 등) 스킵
+            const firstCells = row.slice(0, 3).join(' ').toLowerCase();
+            if (/average|avg|std\.?\s*dev|consistency|평균|표준편차|합계/.test(firstCells)) continue;
+
+            const getVal = (key, kind) => {
+                const idx = colMap[key];
+                if (idx === -1 || idx >= row.length) return null;
+                const num = normalizeAiNumber(row[idx], kind === 'int');
+                if (num === null) return null;
+                const u = units[idx] || '';
+                if (kind === 'dist' && (u.includes('yd') || u === 'ft')) convertedUnits.add(u + '→m');
+                if (kind === 'speed' && (u.includes('mph') || u.includes('kph') || u.includes('km/h'))) convertedUnits.add(u + '→m/s');
+                return convertCsvUnitValue(num, u, kind);
+            };
+
+            const totalDist = getVal('distance', 'dist');
+            const carryDist = getVal('carry', 'dist');
+            const finalDist = (totalDist && totalDist > 0) ? totalDist : carryDist;
+            if (!finalDist || finalDist <= 0) continue;
+
+            const rawClub = (colMap.club !== -1 && row[colMap.club]) ? row[colMap.club] : '';
+            const normClub = normalizeAiClubName(rawClub) || (myClubs[0]?.name || '7I');
+            const dateStr = (colMap.date !== -1 && row[colMap.date]) ? normalizeCsvDate(row[colMap.date]) : fallbackDate;
+
+            const entry = {
+                id: 'prac_tm_' + Date.now() + '_' + r + '_' + Math.floor(Math.random() * 1000),
+                club: normClub,
+                monitor: 'TrackMan',
+                date: dateStr,
+                distance: finalDist,
+                carry: carryDist,
+                deviation: getVal('deviation', 'dist') ?? 0,
+                headSpeed: getVal('headSpeed', 'speed'),
+                ballSpeed: getVal('ballSpeed', 'speed'),
+                smashFactor: getVal('smashFactor', 'float'),
+                backSpin: getVal('backSpin', 'int'),
+                sideSpin: getVal('sideSpin', 'int'),
+                launchAngle: getVal('launchAngle', 'float'),
+                launchDir: getVal('launchDir', 'float'),
+                attackAngle: getVal('attackAngle', 'float'),
+                clubPath: getVal('clubPath', 'float'),
+                faceAngle: getVal('faceAngle', 'float'),
+                faceToPath: getVal('faceToPath', 'float'),
+                dynamicLoft: getVal('dynamicLoft', 'float'),
+                spinAxis: getVal('spinAxis', 'float'),
+                apexHeight: getVal('apexHeight', 'dist'),
+                landingAngle: getVal('landingAngle', 'float'),
+                curve: getVal('curve', 'dist')
+            };
+
+            if ((entry.smashFactor === null || entry.smashFactor === undefined) && entry.headSpeed > 0 && entry.ballSpeed > 0) {
+                entry.smashFactor = Math.round((entry.ballSpeed / entry.headSpeed) * 100) / 100;
+            }
+            parsedShots.push(entry);
+        }
+
+        return { shots: parsedShots, convertedUnits: [...convertedUnits] };
+    }
+
+    window.handleTrackmanCsvImport = function(inputEl) {
+        const file = inputEl && inputEl.files && inputEl.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const text = e.target.result || '';
+            inputEl.value = '';
+            try {
+                const { shots, convertedUnits } = parseTrackmanCsvText(text);
+                if (!shots || shots.length === 0) {
+                    return alert('CSV 파일에서 유효한 샷 데이터를 찾지 못했습니다.');
+                }
+
+                // 중복 샷 자동 필터링
+                const sigOf = (s) => `${s.date}|${s.club}|${s.distance}|${s.carry ?? ''}|${s.ballSpeed ?? ''}|${s.backSpin ?? ''}`;
+                const existSigs = new Set((practiceShotsDatabase || []).map(sigOf));
+                const newShots = shots.filter(s => !existSigs.has(sigOf(s)));
+                const dupCnt = shots.length - newShots.length;
+
+                if (newShots.length === 0) {
+                    return alert(`파일의 ${shots.length}개 샷이 이미 모두 등록되어 있습니다.`);
+                }
+
+                const clubSummary = {};
+                newShots.forEach(s => { clubSummary[s.club] = (clubSummary[s.club] || 0) + 1; });
+                const clubTxt = Object.entries(clubSummary).map(([k, v]) => `${k}(${v})`).join(', ');
+                const unitTxt = convertedUnits.length > 0 ? `\n• 단위 자동 환산: ${convertedUnits.join(', ')}` : '';
+                const dupTxt = dupCnt > 0 ? `\n• 중복 제외: ${dupCnt}샷` : '';
+
+                if (confirm(`📂 트랙맨 CSV 분석 완료!\n• 신규 등록: ${newShots.length}샷${dupTxt}${unitTxt}\n• 클럽별: ${clubTxt}\n\n연습데이터에 일괄 추가할까요?`)) {
+                    practiceShotsDatabase.push(...newShots);
+                    savePracticeDatabase();
+                    const listModal = document.getElementById('modal-practice-list');
+                    if (listModal && !listModal.classList.contains('hidden')) {
+                        openPracticeListModal();
+                    }
+                    alert(`✅ 트랙맨 ${newShots.length}샷이 연습데이터에 일괄 등록되었습니다!`);
+                }
+            } catch (err) {
+                alert('CSV 파싱 오류: ' + (err.message || '올바른 트랙맨 CSV 파일인지 확인해 주세요.'));
+            }
+        };
+        reader.onerror = function() {
+            inputEl.value = '';
+            alert('파일을 읽는 중 오류가 발생했습니다.');
+        };
+        reader.readAsText(file, 'utf-8');
     };
 
     // =========================================================================
@@ -8766,7 +9072,278 @@ window.toggleGIRLayer = function() {
 
     function renderSettingsTab() { renderMyClubsList(); updatePracticeCountBadge(); syncGeminiKeyUI(); }
 
+    // =========================================================================
+    // 📸 종이 스코어카드 AI 스캔 (해외·신규 골프장 코스 자동 등록)
+    // =========================================================================
+    window.lastScannedScorecard = null;
+
+    window.triggerCourseScorecardScan = function(mode) {
+        const key = getSavedGeminiApiKey();
+        if (!key) {
+            alert('먼저 [설정 → ✨ AI 사진인식 API 키]에 무료 Gemini API 키를 저장해 주세요.');
+            return;
+        }
+        const targetId = mode === 'camera' ? 'course-scan-camera-input' : 'course-scan-gallery-input';
+        const el = document.getElementById(targetId);
+        if (el) el.click();
+    };
+
+    async function callGeminiVisionForScorecard(apiKey, base64Jpeg) {
+        const promptText = `당신은 전 세계 골프장 종이 스코어카드 판독 전문가입니다.
+첨부된 스코어카드 사진에서 골프장명, 9홀 단위 코스별 Par와 전장(거리), 코스 레이팅(CR), 슬롭 레이팅(SR)을 읽어 아래 JSON 형식으로만 반환하세요.
+규칙:
+1. 18홀 스코어카드라면 전반 9홀과 후반 9홀을 courses 배열에 2개 객체로 분리하세요 (예: OUT / IN 또는 실제 인쇄된 코스명). 9홀 카드라면 1개 객체로 반환하세요.
+2. 각 코스의 pars는 반드시 길이 9의 숫자 배열(3, 4, 5), distances는 길이 9의 숫자 또는 문자열 배열로 반환하세요.
+3. 티박스가 여러 개면 화이트(White / Regular / Men's) 티 거리를 우선 추출하세요.
+4. 좌/우 투그린 거리가 함께 적혀 있으면 "340/355" 형태의 문자열로 반환하세요.
+5. 거리 단위가 야드(yd/yards)면 그대로 숫자만 읽고 "unit": "yd"로, 미터(m)면 "unit": "m"로 표기하세요.
+6. 스코어카드에 CR(Course Rating)이나 SR(Slope Rating)이 인쇄되어 있으면 추출하고 없으면 null로 두세요.
+
+반환할 JSON 스키마:
+{
+  "courseName": "골프장명",
+  "unit": "m" | "yd",
+  "teeUsed": "White",
+  "courses": [
+    {
+      "name": "OUT",
+      "pars": [4,4,3,4,5,4,3,4,5],
+      "distances": [340,320,145,350,490,330,155,360,500],
+      "courseRating": number | null,
+      "slopeRating": number | null
+    }
+  ]
+}`;
+
+        const bodyPayload = {
+            contents: [{
+                parts: [
+                    { text: promptText },
+                    { inline_data: { mime_type: 'image/jpeg', data: base64Jpeg } }
+                ]
+            }],
+            generationConfig: {
+                temperature: 0.0,
+                responseMimeType: 'application/json'
+            }
+        };
+
+        const models = ['gemini-2.5-flash', 'gemini-flash-latest'];
+        let lastErrMsg = '';
+
+        const tryInvokeModel = async (modelName) => {
+            const cleanName = String(modelName).replace(/^models\//i, '');
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const resp = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(bodyPayload)
+            });
+            if (resp.ok) {
+                const json = await resp.json();
+                const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                if (!rawText) throw new Error('AI 응답이 비어 있습니다.');
+                const cleanJsonStr = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+                return { parsed: JSON.parse(cleanJsonStr), modelUsed: cleanName };
+            } else {
+                let errDetail = `HTTP ${resp.status}`;
+                try {
+                    const errJson = await resp.json();
+                    if (errJson?.error?.message) errDetail = errJson.error.message;
+                } catch (_) {}
+                lastErrMsg = errDetail;
+                if ((resp.status === 400 || resp.status === 403) && /API key|API_KEY|permission|invalid/i.test(errDetail)) {
+                    throw new Error('API 키가 올바르지 않습니다. 키 설정을 확인해 주세요.');
+                }
+                if (resp.status === 429) {
+                    throw new Error('무료 API 요청 한도를 잠시 초과했습니다. 잠시 후 다시 시도해 주세요.');
+                }
+                return null;
+            }
+        };
+
+        for (const modelName of models) {
+            const res = await tryInvokeModel(modelName);
+            if (res) return res;
+        }
+        try {
+            const listResp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+            if (listResp.ok) {
+                const listJson = await listResp.json();
+                const candidates = (listJson.models || [])
+                    .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+                    .map(m => String(m.name || '').replace(/^models\//i, ''))
+                    .filter(n => /gemini/i.test(n) && /flash/i.test(n) && !models.includes(n))
+                    .sort((a, b) => b.localeCompare(a));
+                for (const dynModel of candidates.slice(0, 3)) {
+                    const res = await tryInvokeModel(dynModel);
+                    if (res) return res;
+                }
+            }
+        } catch (_) {}
+        throw new Error(lastErrMsg || 'Gemini API 호출에 실패했습니다.');
+    }
+
+    window.applyScannedScorecardSubCourse = function(subIdx) {
+        const sc = window.lastScannedScorecard;
+        if (!sc || !sc.courses || !sc.courses[subIdx]) return;
+        const sub = sc.courses[subIdx];
+
+        document.getElementById('manage-course-name').disabled = true;
+        document.getElementById('manage-sub-course').disabled = true;
+        document.getElementById('manage-new-course-inputs').classList.remove('hidden');
+        document.getElementById('manage-new-name').value = sc.courseName || '';
+        document.getElementById('manage-new-sub').value = sub.name || (subIdx === 0 ? 'OUT' : 'IN');
+
+        const crInput = document.getElementById('manage-course-rating');
+        const srInput = document.getElementById('manage-slope-rating');
+        if (crInput) crInput.value = sub.courseRating || '';
+        if (srInput) srInput.value = sub.slopeRating || '';
+
+        renderManageHoleList(sub.pars, sub.distances, sub.layouts, sub.elevations, sub.greenTypes, sub.greenDiffs);
+    };
+
+    window.saveAllScannedScorecardCourses = function() {
+        const sc = window.lastScannedScorecard;
+        if (!sc || !sc.courses || sc.courses.length === 0) return;
+
+        const region = document.getElementById('manage-region').value;
+        const editedCourseName = document.getElementById('manage-new-name')?.value.trim() || sc.courseName;
+        if (!editedCourseName) return alert('새 골프장명을 입력해 주세요.');
+
+        if (!customGolfCourseMap[region]) customGolfCourseMap[region] = [];
+        let existIdx = customGolfCourseMap[region].findIndex(c => c.name === editedCourseName);
+        if (existIdx === -1) {
+            customGolfCourseMap[region].push({ name: editedCourseName, courses: [] });
+            existIdx = customGolfCourseMap[region].length - 1;
+        }
+        const targetClub = customGolfCourseMap[region][existIdx];
+
+        sc.courses.forEach(sub => {
+            const newCourseObj = {
+                name: sub.name,
+                pars: [...sub.pars],
+                distances: [...sub.distances],
+                layouts: [...sub.layouts],
+                elevations: [...sub.elevations],
+                greenTypes: [...sub.greenTypes],
+                greenDiffs: [...sub.greenDiffs]
+            };
+            if (sub.courseRating) newCourseObj.courseRating = sub.courseRating;
+            if (sub.slopeRating) newCourseObj.slopeRating = sub.slopeRating;
+
+            const subIdx = targetClub.courses.findIndex(c => (typeof c === 'object' ? c.name === sub.name : c === sub.name));
+            if (subIdx !== -1) targetClub.courses[subIdx] = newCourseObj;
+            else targetClub.courses.push(newCourseObj);
+        });
+
+        customGolfCourseMap[region].sort((a, b) => a.name.localeCompare(b.name));
+        localStorage.setItem('vibe_golf_courses_v2', JSON.stringify(customGolfCourseMap));
+
+        const subNames = sc.courses.map(s => s.name).join(', ');
+        updateManageCourseDropdown();
+        document.getElementById('manage-course-name').value = editedCourseName;
+        updateManageSubCourseDropdown();
+        updateCourseDropdown();
+        if (window.updateCourseBackupSummary) updateCourseBackupSummary();
+        alert(`✅ [${region}] ${editedCourseName} (${subNames}) ${sc.courses.length}개 코스가 일괄 저장되었습니다!`);
+    };
+
+    window.handleCourseScorecardScan = async function(inputEl) {
+        const file = inputEl && inputEl.files && inputEl.files[0];
+        if (!file) return;
+        const apiKey = getSavedGeminiApiKey();
+        if (!apiKey) { inputEl.value = ''; return; }
+
+        const resBar = document.getElementById('course-scan-result-bar');
+        const statusEl = document.getElementById('course-scan-status');
+        const actionsEl = document.getElementById('course-scan-actions');
+        if (resBar) resBar.classList.remove('hidden');
+        if (actionsEl) { actionsEl.classList.add('hidden'); actionsEl.innerHTML = ''; }
+        if (statusEl) statusEl.innerHTML = '✨ Gemini AI가 스코어카드를 판독 중입니다... (3~5초 소요)';
+
+        try {
+            const { base64 } = await compressImageToBase64Jpeg(file, 1800, 0.88);
+            const { parsed, modelUsed } = await callGeminiVisionForScorecard(apiKey, base64);
+
+            const isYard = String(parsed.unit || '').toLowerCase().includes('yd') || String(parsed.unit || '').toLowerCase().includes('yard');
+            const rawCourses = Array.isArray(parsed.courses) ? parsed.courses : [];
+            if (rawCourses.length === 0) throw new Error('스코어카드에서 홀 정보를 인식하지 못했습니다.');
+
+            const normCourses = rawCourses.map((c, idx) => {
+                const pars = [];
+                const distances = [];
+                const greenTypes = [];
+                for (let h = 0; h < 9; h++) {
+                    const p = parseInt(c.pars?.[h], 10);
+                    pars.push([3, 4, 5].includes(p) ? p : 4);
+                    const rawD = c.distances?.[h];
+                    if (typeof rawD === 'string' && rawD.includes('/')) {
+                        const parts = rawD.split('/').map(x => {
+                            const n = parseFloat(String(x).replace(/[^\d.]/g, '')) || 340;
+                            return isYard ? Math.round(n * 0.9144) : Math.round(n);
+                        });
+                        distances.push(`${parts[0]}/${parts[1] || parts[0]}`);
+                        greenTypes.push('좌/우');
+                    } else {
+                        const n = parseFloat(String(rawD ?? '').replace(/[^\d.]/g, '')) || (pars[h] === 3 ? 140 : (pars[h] === 5 ? 480 : 340));
+                        distances.push(String(isYard ? Math.round(n * 0.9144) : Math.round(n)));
+                        greenTypes.push('원');
+                    }
+                }
+                const cr = normalizeSubCourseCR9(c.courseRating);
+                const sr = normalizeSubCourseSR(c.slopeRating);
+                return {
+                    name: String(c.name || (idx === 0 ? 'OUT' : 'IN')).trim(),
+                    pars,
+                    distances,
+                    layouts: Array(9).fill('스트레이트'),
+                    elevations: Array(9).fill(0),
+                    greenTypes,
+                    greenDiffs: Array(9).fill('보통'),
+                    courseRating: cr ? Math.round(cr * 10) / 10 : null,
+                    slopeRating: sr || null
+                };
+            });
+
+            window.lastScannedScorecard = {
+                courseName: String(parsed.courseName || '신규 골프장').trim(),
+                unit: isYard ? 'yd' : 'm',
+                courses: normCourses
+            };
+
+            // 야드 단위 카드면 해외 지역 자동 추천 (사용자가 변경 가능)
+            const regSel = document.getElementById('manage-region');
+            if (isYard && regSel && [...regSel.options].some(o => o.value === '해외')) {
+                regSel.value = '해외';
+            }
+
+            applyScannedScorecardSubCourse(0);
+
+            const unitMsg = isYard ? ' · <span class="text-emerald-300">야드→미터 자동환산</span>' : '';
+            if (statusEl) {
+                statusEl.innerHTML = `✅ <b>${window.lastScannedScorecard.courseName}</b> (${normCourses.length}개 코스) 인식 완료!${unitMsg} <span class="text-slate-400">(${modelUsed})</span>`;
+            }
+            if (actionsEl) {
+                const subBtns = normCourses.map((sub, i) =>
+                    `<button type="button" onclick="applyScannedScorecardSubCourse(${i})" class="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 rounded text-[9px] font-bold">${sub.name} 확인</button>`
+                ).join('');
+                const bulkBtn = normCourses.length > 1
+                    ? `<button type="button" onclick="saveAllScannedScorecardCourses()" class="px-2.5 py-0.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded text-[9.5px] font-black ml-auto shadow-sm">💾 ${normCourses.length}개 코스 일괄 저장</button>`
+                    : '';
+                actionsEl.innerHTML = subBtns + bulkBtn;
+                actionsEl.classList.remove('hidden');
+            }
+        } catch (err) {
+            if (statusEl) statusEl.innerHTML = `⚠️ ${err.message || '스코어카드 분석 중 오류가 발생했습니다.'}`;
+        } finally {
+            inputEl.value = '';
+        }
+    };
+
     window.openCourseManageModal = function() {
+        const resBar = document.getElementById('course-scan-result-bar');
+        if (resBar) resBar.classList.add('hidden');
         updateManageCourseDropdown();
         document.getElementById('modal-course').classList.remove('hidden');
     }
