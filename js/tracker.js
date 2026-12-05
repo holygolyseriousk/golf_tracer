@@ -219,7 +219,7 @@
       window.trackerEditOrigCourseKey = '';
       document.getElementById('round-date').value = new Date().toISOString().split('T')[0];
       document.getElementById('round-time').value = "07:00";
-      document.getElementById('round-tee').value = "White";
+      document.getElementById('round-tee').value = window.playerDefaultTee || "White";
       document.getElementById('round-wind').value = "없음";
       document.getElementById('round-green-speed').value = "보통";
       window.currentRoundWeather = null;
@@ -299,7 +299,9 @@ window.activateShotTracker = function(isResume) {
           const fCourse = courseObj.courses.find(c => (typeof c === 'object' && c.name === frontName));
           if (fCourse) {
               if (fCourse.pars) frontPars = fCourse.pars;
-              if (fCourse.distances) frontDists = fCourse.distances;
+              if ((teeKey === 'Black' || teeKey === 'Blue') && fCourse.backDistances && fCourse.backDistances.some(v => v)) frontDists = fCourse.backDistances;
+              else if (teeKey === 'Red' && fCourse.frontDistances && fCourse.frontDistances.some(v => v)) frontDists = fCourse.frontDistances;
+              else if (fCourse.distances) frontDists = fCourse.distances;
               if (fCourse.layouts) frontLayouts = fCourse.layouts;
               if (fCourse.elevations) frontElevations = fCourse.elevations;
               if (fCourse.greenTypes) frontGreens = fCourse.greenTypes;
@@ -308,7 +310,9 @@ window.activateShotTracker = function(isResume) {
           const bCourse = courseObj.courses.find(c => (typeof c === 'object' && c.name === backName));
           if (bCourse) {
               if (bCourse.pars) backPars = bCourse.pars;
-              if (bCourse.distances) backDists = bCourse.distances;
+              if ((teeKey === 'Black' || teeKey === 'Blue') && bCourse.backDistances && bCourse.backDistances.some(v => v)) backDists = bCourse.backDistances;
+              else if (teeKey === 'Red' && bCourse.frontDistances && bCourse.frontDistances.some(v => v)) backDists = bCourse.frontDistances;
+              else if (bCourse.distances) backDists = bCourse.distances;
               if (bCourse.layouts) backLayouts = bCourse.layouts;
               if (bCourse.elevations) backElevations = bCourse.elevations;
               if (bCourse.greenTypes) backGreens = bCourse.greenTypes;

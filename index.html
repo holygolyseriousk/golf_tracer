@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CHANG Golf Shot Tracker Pro v7.6</title>
+  <title>CHANG Golf Shot Tracker Pro v7.7</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link rel="manifest" href="./manifest.json">
@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./icons/icon.svg">
   <meta name="theme-color" content="#059669">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="./css/style.css?v=7.6">
+  <link rel="stylesheet" href="./css/style.css?v=7.7">
 </head>
 <body class="font-sans antialiased flex justify-center">
 
@@ -19,7 +19,7 @@
     
     <header class="bg-emerald-600 text-white py-3.5 px-5 sticky top-0 shadow-md flex justify-between items-center z-50">
       <h1 class="text-xl font-black tracking-wide">⛳ Chang Golf Tracker</h1>
-      <span class="text-xs bg-emerald-700 px-2 py-1 rounded-full font-bold">v7.6</span>
+      <span class="text-xs bg-emerald-700 px-2 py-1 rounded-full font-bold">v7.7</span>
     </header>
 
     <main class="flex-1 p-4 flex flex-col space-y-4 safe-bottom w-full overflow-x-hidden">
@@ -1066,13 +1066,35 @@
         </div>
 
         <div class="px-1 w-full mt-4">
-            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 space-y-2">
-                <h3 class="text-[11px] font-black text-gray-700 flex items-center gap-1">🏌️ 플레이어 스탠스 (좌타/우타)</h3>
-                <p class="text-[9px] text-gray-500 leading-tight break-keep">산포도 방향 및 통계가 스탠스에 맞게 자동 반전됩니다.</p>
-                <select id="setting-stance" onchange="changeStance(this.value)" class="w-full p-2.5 border border-blue-200 rounded-lg text-sm bg-blue-50 font-bold text-blue-800 focus:ring-0">
-                    <option value="Left">🏌️ 좌타 (Left-handed)</option>
-                    <option value="Right">🏌️‍♂️ 우타 (Right-handed)</option>
-                </select>
+            <div class="bg-white p-3.5 rounded-xl shadow-sm border border-gray-200 space-y-2.5">
+                <div>
+                    <h3 class="text-[11px] font-black text-gray-700 flex items-center gap-1">🏌️ 플레이어 세팅</h3>
+                    <p class="text-[9px] text-gray-500 leading-tight break-keep mt-0.5">스탠스·거리 단위·기본 티위치를 설정합니다. 신규 라운드부터 기본 티가 자동 적용됩니다.</p>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="block text-[9.5px] font-bold text-gray-400 mb-1">스탠스</label>
+                        <select id="setting-stance" onchange="changeStance(this.value)" class="w-full p-2 border border-blue-200 rounded-lg text-xs bg-blue-50 font-black text-blue-800 outline-none">
+                            <option value="Left">좌타</option>
+                            <option value="Right">우타</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[9.5px] font-bold text-gray-400 mb-1">단위</label>
+                        <select id="setting-unit" onchange="changePlayerUnit(this.value)" class="w-full p-2 border border-emerald-200 rounded-lg text-xs bg-emerald-50 font-black text-emerald-800 outline-none">
+                            <option value="m">m (미터)</option>
+                            <option value="yd">yd (야드)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[9.5px] font-bold text-gray-400 mb-1">티위치</label>
+                        <select id="setting-default-tee" onchange="changeDefaultTee(this.value)" class="w-full p-2 border border-slate-300 rounded-lg text-xs bg-slate-100 font-black text-slate-800 outline-none">
+                            <option value="Black">⚫ 백티</option>
+                            <option value="White" selected>⚪ 레귤러</option>
+                            <option value="Red">🔴 프론트</option>
+                        </select>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -1427,6 +1449,12 @@
             </div>
         </div>
 
+        <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-lg text-[10px] font-bold">
+            <button type="button" id="btn-manage-tee-White" onclick="switchManageCourseTeeTab('White')" class="py-1 rounded-md bg-white text-emerald-700 shadow-sm font-black transition-all">⚪ 레귤러(기본)</button>
+            <button type="button" id="btn-manage-tee-Black" onclick="switchManageCourseTeeTab('Black')" class="py-1 rounded-md text-slate-600 hover:text-slate-800 transition-all">⚫ 백티</button>
+            <button type="button" id="btn-manage-tee-Red" onclick="switchManageCourseTeeTab('Red')" class="py-1 rounded-md text-slate-600 hover:text-slate-800 transition-all">🔴 프론트</button>
+        </div>
+
         <div class="flex flex-wrap justify-between items-center gap-1.5 bg-emerald-50/70 border border-emerald-100 rounded-lg px-2 py-1.5">
             <div class="flex items-center gap-1">
                 <span class="text-[9.5px] font-black text-amber-800">그린:</span>
@@ -1763,13 +1791,13 @@
 
   </div>
 
-  <script src="./data/courses.js?v=7.6"></script>
-  <script src="./js/db.js?v=7.6"></script>
-  <script src="./js/storage.js?v=7.6"></script>
-  <script src="./js/gps-weather.js?v=7.6"></script>
-  <script src="./js/practice.js?v=7.6"></script>
-  <script src="./js/tracker.js?v=7.6"></script>
-  <script src="./js/analytics.js?v=7.6"></script>
-  <script src="./js/app.js?v=7.6"></script>
+  <script src="./data/courses.js?v=7.7"></script>
+  <script src="./js/db.js?v=7.7"></script>
+  <script src="./js/storage.js?v=7.7"></script>
+  <script src="./js/gps-weather.js?v=7.7"></script>
+  <script src="./js/practice.js?v=7.7"></script>
+  <script src="./js/tracker.js?v=7.7"></script>
+  <script src="./js/analytics.js?v=7.7"></script>
+  <script src="./js/app.js?v=7.7"></script>
 </body>
 </html>

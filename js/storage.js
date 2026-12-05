@@ -1193,6 +1193,46 @@
         loadManageCourseDetails();
     }
 
+    window.manageCourseTeeTab = 'White';
+    window.manageCourseTeeDists = { White: Array(9).fill('340'), Black: Array(9).fill(''), Red: Array(9).fill('') };
+
+    window.updateManageTeeTabStyles = function() {
+        ['White', 'Black', 'Red'].forEach(t => {
+            const btn = document.getElementById(`btn-manage-tee-${t}`);
+            if (!btn) return;
+            if (t === window.manageCourseTeeTab) {
+                btn.className = 'py-1 rounded-md bg-white text-emerald-700 shadow-sm font-black transition-all';
+            } else {
+                btn.className = 'py-1 rounded-md text-slate-600 hover:text-slate-800 transition-all';
+            }
+        });
+    };
+
+    window.switchManageCourseTeeTab = function(teeKey) {
+        if (!['White', 'Black', 'Red'].includes(teeKey)) return;
+        const curTab = window.manageCourseTeeTab || 'White';
+        // 현재 탭의 9홀 거리 입력값을 임시 저장
+        const curArr = [];
+        for (let i = 0; i < 9; i++) {
+            const el = document.getElementById(`m-dist-${i}`);
+            curArr.push(el ? el.value.trim() : '');
+        }
+        window.manageCourseTeeDists[curTab] = curArr;
+
+        window.manageCourseTeeTab = teeKey;
+        updateManageTeeTabStyles();
+
+        const targetArr = window.manageCourseTeeDists[teeKey] || Array(9).fill('');
+        const ph = teeKey === 'White' ? '340' : (teeKey === 'Black' ? '백티(선택)' : '프론트(선택)');
+        for (let i = 0; i < 9; i++) {
+            const el = document.getElementById(`m-dist-${i}`);
+            if (el) {
+                el.value = targetArr[i] !== undefined ? targetArr[i] : '';
+                el.placeholder = ph;
+            }
+        }
+    };
+
     window.loadManageCourseDetails = function() {
         const region = document.getElementById('manage-region').value;
         const courseName = document.getElementById('manage-course-name').value;
@@ -1200,6 +1240,8 @@
         
         let pars = Array(9).fill(4);
         let dists = Array(9).fill('340');
+        let backDists = Array(9).fill('');
+        let frontDists = Array(9).fill('');
         let layouts = Array(9).fill('스트레이트');
         let elevs = Array(9).fill(0);
         let greenTypes = Array(9).fill('원');
@@ -1213,7 +1255,9 @@
                 const subObj = courseObj.courses.find(c => (typeof c === 'object' ? c.name === subName : c === subName));
                 if (subObj && typeof subObj === 'object') {
                     if(subObj.pars) pars = subObj.pars;
-                    if(subObj.distances) dists = subObj.distances;
+                    if(subObj.distances) dists = subObj.distances.map(v => String(v));
+                    if(subObj.backDistances) backDists = subObj.backDistances.map(v => v ? String(v) : '');
+                    if(subObj.frontDistances) frontDists = subObj.frontDistances.map(v => v ? String(v) : '');
                     if(subObj.layouts) layouts = subObj.layouts;
                     if(subObj.elevations) elevs = subObj.elevations;
                     if(subObj.greenTypes) greenTypes = subObj.greenTypes;
@@ -1223,6 +1267,10 @@
                 }
             }
         }
+
+        window.manageCourseTeeTab = 'White';
+        window.manageCourseTeeDists = { White: [...dists], Black: [...backDists], Red: [...frontDists] };
+        updateManageTeeTabStyles();
 
         const crInput = document.getElementById('manage-course-rating');
         const srInput = document.getElementById('manage-slope-rating');
@@ -1246,6 +1294,9 @@
         const srInput = document.getElementById('manage-slope-rating');
         if (crInput) crInput.value = '';
         if (srInput) srInput.value = '';
+        window.manageCourseTeeTab = 'White';
+        window.manageCourseTeeDists = { White: Array(9).fill('340'), Black: Array(9).fill(''), Red: Array(9).fill('') };
+        updateManageTeeTabStyles();
         renderManageHoleList(Array(9).fill(4), Array(9).fill('340'), Array(9).fill('스트레이트'), Array(9).fill(0), Array(9).fill('원'), Array(9).fill('보통'));
     }
 
@@ -1370,10 +1421,18 @@
             if(!courseName || !subName) return alert('수정할 코스를 선택하세요.');
         }
 
+        // 현재 보고 있는 티 탭의 9홀 거리 입력값을 반영
+        const curTab = window.manageCourseTeeTab || 'White';
+        const curTabDists = [];
+        for (let i = 0; i < 9; i++) {
+            curTabDists.push(document.getElementById(`m-dist-${i}`).value.trim());
+        }
+        window.manageCourseTeeDists[curTab] = curTabDists;
+
         let pars = [], dists = [], layouts = [], elevs = [], greenTypes = [], greenDiffs = [];
         for(let i=0; i<9; i++) {
             pars.push(parseInt(document.getElementById(`m-par-${i}`).value) || 4);
-            dists.push(document.getElementById(`m-dist-${i}`).value.trim() || '340');
+            dists.push((window.manageCourseTeeDists.White && window.manageCourseTeeDists.White[i]) ? window.manageCourseTeeDists.White[i] : '340');
             layouts.push(document.getElementById(`m-lay-${i}`).value);
             elevs.push(parseInt(document.getElementById(`m-elev-${i}`).value) || 0);
             const gBtn = document.getElementById(`m-green-${i}`);
@@ -1381,6 +1440,11 @@
             const gdBtn = document.getElementById(`m-gdiff-${i}`);
             greenDiffs.push((gdBtn && gdBtn.dataset.val === '어려움') ? '어려움' : '보통');
         }
+
+        const backDistsClean = (window.manageCourseTeeDists.Black || Array(9).fill('')).map(v => String(v || '').trim());
+        const frontDistsClean = (window.manageCourseTeeDists.Red || Array(9).fill('')).map(v => String(v || '').trim());
+        const hasBackDists = backDistsClean.some(v => v !== '');
+        const hasFrontDists = frontDistsClean.some(v => v !== '');
 
         if(!customGolfCourseMap[region]) customGolfCourseMap[region] = [];
         
@@ -1392,6 +1456,8 @@
 
         let existIdx = customGolfCourseMap[region].findIndex(c => c.name === courseName);
         let newCourseObj = { name: subName, pars: pars, distances: dists, layouts: layouts, elevations: elevs, greenTypes: greenTypes, greenDiffs: greenDiffs };
+        if (hasBackDists) newCourseObj.backDistances = backDistsClean.map((v, i) => v || dists[i]);
+        if (hasFrontDists) newCourseObj.frontDistances = frontDistsClean.map((v, i) => v || dists[i]);
         if (!isNaN(crRaw) && crRaw > 0) newCourseObj.courseRating = Math.round(crRaw * 10) / 10;
         if (!isNaN(srRaw) && srRaw >= 55 && srRaw <= 165) newCourseObj.slopeRating = srRaw;
 

@@ -34,6 +34,7 @@
       renderMyClubsList();
       updatePracticeCountBadge();
       syncGeminiKeyUI();
+      syncPlayerSettingsUI();
       if (window.GolfDB && window.GolfDB.getStorageStats) {
         window.GolfDB.getStorageStats().then(st => {
           const b = document.getElementById('settings-db-status-badge');
@@ -51,6 +52,18 @@
 
 
     window.playerStance = localStorage.getItem('vibe_golf_stance') || 'Left';
+    window.playerUnit = localStorage.getItem('vibe_golf_unit') || 'm';
+    window.playerDefaultTee = localStorage.getItem('vibe_golf_default_tee') || 'White';
+
+    window.syncPlayerSettingsUI = function() {
+        const stanceSelect = document.getElementById('setting-stance');
+        if (stanceSelect) stanceSelect.value = window.playerStance;
+        const unitSelect = document.getElementById('setting-unit');
+        if (unitSelect) unitSelect.value = window.playerUnit;
+        const teeSelect = document.getElementById('setting-default-tee');
+        if (teeSelect) teeSelect.value = window.playerDefaultTee;
+    };
+
     window.changeStance = function(val) {
         window.playerStance = val;
         localStorage.setItem('vibe_golf_stance', val);
@@ -58,10 +71,20 @@
         if(!document.getElementById('tab-statistics').classList.contains('hidden')) renderStatisticsDashboard();
         if(document.getElementById('tab-precision') && !document.getElementById('tab-precision').classList.contains('hidden')) renderPrecisionDashboard();
     };
+
+    window.changePlayerUnit = function(val) {
+        window.playerUnit = (val === 'yd') ? 'yd' : 'm';
+        localStorage.setItem('vibe_golf_unit', window.playerUnit);
+    };
+
+    window.changeDefaultTee = function(val) {
+        const validTees = ['Black', 'White', 'Red'];
+        window.playerDefaultTee = validTees.includes(val) ? val : 'White';
+        localStorage.setItem('vibe_golf_default_tee', window.playerDefaultTee);
+    };
     
     document.addEventListener('DOMContentLoaded', () => {
-        const stanceSelect = document.getElementById('setting-stance');
-        if(stanceSelect) stanceSelect.value = window.playerStance;
+        syncPlayerSettingsUI();
         syncSGBenchmarkSelectors();
     });
 
@@ -77,6 +100,11 @@
         if (savedNotes) { try { yardageNotesMap = JSON.parse(savedNotes); } catch (_) {} }
         const savedStance = localStorage.getItem('vibe_golf_stance');
         if (savedStance) window.playerStance = savedStance;
+        const savedUnit = localStorage.getItem('vibe_golf_unit');
+        if (savedUnit) window.playerUnit = savedUnit;
+        const savedDefaultTee = localStorage.getItem('vibe_golf_default_tee');
+        if (savedDefaultTee) window.playerDefaultTee = savedDefaultTee;
+        syncPlayerSettingsUI();
         const savedBench = localStorage.getItem('vibe_golf_sg_benchmark');
         if (savedBench && SG_BENCHMARKS[savedBench]) window.sgBenchmark = savedBench;
     }
