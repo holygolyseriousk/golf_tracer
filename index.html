@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CHANG Golf Shot Tracker Pro v7.3</title>
+  <title>CHANG Golf Shot Tracker Pro v7.4</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
@@ -29,7 +29,7 @@
     
     <header class="bg-emerald-600 text-white py-3.5 px-5 sticky top-0 shadow-md flex justify-between items-center z-50">
       <h1 class="text-xl font-black tracking-wide">⛳ Chang Golf Tracker</h1>
-      <span class="text-xs bg-emerald-700 px-2 py-1 rounded-full font-bold">v7.3</span>
+      <span class="text-xs bg-emerald-700 px-2 py-1 rounded-full font-bold">v7.4</span>
     </header>
 
     <main class="flex-1 p-4 flex flex-col space-y-4 safe-bottom w-full overflow-x-hidden">
@@ -1083,73 +1083,73 @@
 
 
     <div id="shot-input-modal" class="hidden fixed inset-0 bg-black/60 z-[110] flex items-end justify-center">
-      <div class="bg-white rounded-t-2xl shadow-2xl w-full max-w-md flex flex-col max-h-[92vh] animation-slide-up">
-        <div class="px-4 py-2.5 border-b flex justify-between items-center sticky top-0 bg-white rounded-t-2xl z-10">
+      <div class="bg-white rounded-t-2xl shadow-2xl w-full max-w-md flex flex-col max-h-[95vh] animation-slide-up">
+        <div class="px-3.5 py-2 border-b flex justify-between items-center sticky top-0 bg-white rounded-t-2xl z-10">
           <h3 id="shot-modal-title" class="text-sm font-black text-gray-800">⛳ 샷 정보 입력</h3>
           <button onclick="closeShotModal()" class="text-gray-400 hover:text-red-500 font-bold text-2xl leading-none">&times;</button>
         </div>
-        <div class="px-3.5 py-2.5 overflow-y-auto space-y-2.5">
+        <div class="px-3 py-1.5 overflow-y-auto space-y-1.5">
            <!-- ⏮️ 직전 샷 결과 마감 카드 (새 샷 추가 / GPS 종료 시에만 표시) -->
-           <div id="modal-prev-result-card" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2 shadow-inner">
-              <div class="flex justify-between items-center gap-1 border-b border-slate-200 pb-1">
-                 <span id="modal-prev-result-title" class="text-[10.5px] font-black text-slate-700 truncate">⏮️ 직전 샷 결과</span>
-                 <span class="text-[8.5px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded-full shrink-0">직전 샷 마감</span>
+           <div id="modal-prev-result-card" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-2 space-y-1.5 shadow-inner">
+              <div class="flex justify-between items-center gap-1 border-b border-slate-200 pb-0.5">
+                 <span id="modal-prev-result-title" class="text-[10px] font-black text-slate-700 truncate">⏮️ 직전 샷 결과</span>
+                 <span class="text-[8px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-200 px-1.5 py-0 rounded-full shrink-0">직전 샷 마감</span>
               </div>
-              <div id="modal-prev-field-wrap" class="space-y-2">
-                 <div>
-                    <label class="block text-[9.5px] font-black text-blue-800 mb-1">🚀 직전 구질</label>
-                    <select id="modal-prev-traj-select" onchange="setPrevModalTraj(this.value)" class="w-full px-2.5 py-1.5 bg-white border border-blue-200 rounded-xl text-xs font-black text-blue-900 outline-none focus:ring-2 focus:ring-blue-400"></select>
+              <div id="modal-prev-field-wrap" class="space-y-1.5">
+                 <div class="flex items-center gap-2">
+                    <label class="text-[9.5px] font-black text-blue-800 whitespace-nowrap shrink-0">🚀 직전 구질</label>
+                    <select id="modal-prev-traj-select" onchange="setPrevModalTraj(this.value)" class="flex-1 min-w-0 px-2 py-1 bg-white border border-blue-200 rounded-lg text-[11px] font-black text-blue-900 outline-none focus:ring-2 focus:ring-blue-400"></select>
                  </div>
                  <div>
-                    <div class="flex justify-between items-center mb-1">
+                    <div class="flex justify-between items-center mb-0.5">
                        <label id="modal-prev-target-miss-label" class="text-[9.5px] font-black text-rose-800">🎯 타겟 결과</label>
                        <div class="flex items-center gap-1.5">
-                          <button type="button" id="btn-modal-prev-shortside" onclick="togglePrevModalShortSide()" class="px-2 py-0.5 rounded-full border text-[9px] font-black transition-all active:scale-95 bg-white text-gray-500 border-gray-200">⚠️ 숏사이드</button>
-                          <span class="text-[9px] font-black text-red-700 w-[70px] text-center">🚨 페널티</span>
+                          <button type="button" id="btn-modal-prev-shortside" onclick="togglePrevModalShortSide()" class="px-1.5 py-0 rounded-full border text-[8.5px] font-black transition-all active:scale-95 bg-white text-gray-500 border-gray-200">⚠️ 숏사이드</button>
+                          <span class="text-[9px] font-black text-red-700 w-[72px] text-center">🚨 페널티</span>
                        </div>
                     </div>
-                    <div class="flex gap-1.5 items-stretch">
+                    <div class="flex gap-1.5 items-stretch w-full">
                        <div id="modal-prev-target-miss-grid" class="flex-1 min-w-0 grid grid-cols-3 gap-1"></div>
-                       <div id="modal-prev-penalty-col" class="w-[70px] shrink-0 flex flex-col gap-1"></div>
+                       <div id="modal-prev-penalty-col" class="w-[72px] shrink-0 flex flex-col gap-1"></div>
                     </div>
                  </div>
               </div>
               <div id="modal-prev-putt-wrap" class="hidden">
-                 <label class="block text-[9.5px] font-black text-purple-800 mb-1">⛳ 직전 퍼트 결과 (홀컵 기준 9방위)</label>
+                 <label class="block text-[9.5px] font-black text-purple-800 mb-0.5">⛳ 직전 퍼트 결과 (홀컵 기준 9방위)</label>
                  <div id="modal-prev-putt-result-grid" class="grid grid-cols-3 gap-1"></div>
               </div>
            </div>
 
            <!-- ⛳ 현재 샷 준비 (샷 전 정보) -->
-           <div id="modal-current-setup-divider" class="hidden flex items-center gap-1.5 pt-0.5">
-              <span id="modal-current-setup-label" class="text-[10px] font-black text-emerald-700 whitespace-nowrap">⛳ 다음 샷 준비</span>
+           <div id="modal-current-setup-divider" class="hidden flex items-center gap-1.5">
+              <span id="modal-current-setup-label" class="text-[9.5px] font-black text-emerald-700 whitespace-nowrap">⛳ 다음 샷 준비</span>
               <div class="flex-1 h-px bg-emerald-100"></div>
            </div>
 
            <!-- 1. 남은 거리 -->
            <div>
-             <div class="flex justify-between items-center mb-1">
-                <label class="text-[11px] font-black text-emerald-800">🎯 남은 거리 (m)</label>
+             <div class="flex justify-between items-center mb-0.5">
+                <label class="text-[10.5px] font-black text-emerald-800">🎯 남은 거리 (m)</label>
                 <div class="flex items-baseline gap-1">
-                    <input type="number" step="any" id="modal-dist-input" oninput="window.modalShotState.distance=parseFloat(this.value)||0; renderModalCaddyInsight();" onchange="window.modalShotState.distance=parseFloat(this.value)||0; renderModalCaddyInsight();" class="text-2xl font-black text-emerald-600 bg-transparent text-right w-24 outline-none p-0 border-none m-0 focus:ring-0">
-                    <span class="text-xs font-bold text-gray-400">m</span>
+                    <input type="number" step="any" id="modal-dist-input" oninput="window.modalShotState.distance=parseFloat(this.value)||0; renderModalCaddyInsight();" onchange="window.modalShotState.distance=parseFloat(this.value)||0; renderModalCaddyInsight();" class="text-xl font-black text-emerald-600 bg-transparent text-right w-24 outline-none p-0 border-none m-0 focus:ring-0 leading-none">
+                    <span class="text-[11px] font-bold text-gray-400">m</span>
                 </div>
              </div>
              <div class="flex gap-1 justify-between">
-                <button type="button" onclick="adjModalDist(-10)" class="bg-slate-100 active:bg-slate-200 py-1.5 rounded-lg font-bold text-slate-600 flex-1 text-xs shadow-sm transition-colors">-10</button>
-                <button type="button" onclick="adjModalDist(-5)" class="bg-slate-100 active:bg-slate-200 py-1.5 rounded-lg font-bold text-slate-600 flex-1 text-xs shadow-sm transition-colors">-5</button>
-                <button type="button" onclick="adjModalDist(-1)" class="bg-slate-100 active:bg-slate-200 py-1.5 rounded-lg font-bold text-slate-600 flex-1 text-xs shadow-sm transition-colors">-1</button>
-                <button type="button" onclick="adjModalDist(1)" class="bg-emerald-50 active:bg-emerald-100 py-1.5 rounded-lg font-bold text-emerald-600 flex-1 text-xs shadow-sm transition-colors">+1</button>
-                <button type="button" onclick="adjModalDist(5)" class="bg-emerald-50 active:bg-emerald-100 py-1.5 rounded-lg font-bold text-emerald-600 flex-1 text-xs shadow-sm transition-colors">+5</button>
-                <button type="button" onclick="adjModalDist(10)" class="bg-emerald-50 active:bg-emerald-100 py-1.5 rounded-lg font-bold text-emerald-600 flex-1 text-xs shadow-sm transition-colors">+10</button>
+                <button type="button" onclick="adjModalDist(-10)" class="bg-slate-100 active:bg-slate-200 py-1 rounded-lg font-bold text-slate-600 flex-1 text-[11px] shadow-sm transition-colors">-10</button>
+                <button type="button" onclick="adjModalDist(-5)" class="bg-slate-100 active:bg-slate-200 py-1 rounded-lg font-bold text-slate-600 flex-1 text-[11px] shadow-sm transition-colors">-5</button>
+                <button type="button" onclick="adjModalDist(-1)" class="bg-slate-100 active:bg-slate-200 py-1 rounded-lg font-bold text-slate-600 flex-1 text-[11px] shadow-sm transition-colors">-1</button>
+                <button type="button" onclick="adjModalDist(1)" class="bg-emerald-50 active:bg-emerald-100 py-1 rounded-lg font-bold text-emerald-600 flex-1 text-[11px] shadow-sm transition-colors">+1</button>
+                <button type="button" onclick="adjModalDist(5)" class="bg-emerald-50 active:bg-emerald-100 py-1 rounded-lg font-bold text-emerald-600 flex-1 text-[11px] shadow-sm transition-colors">+5</button>
+                <button type="button" onclick="adjModalDist(10)" class="bg-emerald-50 active:bg-emerald-100 py-1 rounded-lg font-bold text-emerald-600 flex-1 text-[11px] shadow-sm transition-colors">+10</button>
              </div>
            </div>
 
            <!-- 2. 바람 방향 -->
            <div id="modal-wind-section">
-              <div class="flex justify-between items-center mb-1 gap-1">
-                <label class="text-[10px] font-black text-sky-800">💨 바람 방향</label>
-                <span id="modal-wind-weather-hint" class="hidden text-[9px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded-full truncate"></span>
+              <div class="flex justify-between items-center mb-0.5 gap-1">
+                <label class="text-[9.5px] font-black text-sky-800">💨 바람 방향</label>
+                <span id="modal-wind-weather-hint" class="hidden text-[8.5px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-1.5 py-0 rounded-full truncate"></span>
               </div>
               <div id="modal-wind-grid" class="grid grid-cols-5 gap-1"></div>
            </div>
@@ -1157,63 +1157,63 @@
            <!-- 3. 클럽 · 라이 · 경사 (한 줄 3열 배치) -->
            <div id="modal-club-lie-undul-row" class="grid grid-cols-3 gap-1.5">
               <div id="modal-club-col">
-                <label class="block text-[9.5px] font-black text-emerald-800 mb-1 truncate">🏌️‍♂️ 클럽</label>
-                <select id="modal-club-select" onchange="setModalClub(this.value)" class="w-full px-1.5 py-2 bg-emerald-50 border border-emerald-200 rounded-xl text-[11px] font-black text-emerald-900 outline-none focus:ring-2 focus:ring-emerald-400"></select>
+                <label class="block text-[9px] font-black text-emerald-800 mb-0.5 truncate">🏌️‍♂️ 클럽</label>
+                <select id="modal-club-select" onchange="setModalClub(this.value)" class="w-full px-1.5 py-1.5 bg-emerald-50 border border-emerald-200 rounded-lg text-[11px] font-black text-emerald-900 outline-none focus:ring-2 focus:ring-emerald-400"></select>
               </div>
               <div id="modal-land-section">
-                <label class="block text-[9.5px] font-black text-amber-800 mb-1 truncate">📍 라이</label>
-                <select id="modal-land-select" onchange="setModalLand(this.value)" class="w-full px-1.5 py-2 bg-amber-50 border border-amber-200 rounded-xl text-[11px] font-black text-amber-900 outline-none focus:ring-2 focus:ring-amber-400"></select>
+                <label class="block text-[9px] font-black text-amber-800 mb-0.5 truncate">📍 라이</label>
+                <select id="modal-land-select" onchange="setModalLand(this.value)" class="w-full px-1.5 py-1.5 bg-amber-50 border border-amber-200 rounded-lg text-[11px] font-black text-amber-900 outline-none focus:ring-2 focus:ring-amber-400"></select>
               </div>
               <div id="modal-undul-section">
-                <label class="block text-[9.5px] font-black text-orange-800 mb-1 truncate">⛰️ 경사</label>
-                <select id="modal-undul-select" onchange="setModalUndul(this.value)" class="w-full px-1.5 py-2 bg-orange-50 border border-orange-200 rounded-xl text-[11px] font-black text-orange-900 outline-none focus:ring-2 focus:ring-orange-400"></select>
+                <label class="block text-[9px] font-black text-orange-800 mb-0.5 truncate">⛰️ 경사</label>
+                <select id="modal-undul-select" onchange="setModalUndul(this.value)" class="w-full px-1.5 py-1.5 bg-orange-50 border border-orange-200 rounded-lg text-[11px] font-black text-orange-900 outline-none focus:ring-2 focus:ring-orange-400"></select>
               </div>
               <div id="modal-putt-line-col" class="hidden">
-                <label class="block text-[9.5px] font-black text-blue-800 mb-1 truncate">⛳ 라인/경사</label>
-                <select id="modal-putt-line-select" onchange="setModalTraj(this.value)" class="w-full px-1.5 py-2 bg-blue-50 border border-blue-200 rounded-xl text-[11px] font-black text-blue-900 outline-none focus:ring-2 focus:ring-blue-400"></select>
+                <label class="block text-[9px] font-black text-blue-800 mb-0.5 truncate">⛳ 라인/경사</label>
+                <select id="modal-putt-line-select" onchange="setModalTraj(this.value)" class="w-full px-1.5 py-1.5 bg-blue-50 border border-blue-200 rounded-lg text-[11px] font-black text-blue-900 outline-none focus:ring-2 focus:ring-blue-400"></select>
               </div>
            </div>
 
            <!-- 4. AI 클럽 추천 (Past Data Caddy Analysis Box) -->
-           <div id="modal-caddy-box" class="bg-slate-900 text-white rounded-xl px-2.5 py-2 border border-slate-700 shadow-inner space-y-1.5">
-              <div class="space-y-1">
-                <div id="modal-caddy-dist-header" class="text-[10px] font-bold text-amber-300 truncate">🎯 거리별 과거 클럽 추천 분석 중...</div>
-                <div id="modal-caddy-dist-top2" class="min-h-[38px]">
-                  <div class="text-[9.5px] font-semibold text-slate-400">거리(m)를 입력하면 과거 추천 TOP 2를 보여드립니다.</div>
+           <div id="modal-caddy-box" class="bg-slate-900 text-white rounded-xl px-2 py-1.5 border border-slate-700 shadow-inner space-y-1">
+              <div class="space-y-0.5">
+                <div id="modal-caddy-dist-header" class="text-[9.5px] font-bold text-amber-300 truncate">🎯 거리별 과거 클럽 추천 분석 중...</div>
+                <div id="modal-caddy-dist-top2" class="min-h-[30px]">
+                  <div class="text-[9px] font-semibold text-slate-400">거리(m)를 입력하면 과거 추천 TOP 2를 보여드립니다.</div>
                 </div>
               </div>
               <div class="border-t border-slate-700/80 pt-1 space-y-0.5">
-                <div id="modal-caddy-line1" class="text-[10px] font-bold text-emerald-300 truncate">📊 과거 기록을 분석 중입니다...</div>
-                <div id="modal-caddy-line2" class="text-[10px] font-semibold text-slate-300 truncate">클럽·라이·언듈을 선택하면 미스 확률을 미리 알려드립니다.</div>
+                <div id="modal-caddy-line1" class="text-[9.5px] font-bold text-emerald-300 truncate">📊 과거 기록을 분석 중입니다...</div>
+                <div id="modal-caddy-line2" class="text-[9.5px] font-semibold text-slate-300 truncate">클럽·라이·언듈을 선택하면 미스 확률을 미리 알려드립니다.</div>
               </div>
            </div>
 
            <!-- 5. 현재 샷 결과 (기존 샷 수정 시 표시 · 새 샷 추가 시 숨김) -->
-           <div id="modal-current-result-section" class="space-y-2.5 pt-1 border-t border-gray-100">
-              <div id="modal-traj-section">
-                <label class="block text-[10px] font-black text-blue-800 mb-1">🚀 구질</label>
-                <select id="modal-traj-select" onchange="setModalTraj(this.value)" class="w-full px-2.5 py-2 bg-blue-50 border border-blue-200 rounded-xl text-xs font-black text-blue-900 outline-none focus:ring-2 focus:ring-blue-400"></select>
+           <div id="modal-current-result-section" class="space-y-1.5 pt-1 border-t border-gray-100">
+              <div id="modal-traj-section" class="flex items-center gap-2">
+                <label class="text-[9.5px] font-black text-blue-800 whitespace-nowrap shrink-0">🚀 구질</label>
+                <select id="modal-traj-select" onchange="setModalTraj(this.value)" class="flex-1 min-w-0 px-2 py-1.5 bg-blue-50 border border-blue-200 rounded-lg text-[11px] font-black text-blue-900 outline-none focus:ring-2 focus:ring-blue-400"></select>
               </div>
 
               <div id="modal-target-miss-section">
-                <div class="flex justify-between items-center mb-1">
-                  <label id="modal-target-miss-label" class="text-[10px] font-black text-rose-800">🎯 타겟 결과</label>
-                  <button type="button" id="btn-modal-shortside" onclick="toggleModalShortSide()" class="px-2 py-0.5 rounded-full border text-[9px] font-black transition-all active:scale-95 bg-white text-gray-500 border-gray-200">⚠️ 숏사이드</button>
+                <div class="flex justify-between items-center mb-0.5">
+                  <label id="modal-target-miss-label" class="text-[9.5px] font-black text-rose-800">🎯 타겟 결과</label>
+                  <button type="button" id="btn-modal-shortside" onclick="toggleModalShortSide()" class="px-1.5 py-0 rounded-full border text-[8.5px] font-black transition-all active:scale-95 bg-white text-gray-500 border-gray-200">⚠️ 숏사이드</button>
                 </div>
                 <div id="modal-target-miss-grid" class="grid grid-cols-3 gap-1"></div>
               </div>
 
               <div id="modal-putt-result-section" class="hidden">
-                <label class="block text-[10px] font-black text-purple-800 mb-1">⛳ 퍼트 결과 (홀컵 기준 9방위)</label>
+                <label class="block text-[9.5px] font-black text-purple-800 mb-0.5">⛳ 퍼트 결과 (홀컵 기준 9방위)</label>
                 <div id="modal-putt-result-grid" class="grid grid-cols-3 gap-1"></div>
               </div>
            </div>
         </div>
-        <div class="px-3 py-2.5 border-t sticky bottom-0 bg-white safe-bottom-padding shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] flex gap-1.5">
-           <button onclick="saveShotModal('SAVE')" class="flex-[1.1] bg-slate-800 hover:bg-slate-900 active:bg-black text-white py-2.5 px-1 rounded-xl text-[11px] font-black shadow-md transition-colors whitespace-nowrap">✅ 저장</button>
-           <button id="btn-modal-save-gps" onclick="saveShotModal('SAVE_GPS')" class="flex-[1.4] bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white py-2.5 px-1 rounded-xl text-[11px] font-black shadow-md transition-colors whitespace-nowrap">📍 저장+GPS</button>
-           <button onclick="saveShotModal('HOLE')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white py-2.5 px-1 rounded-xl text-[11px] font-black shadow-md transition-colors whitespace-nowrap">🎯 홀인</button>
-           <button onclick="saveShotModal('CONCEDE')" class="flex-1 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white py-2.5 px-1 rounded-xl text-[11px] font-black shadow-md transition-colors whitespace-nowrap">⭕ 컨시드</button>
+        <div class="px-3 py-2 border-t sticky bottom-0 bg-white safe-bottom-padding shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] flex gap-1.5">
+           <button onclick="saveShotModal('SAVE')" class="flex-[1.1] bg-slate-800 hover:bg-slate-900 active:bg-black text-white py-2 px-1 rounded-xl text-[11px] font-black shadow-md transition-colors whitespace-nowrap">✅ 저장</button>
+           <button id="btn-modal-save-gps" onclick="saveShotModal('SAVE_GPS')" class="flex-[1.4] bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white py-2 px-1 rounded-xl text-[11px] font-black shadow-md transition-colors whitespace-nowrap">📍 저장+GPS</button>
+           <button onclick="saveShotModal('HOLE')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white py-2 px-1 rounded-xl text-[11px] font-black shadow-md transition-colors whitespace-nowrap">🎯 홀인</button>
+           <button onclick="saveShotModal('CONCEDE')" class="flex-1 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white py-2 px-1 rounded-xl text-[11px] font-black shadow-md transition-colors whitespace-nowrap">⭕ 컨시드</button>
         </div>
       </div>
     </div>
@@ -6549,7 +6549,7 @@ window.handleHoleDistanceChange = function() {
                     }
                     if (prevTmGrid) {
                         const opts = pst.isTeeMode ? TARGET_MISS_TEE_OPTIONS : TARGET_MISS_3X3_OPTIONS;
-                        prevTmGrid.className = pst.isTeeMode ? 'grid grid-cols-5 gap-1' : 'grid grid-cols-3 gap-1';
+                        prevTmGrid.className = pst.isTeeMode ? 'flex-1 min-w-0 grid grid-cols-5 gap-1' : 'flex-1 min-w-0 grid grid-cols-3 gap-1';
                         prevTmGrid.innerHTML = opts.map(o => {
                             const active = (pst.targetMiss || '') === o.v;
                             let cls = 'bg-white text-gray-700 border-gray-200 hover:bg-rose-50';
@@ -6558,7 +6558,7 @@ window.handleHoleDistanceChange = function() {
                                 else if (o.v === 'TL' || o.v === 'TR') cls = 'bg-red-600 text-white border-red-700 shadow-sm';
                                 else cls = 'bg-rose-500 text-white border-rose-600 shadow-sm';
                             }
-                            return `<button type="button" onclick="setPrevModalTargetMiss('${o.v}')" class="py-1.5 px-0.5 border rounded-lg font-bold text-[10px] transition-all active:scale-95 ${cls}">${o.n}</button>`;
+                            return `<button type="button" onclick="setPrevModalTargetMiss('${o.v}')" class="py-1 px-0.5 border rounded-lg font-bold text-[10px] transition-all active:scale-95 ${cls}">${o.n}</button>`;
                         }).join('');
                     }
                     const prevPenCol = document.getElementById('modal-prev-penalty-col');
@@ -6673,7 +6673,7 @@ window.handleHoleDistanceChange = function() {
                         const cls = active
                             ? (w.v === '무' ? 'bg-slate-600 text-white border-slate-700 shadow-sm' : 'bg-sky-600 text-white border-sky-700 shadow-sm')
                             : 'bg-white text-gray-600 border-gray-200 hover:bg-sky-50';
-                        return `<button type="button" onclick="setModalWindDir('${w.v}')" class="py-1.5 px-0.5 border rounded-lg font-bold text-[10px] transition-all active:scale-95 ${cls}">${w.n}</button>`;
+                        return `<button type="button" onclick="setModalWindDir('${w.v}')" class="py-1 px-0.5 border rounded-lg font-bold text-[10px] transition-all active:scale-95 ${cls}">${w.n}</button>`;
                     }).join('');
                 }
             }
@@ -6735,7 +6735,7 @@ window.handleHoleDistanceChange = function() {
                             else if (o.v === 'TL' || o.v === 'TR') cls = 'bg-red-600 text-white border-red-700 shadow-sm';
                             else cls = 'bg-rose-500 text-white border-rose-600 shadow-sm';
                         }
-                        return `<button type="button" onclick="setModalTargetMiss('${o.v}')" class="py-1.5 px-1 border rounded-lg font-bold text-[10px] transition-all active:scale-95 ${cls}">${o.n}</button>`;
+                        return `<button type="button" onclick="setModalTargetMiss('${o.v}')" class="py-1 px-1 border rounded-lg font-bold text-[10px] transition-all active:scale-95 ${cls}">${o.n}</button>`;
                     }).join('');
                 }
             }
