@@ -1578,7 +1578,14 @@ document.getElementById('putt-mod-safety').innerText = safetyChances > 0 ? Math.
 
       const slopeLabels = { 'UP': '<span class="text-[8px] sm:text-[9px]">오르막</span><br><span class="text-[7px] sm:text-[8px] text-slate-400">(UP)</span>', 'FL': '<span class="text-[8px] sm:text-[9px]">평지</span><br><span class="text-[7px] sm:text-[8px] text-slate-400">(FL)</span>', 'DN': '<span class="text-[8px] sm:text-[9px]">내리막</span><br><span class="text-[7px] sm:text-[8px] text-slate-400">(DN)</span>' };
       const displaySlopes = ['UP', 'FL', 'DN'];
-      const displayDirs = ['SL', 'ST', 'HK'];
+      const isRightStanceMap = (window.playerStance === 'Right');
+      const displayDirs = isRightStanceMap ? ['HK', 'ST', 'SL'] : ['SL', 'ST', 'HK'];
+      const thLeft = document.getElementById('putt-matrix-th-left');
+      const thCenter = document.getElementById('putt-matrix-th-center');
+      const thRight = document.getElementById('putt-matrix-th-right');
+      if (thLeft) thLeft.innerText = isRightStanceMap ? '훅(좌)' : '슬라이스(좌)';
+      if (thCenter) thCenter.innerText = '똑바로';
+      if (thRight) thRight.innerText = isRightStanceMap ? '슬라이스(우)' : '훅(우)';
 
       displaySlopes.forEach(slope => {
           let rowHtml = `<tr class="hover:bg-slate-700 transition-colors border-b border-slate-700">
@@ -2551,6 +2558,20 @@ window.toggleGIRLayer = function() {
         grandTotal: 0
     };
 
+    function _getPuttStanceLayout() {
+        const isRight = (window.playerStance === 'Right');
+        if (isRight) {
+            return {
+                dirs: ['HK', 'ST', 'SL'],
+                labels: { 'HK': '훅(좌)', 'ST': '똑바로', 'SL': '슬라이스(우)' }
+            };
+        }
+        return {
+            dirs: ['SL', 'ST', 'HK'],
+            labels: { 'SL': '슬라이스(좌)', 'ST': '똑바로', 'HK': '훅(우)' }
+        };
+    }
+
     function _mapShotTo9WaySlot(shot, isSuccess) {
         if (isSuccess || shot.isSuccess || (typeof isHoleIn === 'function' && isHoleIn(shot.club))) {
             return 'MC';
@@ -2676,12 +2697,6 @@ window.toggleGIRLayer = function() {
             }
         }
         ctx.putImageData(imgData, 0, 0);
-
-        // 정중앙 홀인 위치(MC) 미세 기준점
-        ctx.beginPath();
-        ctx.arc(size / 2, size / 2, 3, 0, Math.PI * 2);
-        ctx.fillStyle = cellTotal > 0 ? 'rgba(15, 23, 42, 0.55)' : 'rgba(148, 163, 184, 0.35)';
-        ctx.fill();
     }
 
     window.selectPuttHeatmapCell = function(slope, dir) {
@@ -2695,8 +2710,9 @@ window.toggleGIRLayer = function() {
             el.style.zIndex = match ? '10' : '1';
         });
 
+        const layout = _getPuttStanceLayout();
         const slopeNames = { 'UP': '오르막', 'FL': '평지', 'DN': '내리막' };
-        const dirNames = { 'SL': '슬라이스(SL)', 'ST': '똑바로(ST)', 'HK': '훅(HK)' };
+        const dirNames = layout.labels;
         const slotLabels = {
             'OL': '좌·김', 'OC': '김', 'OR': '우·김',
             'ML': '좌측', 'MC': '홀인', 'MR': '우측',
@@ -2725,8 +2741,7 @@ window.toggleGIRLayer = function() {
         detailEl.innerHTML = `
             <span class="text-white font-black">${slopeNames[slope]} × ${dirNames[dir]}</span>
             <span class="text-rose-300">1위: ${slotLabels[topCode]} ${topCnt}회 (전체 ${topGlobalPct}% · 셀 ${topCellPct}%)</span>
-            <span class="text-emerald-300">홀인 ${holeInCnt}회 (${holeInPct}%)</span>
-            <span class="text-slate-400">총 ${cellData.total}펏</span>
+            <span class="text-white font-black bg-slate-900/80 border border-slate-600 px-1.5 py-0.5 rounded">성공률 ${holeInPct}% (${holeInCnt}/${cellData.total})</span>
         `;
     };
 
@@ -2734,6 +2749,14 @@ window.toggleGIRLayer = function() {
         const puttSourceRounds = window.cachedPrecisionRounds || window.cachedTargetRounds || roundHistoryDatabase;
         const gridContainer = document.getElementById('stat-miss-heatmap-grid');
         if (!gridContainer) return;
+
+        const layout = _getPuttStanceLayout();
+        const colL = document.getElementById('stat-miss-col-left');
+        const colC = document.getElementById('stat-miss-col-center');
+        const colR = document.getElementById('stat-miss-col-right');
+        if (colL) colL.innerText = layout.labels[layout.dirs[0]];
+        if (colC) colC.innerText = layout.labels[layout.dirs[1]];
+        if (colR) colR.innerText = layout.labels[layout.dirs[2]];
 
         if (!puttSourceRounds || puttSourceRounds.length === 0) {
             gridContainer.innerHTML = '<div class="py-6 text-center text-[10px] text-slate-400">분석할 퍼팅 데이터가 없습니다.</div>';
@@ -2745,7 +2768,7 @@ window.toggleGIRLayer = function() {
 
         const slopes = ['UP', 'FL', 'DN'];
         const slopeLabels = { 'UP': '오르막', 'FL': '평지', 'DN': '내리막' };
-        const dirs = ['SL', 'ST', 'HK'];
+        const dirs = layout.dirs; // 좌타: ['SL','ST','HK'] / 우타: ['HK','ST','SL']
         const allSlots = ['OL', 'OC', 'OR', 'ML', 'MC', 'MR', 'SL', 'SC', 'SR'];
 
         const cellStore = {};
@@ -2768,7 +2791,7 @@ window.toggleGIRLayer = function() {
                     const trajParts = String(s.trajectory || '').split('/');
                     let dir = trajParts[0] || 'ST';
                     let slope = trajParts[1] || 'FL';
-                    if (!dirs.includes(dir)) dir = 'ST';
+                    if (!['SL', 'ST', 'HK'].includes(dir)) dir = 'ST';
                     if (!slopes.includes(slope)) slope = 'FL';
 
                     const nextShot = shots[idx + 1];
@@ -2816,7 +2839,7 @@ window.toggleGIRLayer = function() {
         window._puttHeatmapState.cells = cellStore;
         window._puttHeatmapState.grandTotal = grandTotalPutts;
 
-        // 3x3 행(오르막/평지/내리막) × 3열(SL/ST/HK) 렌더링 (셀 간 여백 0, 얇은 외곽선만 유지)
+        // 3x3 행(오르막/평지/내리막) × 3열(좌/똑바로/우) 렌더링 (셀 간 여백 0, 얇은 외곽선 + 중앙 대형 고대비 성공률)
         let rowsHtml = '';
         slopes.forEach((sl, rIdx) => {
             let colsHtml = '';
@@ -2824,10 +2847,22 @@ window.toggleGIRLayer = function() {
                 const canvasId = `putt-hm-canvas-${sl}-${dr}`;
                 const borderR = cIdx < 2 ? 'border-r border-slate-600/80' : '';
                 const borderB = rIdx < 2 ? 'border-b border-slate-600/80' : '';
+                const cData = cellStore[`${sl}_${dr}`];
+                const hasData = cData.total > 0;
+                const holeInPct = hasData ? Math.round(((cData.counts['MC'] || 0) / cData.total) * 100) : null;
+                const rateOverlay = hasData
+                    ? `<div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                           <span class="px-1.5 py-0.5 rounded-md bg-slate-950/60 text-white font-black text-[15px] sm:text-[17px] leading-none tracking-tight border border-white/25 shadow-md" style="text-shadow: 0 1px 3px rgba(0,0,0,0.95);">${holeInPct}%</span>
+                       </div>`
+                    : `<div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                           <span class="text-slate-500 font-bold text-xs">-</span>
+                       </div>`;
+
                 colsHtml += `
                     <div data-putt-cell="${sl}_${dr}" onclick="selectPuttHeatmapCell('${sl}', '${dr}')"
                          class="relative aspect-square w-full ${borderR} ${borderB} cursor-pointer overflow-hidden">
                         <canvas id="${canvasId}" class="w-full h-full block"></canvas>
+                        ${rateOverlay}
                     </div>
                 `;
             });
@@ -2855,9 +2890,8 @@ window.toggleGIRLayer = function() {
             });
         });
 
-        // 데이터가 있는 첫 셀을 기본 선택 (기존 선택 셀에 데이터가 없으면 자동 이동)
         let selSlope = window._puttHeatmapState.selectedSlope || 'UP';
-        let selDir = window._puttHeatmapState.selectedDir || 'SL';
+        let selDir = window._puttHeatmapState.selectedDir || dirs[0];
         if (!cellStore[`${selSlope}_${selDir}`] || cellStore[`${selSlope}_${selDir}`].total === 0) {
             outer: for (const sl of slopes) {
                 for (const dr of dirs) {

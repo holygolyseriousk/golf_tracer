@@ -70,6 +70,8 @@
         alert((val === 'Left' ? '좌타' : '우타') + ' 설정이 적용되었습니다. 통계가 다시 계산됩니다.');
         if(!document.getElementById('tab-statistics').classList.contains('hidden')) renderStatisticsDashboard();
         if(document.getElementById('tab-precision') && !document.getElementById('tab-precision').classList.contains('hidden')) renderPrecisionDashboard();
+        else if(typeof window.renderPuttMissMatrix === 'function') window.renderPuttMissMatrix();
+        if(window.currentAnalysisRound && typeof loadTargetRoundAnalysisData === 'function') loadTargetRoundAnalysisData();
     };
 
     window.changePlayerUnit = function(val) {
