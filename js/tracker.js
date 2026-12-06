@@ -661,9 +661,9 @@ window.handleHoleDistanceChange = function() {
     }
 
     const PUTT_CAUSE_OPTIONS = [
-        { v: 'LINE',  n: '🧭 라인미스' },
-        { v: 'SWING', n: '🏌️ 스윙미스' },
-        { v: 'SPEED', n: '⚡ 스피드미스' }
+        { v: 'LINE',  n: '🧭 라인(에임)' },
+        { v: 'SWING', n: '🏌️ 스윙(밀/당)' },
+        { v: 'SPEED', n: '⚡ 스피드(거리)' }
     ];
 
     function renderPuttCauseGridHtml(currentCause, onclickFnName) {
