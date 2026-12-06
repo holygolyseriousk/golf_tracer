@@ -1583,9 +1583,9 @@ document.getElementById('putt-mod-safety').innerText = safetyChances > 0 ? Math.
       const thLeft = document.getElementById('putt-matrix-th-left');
       const thCenter = document.getElementById('putt-matrix-th-center');
       const thRight = document.getElementById('putt-matrix-th-right');
-      if (thLeft) thLeft.innerText = isRightStanceMap ? '훅(좌)' : '슬라이스(좌)';
-      if (thCenter) thCenter.innerText = '똑바로';
-      if (thRight) thRight.innerText = isRightStanceMap ? '슬라이스(우)' : '훅(우)';
+      if (thLeft) thLeft.innerHTML = isRightStanceMap ? '훅<br><span class="text-[7px] text-sky-300">(우→좌)</span>' : '슬라이스<br><span class="text-[7px] text-sky-300">(우→좌)</span>';
+      if (thCenter) thCenter.innerHTML = '똑바로<br><span class="text-[7px] text-slate-400">(직진)</span>';
+      if (thRight) thRight.innerHTML = isRightStanceMap ? '슬라이스<br><span class="text-[7px] text-amber-300">(좌→우)</span>' : '훅<br><span class="text-[7px] text-amber-300">(좌→우)</span>';
 
       displaySlopes.forEach(slope => {
           let rowHtml = `<tr class="hover:bg-slate-700 transition-colors border-b border-slate-700">
@@ -2563,12 +2563,22 @@ window.toggleGIRLayer = function() {
         if (isRight) {
             return {
                 dirs: ['HK', 'ST', 'SL'],
-                labels: { 'HK': '훅(좌)', 'ST': '똑바로', 'SL': '슬라이스(우)' }
+                labels: { 'HK': '훅(우→좌)', 'ST': '똑바로', 'SL': '슬라이스(좌→우)' },
+                headerHtml: {
+                    'HK': '훅<br><span class="text-[8px] font-bold text-sky-300">(우→좌)</span>',
+                    'ST': '똑바로<br><span class="text-[8px] font-bold text-slate-400">(직진)</span>',
+                    'SL': '슬라이스<br><span class="text-[8px] font-bold text-amber-300">(좌→우)</span>'
+                }
             };
         }
         return {
             dirs: ['SL', 'ST', 'HK'],
-            labels: { 'SL': '슬라이스(좌)', 'ST': '똑바로', 'HK': '훅(우)' }
+            labels: { 'SL': '슬라이스(우→좌)', 'ST': '똑바로', 'HK': '훅(좌→우)' },
+            headerHtml: {
+                'SL': '슬라이스<br><span class="text-[8px] font-bold text-sky-300">(우→좌)</span>',
+                'ST': '똑바로<br><span class="text-[8px] font-bold text-slate-400">(직진)</span>',
+                'HK': '훅<br><span class="text-[8px] font-bold text-amber-300">(좌→우)</span>'
+            }
         };
     }
 
@@ -2809,7 +2819,7 @@ window.toggleGIRLayer = function() {
             return;
         }
 
-        // 1위/2위 라벨 및 홀인률 제외, 가장 높은 순 3가지 미스 종류 + 횟수만 깔끔하게 표시
+        // 가장 높은 순 3가지 미스 종류 + 횟수
         const top3Misses = Object.entries(cellData.counts)
             .filter(([, cnt]) => cnt > 0)
             .sort((a, b) => b[1] - a[1])
@@ -2820,9 +2830,50 @@ window.toggleGIRLayer = function() {
             return `<span class="${colorCls}">${slotLabels[code]} ${cnt}회</span>`;
         }).join('<span class="text-slate-600 mx-1">·</span>');
 
+        // 선택된 조건(경사 × 라인)에서 최다 미스 방향 기준 한 줄 진단
+        const topCode = top3Misses[0][0];
+        const stance = window.playerStance || 'Left';
+        const isL = topCode.endsWith('L');
+        const isR = topCode.endsWith('R');
+        const isLong = topCode.startsWith('O');
+        const isShort = topCode.startsWith('S');
+
+        let cellOneLiner = '';
+        if (dir === 'ST') {
+            if (isL || isR) {
+                const isPull = (stance === 'Right') ? isL : isR;
+                const dirNote = isPull ? '당김(Pull)' : '열림·밀림(Push)';
+                const distNote = isLong ? ' + 강함' : (isShort ? ' + 짧음' : '');
+                cellOneLiner = `직진 라인에서 ${slotLabels[topCode]} 최다 → 페이스 ${dirNote}${distNote} 경향`;
+            } else if (isLong) {
+                cellOneLiner = `직진 라인에서 지나침 최다 → 스트로크 스피드가 다소 강함`;
+            } else {
+                cellOneLiner = `직진 라인에서 짧음 최다 → 스트로크 스피드 보강 필요`;
+            }
+        } else {
+            // 휘는 라인: 좌타 SL=(우→좌, 우=PRO/좌=AMA), 좌타 HK=(좌→우, 좌=PRO/우=AMA)
+            //           우타 HK=(우→좌, 우=PRO/좌=AMA), 우타 SL=(좌→우, 좌=PRO/우=AMA)
+            const isRightToLeft = (stance === 'Right') ? (dir === 'HK') : (dir === 'SL');
+            if (isL || isR) {
+                const isPro = isRightToLeft ? isR : isL;
+                const readTag = isPro ? '라인을 더 봄 · 프로라인(PRO)' : '라인을 덜 봄 · 아마추어라인(AMA)';
+                const distNote = isLong ? ' (스피드도 다소 강함)' : (isShort ? ' (스피드도 다소 약함)' : '');
+                cellOneLiner = `${slotLabels[topCode]} 최다 → ${readTag}${distNote}`;
+            } else if (isLong) {
+                cellOneLiner = `${slopeNames[slope]} 브레이크에서 지나침 최다 → 거리감 오버 스피드`;
+            } else {
+                cellOneLiner = `${slopeNames[slope]} 브레이크에서 짧음 최다 → 거리감 스피드 부족`;
+            }
+        }
+
         detailEl.innerHTML = `
-            <span class="text-white font-black">${slopeNames[slope]} × ${dirNames[dir]}</span>
-            <span class="flex items-center flex-wrap">${missChipsHtml}</span>
+            <div class="w-full flex flex-wrap items-center justify-between gap-1">
+                <span class="text-white font-black">${slopeNames[slope]} × ${dirNames[dir]}</span>
+                <span class="flex items-center flex-wrap">${missChipsHtml}</span>
+            </div>
+            <div class="w-full text-[9px] text-amber-300/95 font-semibold border-t border-slate-700/80 pt-1 mt-0.5 leading-snug break-keep">
+                💡 ${cellOneLiner}
+            </div>
         `;
     };
 
@@ -2835,9 +2886,9 @@ window.toggleGIRLayer = function() {
         const colL = document.getElementById('stat-miss-col-left');
         const colC = document.getElementById('stat-miss-col-center');
         const colR = document.getElementById('stat-miss-col-right');
-        if (colL) colL.innerText = layout.labels[layout.dirs[0]];
-        if (colC) colC.innerText = layout.labels[layout.dirs[1]];
-        if (colR) colR.innerText = layout.labels[layout.dirs[2]];
+        if (colL) colL.innerHTML = layout.headerHtml[layout.dirs[0]];
+        if (colC) colC.innerHTML = layout.headerHtml[layout.dirs[1]];
+        if (colR) colR.innerHTML = layout.headerHtml[layout.dirs[2]];
 
         if (!puttSourceRounds || puttSourceRounds.length === 0) {
             gridContainer.innerHTML = '<div class="py-6 text-center text-[10px] text-slate-400">분석할 퍼팅 데이터가 없습니다.</div>';
