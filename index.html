@@ -148,21 +148,21 @@
 
             <div class="w-full overflow-x-auto">
               <div class="min-w-[270px] bg-slate-900 rounded-xl p-2 text-slate-200 border border-slate-800">
-                <div class="grid grid-cols-[44px_1fr_1fr_1fr] items-center text-center text-[9px] font-extrabold text-slate-300 mb-1">
+                <div class="grid grid-cols-[44px_1fr_1fr_1fr] items-center text-center text-[9.5px] font-extrabold text-slate-200 mb-1">
                   <div class="text-[8px] text-slate-400">경사\라인</div>
-                  <div>슬라이스(SL)</div>
-                  <div>똑바로(ST)</div>
-                  <div>훅(HK)</div>
+                  <div id="stat-miss-col-left">슬라이스(좌)</div>
+                  <div id="stat-miss-col-center">똑바로</div>
+                  <div id="stat-miss-col-right">훅(우)</div>
                 </div>
 
                 <div id="stat-miss-heatmap-grid" class="border border-slate-600/80 rounded-lg overflow-hidden">
-                  <!-- JS에서 3행(오르막/평지/내리막) × 3열(SL/ST/HK) 무여백 캔버스 셀 렌더링 -->
+                  <!-- JS에서 3행(오르막/평지/내리막) × 3열(좌/직진/우) 무여백 캔버스 셀 렌더링 -->
                 </div>
 
                 <div class="mt-2.5 px-1">
                   <div class="flex justify-between items-center text-[8.5px] font-bold text-slate-300 mb-1">
                     <span class="text-blue-400">꼴찌 · 적음 (파랑)</span>
-                    <span class="text-slate-400">전체 샷 대비 비중</span>
+                    <span class="text-slate-400">전체 샷 대비 비중 · 중앙 숫자=성공률</span>
                     <span class="text-rose-400">1위 · 많음 (빨강)</span>
                   </div>
                   <div class="h-2 w-full rounded-full" style="background: linear-gradient(90deg, #2563eb 0%, #06b6d4 28%, #22c55e 52%, #eab308 76%, #ef4444 100%);"></div>
@@ -977,9 +977,9 @@
                     <thead class="bg-slate-700 text-slate-300">
                       <tr class="border-b border-slate-600 font-bold">
                         <th class="py-1 w-[15%] border-r border-slate-600 leading-tight text-[8px] sm:text-[9px] px-0.5 break-keep">경사<br><span class="text-[7px] text-slate-400">방향</span></th>
-                        <th class="py-1 w-[28%] border-r border-slate-600 text-[8px] sm:text-[9px] px-0.5 break-keep">슬라이스(SL)</th>
-                        <th class="py-1 w-[28%] border-r border-slate-600 text-[8px] sm:text-[9px] px-0.5 break-keep">똑바로(ST)</th>
-                        <th class="py-1 w-[28%] text-[8px] sm:text-[9px] px-0.5 break-keep">훅(HK)</th>
+                        <th id="putt-matrix-th-left" class="py-1 w-[28%] border-r border-slate-600 text-[8px] sm:text-[9px] px-0.5 break-keep">슬라이스(좌)</th>
+                        <th id="putt-matrix-th-center" class="py-1 w-[28%] border-r border-slate-600 text-[8px] sm:text-[9px] px-0.5 break-keep">똑바로</th>
+                        <th id="putt-matrix-th-right" class="py-1 w-[28%] text-[8px] sm:text-[9px] px-0.5 break-keep">훅(우)</th>
                       </tr>
                     </thead>
                     <tbody id="putt-matrix-tbody" class="divide-y divide-slate-700"></tbody>
