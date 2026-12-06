@@ -2627,13 +2627,13 @@ window.toggleGIRLayer = function() {
         return { r: 239, g: 68, b: 68 };
     }
 
-    function _drawSeamless3x3HeatmapCanvas(canvas, missCounts, cellMissTotal, grandTotalMisses, globalMinShare, globalMaxShare) {
+    function _drawSeamless3x3HeatmapCanvas(canvas, missCounts, cellMissTotal) {
         const size = 120;
         canvas.width = size;
         canvas.height = size;
         const ctx = canvas.getContext('2d');
 
-        // 3x3 격자 중 중앙(MC=성공)은 제외하고 8개 미스 방위만 그라데이션에 반영
+        // 3x3 격자 중 중앙(MC=성공)은 제외하고, 해당 셀(경사×라인) 내 8개 미스 방위 비율로만 계산
         const grid3x3 = [
             ['OL', 'OC', 'OR'],
             ['ML', null, 'MR'],
@@ -2641,8 +2641,13 @@ window.toggleGIRLayer = function() {
         ];
 
         const shares = grid3x3.map(row =>
-            row.map(code => (code && grandTotalMisses > 0 ? (missCounts[code] || 0) / grandTotalMisses : null))
+            row.map(code => (code && cellMissTotal > 0 ? (missCounts[code] || 0) / cellMissTotal : null))
         );
+
+        // 개별 셀 내부의 최소(꼴찌=파랑) ~ 최대(1위=빨강) 비중 산출
+        const validShares = shares.flat().filter(v => v !== null);
+        const cellMinShare = validShares.length > 0 ? Math.min(...validShares) : 0;
+        const cellMaxShare = validShares.length > 0 ? Math.max(...validShares) : 0;
 
         const imgData = ctx.createImageData(size, size);
         const data = imgData.data;
@@ -2654,7 +2659,7 @@ window.toggleGIRLayer = function() {
                 const nx = (px + 0.5) / size;
                 const idx = (py * size + px) * 4;
 
-                if (cellMissTotal === 0 || grandTotalMisses === 0) {
+                if (cellMissTotal === 0) {
                     data[idx] = 30;
                     data[idx + 1] = 41;
                     data[idx + 2] = 59;
@@ -2677,9 +2682,9 @@ window.toggleGIRLayer = function() {
                         const w = Math.exp(-distSq * 13.0);
 
                         let normT = 0;
-                        if (globalMaxShare > globalMinShare) {
-                            normT = (sVal - globalMinShare) / (globalMaxShare - globalMinShare);
-                        } else if (globalMaxShare > 0) {
+                        if (cellMaxShare > cellMinShare) {
+                            normT = (sVal - cellMinShare) / (cellMaxShare - cellMinShare);
+                        } else if (cellMaxShare > 0) {
                             normT = 0.5;
                         }
 
@@ -2746,11 +2751,10 @@ window.toggleGIRLayer = function() {
         const topCode = entries[0][0];
         const topCnt = entries[0][1];
         const topCellMissPct = Math.round((topCnt / cellData.missTotal) * 100);
-        const topGlobalMissPct = grandTotalMisses > 0 ? ((topCnt / grandTotalMisses) * 100).toFixed(1) : '0.0';
 
         detailEl.innerHTML = `
             <span class="text-white font-black">${slopeNames[slope]} × ${dirNames[dir]}</span>
-            <span class="text-rose-300">1위 미스: ${slotLabels[topCode]} ${topCnt}회 (전체미스 ${topGlobalMissPct}% · 셀 ${topCellMissPct}%)</span>
+            <span class="text-rose-300">1위 미스: ${slotLabels[topCode]} ${topCnt}회 (미스 중 ${topCellMissPct}%)</span>
             <span class="text-white font-black bg-slate-900/80 border border-slate-600 px-1.5 py-0.5 rounded">성공률 ${holeInPct}% (${holeInCnt}/${cellData.total})</span>
         `;
     };
@@ -2900,7 +2904,7 @@ window.toggleGIRLayer = function() {
                 const cvs = document.getElementById(`putt-hm-canvas-${sl}-${dr}`);
                 if (cvs) {
                     const cData = cellStore[`${sl}_${dr}`];
-                    _drawSeamless3x3HeatmapCanvas(cvs, cData.counts, cData.missTotal, grandTotalMisses, globalMinShare, globalMaxShare);
+                    _drawSeamless3x3HeatmapCanvas(cvs, cData.counts, cData.missTotal);
                 }
             });
         });
