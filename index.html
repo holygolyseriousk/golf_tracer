@@ -133,9 +133,9 @@
             </div>
           </div>
 
-          <!-- 3. 퍼터분석 (퍼팅 미스 원인 분석) -->
+          <!-- 3. 퍼터분석 (퍼팅 미스 원인 분석 - 3x3 경사×라인 × 3x3 9방위 무경계 열화상 히트맵) -->
           <div class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm">
-            <div class="flex justify-between items-center mb-2">
+            <div class="flex justify-between items-center mb-2 gap-2">
               <h4 class="text-[11px] font-black text-gray-700 uppercase flex items-center gap-1">🎯 퍼팅 미스 원인 분석</h4>
               <select id="stat-miss-dist-filter" onchange="renderPuttMissMatrix()" class="text-[9px] border border-gray-200 rounded p-1 text-emerald-700 font-bold bg-emerald-50 outline-none cursor-pointer shadow-sm">
                 <option value="3">3m 이내</option>
@@ -145,21 +145,35 @@
                 <option value="999">전체 거리</option>
               </select>
             </div>
-            <div class="overflow-x-auto w-full">
-              <table class="w-full text-center text-[10px] table-fixed min-w-[280px]">
-                <thead class="bg-slate-100 text-slate-500">
-                  <tr class="border-b border-slate-200">
-                    <th class="py-1.5">스타트 라인</th>
-                    <th class="py-1.5 text-purple-600 leading-tight">PRO(높게)<br><span class="text-[8px] text-gray-400 font-normal">ST는 당김</span></th>
-                    <th class="py-1.5 text-orange-600 leading-tight">AMA(낮게)<br><span class="text-[8px] text-gray-400 font-normal">ST는 밀림</span></th>
-                    <th class="py-1.5 text-blue-600 align-top">SHT(짧음)</th>
-                    <th class="py-1.5 text-red-600 align-top">LNG(길음)</th>
-                  </tr>
-                </thead>
-                <tbody id="stat-miss-matrix" class="divide-y divide-slate-100 font-semibold text-slate-700">
-                </tbody>
-              </table>
+
+            <div class="w-full overflow-x-auto">
+              <div class="min-w-[270px] bg-slate-900 rounded-xl p-2 text-slate-200 border border-slate-800">
+                <div class="grid grid-cols-[44px_1fr_1fr_1fr] items-center text-center text-[9px] font-extrabold text-slate-300 mb-1">
+                  <div class="text-[8px] text-slate-400">경사\라인</div>
+                  <div>슬라이스(SL)</div>
+                  <div>똑바로(ST)</div>
+                  <div>훅(HK)</div>
+                </div>
+
+                <div id="stat-miss-heatmap-grid" class="border border-slate-600/80 rounded-lg overflow-hidden">
+                  <!-- JS에서 3행(오르막/평지/내리막) × 3열(SL/ST/HK) 무여백 캔버스 셀 렌더링 -->
+                </div>
+
+                <div class="mt-2.5 px-1">
+                  <div class="flex justify-between items-center text-[8.5px] font-bold text-slate-300 mb-1">
+                    <span class="text-blue-400">꼴찌 · 적음 (파랑)</span>
+                    <span class="text-slate-400">전체 샷 대비 비중</span>
+                    <span class="text-rose-400">1위 · 많음 (빨강)</span>
+                  </div>
+                  <div class="h-2 w-full rounded-full" style="background: linear-gradient(90deg, #2563eb 0%, #06b6d4 28%, #22c55e 52%, #eab308 76%, #ef4444 100%);"></div>
+                </div>
+
+                <div id="stat-miss-cell-detail" class="mt-2 px-2.5 py-1.5 rounded-lg bg-slate-800/90 border border-slate-700 text-[9.5px] font-bold text-slate-200 flex flex-wrap items-center justify-between gap-1">
+                  <span>셀을 터치하면 상세 비중이 표시됩니다.</span>
+                </div>
+              </div>
             </div>
+
             <p class="text-[9px] text-indigo-600 font-bold mt-2 text-center bg-indigo-50 p-1.5 rounded" id="stat-miss-insight">데이터를 수집 중입니다.</p>
           </div>
 
