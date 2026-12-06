@@ -1583,9 +1583,9 @@ document.getElementById('putt-mod-safety').innerText = safetyChances > 0 ? Math.
       const thLeft = document.getElementById('putt-matrix-th-left');
       const thCenter = document.getElementById('putt-matrix-th-center');
       const thRight = document.getElementById('putt-matrix-th-right');
-      if (thLeft) thLeft.innerHTML = isRightStanceMap ? '훅<br><span class="text-[7px] text-sky-300">(우→좌)</span>' : '슬라이스<br><span class="text-[7px] text-sky-300">(우→좌)</span>';
+      if (thLeft) thLeft.innerHTML = isRightStanceMap ? '훅<br><span class="text-[7px] text-sky-300">(좌←우)</span>' : '슬라이스<br><span class="text-[7px] text-sky-300">(좌←우)</span>';
       if (thCenter) thCenter.innerHTML = '똑바로<br><span class="text-[7px] text-slate-400">(직진)</span>';
-      if (thRight) thRight.innerHTML = isRightStanceMap ? '슬라이스<br><span class="text-[7px] text-amber-300">(좌→우)</span>' : '훅<br><span class="text-[7px] text-amber-300">(좌→우)</span>';
+      if (thRight) thRight.innerHTML = isRightStanceMap ? '슬라이스<br><span class="text-[7px] text-amber-300">(우←좌)</span>' : '훅<br><span class="text-[7px] text-amber-300">(우←좌)</span>';
 
       displaySlopes.forEach(slope => {
           let rowHtml = `<tr class="hover:bg-slate-700 transition-colors border-b border-slate-700">
@@ -2549,11 +2549,12 @@ window.toggleGIRLayer = function() {
 
 
     // =========================================================================
-    // 🎯 퍼팅 미스 원인 분석 (3x3 경사×라인 × 8방위 무경계 열화상 + 근본 원인 3택 정밀 해석)
+    // 🎯 퍼팅 미스 원인 분석 (어두운 매트릭스 영역 내 통합 · 9방위 좌표분석 & 상황별 분석)
     // =========================================================================
     window._puttHeatmapState = window._puttHeatmapState || {
         selectedSlope: 'UP',
         selectedDir: 'SL',
+        axisFilter: null, // null | { kind: 'slope', key: 'UP'|'FL'|'DN' } | { kind: 'dir', key: 'SL'|'ST'|'HK' }
         cells: {},
         grandTotalMisses: 0
     };
@@ -2563,21 +2564,23 @@ window.toggleGIRLayer = function() {
         if (isRight) {
             return {
                 dirs: ['HK', 'ST', 'SL'],
-                labels: { 'HK': '훅(우→좌)', 'ST': '똑바로', 'SL': '슬라이스(좌→우)' },
+                labels: { 'HK': '훅(좌←우)', 'ST': '똑바로', 'SL': '슬라이스(우←좌)' },
+                shortAxis: { 'HK': '훅(좌←우)', 'ST': '똑바로', 'SL': '슬라이스(우←좌)' },
                 headerHtml: {
-                    'HK': '훅<br><span class="text-[8px] font-bold text-sky-300">(우→좌)</span>',
+                    'HK': '훅<br><span class="text-[8px] font-bold text-sky-300">(좌←우)</span>',
                     'ST': '똑바로<br><span class="text-[8px] font-bold text-slate-400">(직진)</span>',
-                    'SL': '슬라이스<br><span class="text-[8px] font-bold text-amber-300">(좌→우)</span>'
+                    'SL': '슬라이스<br><span class="text-[8px] font-bold text-amber-300">(우←좌)</span>'
                 }
             };
         }
         return {
             dirs: ['SL', 'ST', 'HK'],
-            labels: { 'SL': '슬라이스(우→좌)', 'ST': '똑바로', 'HK': '훅(좌→우)' },
+            labels: { 'SL': '슬라이스(좌←우)', 'ST': '똑바로', 'HK': '훅(우←좌)' },
+            shortAxis: { 'SL': '슬라이스(좌←우)', 'ST': '똑바로', 'HK': '훅(우←좌)' },
             headerHtml: {
-                'SL': '슬라이스<br><span class="text-[8px] font-bold text-sky-300">(우→좌)</span>',
+                'SL': '슬라이스<br><span class="text-[8px] font-bold text-sky-300">(좌←우)</span>',
                 'ST': '똑바로<br><span class="text-[8px] font-bold text-slate-400">(직진)</span>',
-                'HK': '훅<br><span class="text-[8px] font-bold text-amber-300">(좌→우)</span>'
+                'HK': '훅<br><span class="text-[8px] font-bold text-amber-300">(우←좌)</span>'
             }
         };
     }
@@ -2592,7 +2595,6 @@ window.toggleGIRLayer = function() {
         const valid9 = ['OL', 'OC', 'OR', 'ML', 'MC', 'MR', 'SL', 'SC', 'SR'];
         if (valid9.includes(pr)) return pr;
 
-        // 구버전 코드(LNG/SHT/PRO/AMA/PUL/PSH) 호환 매핑
         if (pr === 'LNG') return 'OC';
         if (pr === 'SHT') return 'SC';
 
@@ -2613,7 +2615,6 @@ window.toggleGIRLayer = function() {
         return null;
     }
 
-    // 환경(라인/경사) × 결과(9방위) × 근본원인(LINE/SWING/SPEED) 조합 정밀 해석
     function _interpretPuttRootCause(shot, slot9, dir, slope) {
         const stance = window.playerStance || 'Left';
         const isLeftDir = slot9.endsWith('L');
@@ -2621,7 +2622,6 @@ window.toggleGIRLayer = function() {
         const isLong = slot9.startsWith('O');
         const isShort = slot9.startsWith('S');
 
-        // 스탠스·라인 기준 높은 쪽(PRO) / 낮은 쪽(AMA) 판별
         let isHighSide = false;
         let isLowSide = false;
         if (isLeftDir || isRightDir) {
@@ -2634,7 +2634,6 @@ window.toggleGIRLayer = function() {
             }
         }
 
-        // 스탠스 기준 당김(Pull) / 열림·밀림(Push) 판별
         let isPullSide = false;
         let isPushSide = false;
         if (isLeftDir || isRightDir) {
@@ -2645,7 +2644,6 @@ window.toggleGIRLayer = function() {
         const rawCause = String(shot.puttCause || '').trim();
         let causeCat = rawCause;
         if (!['LINE', 'SWING', 'SPEED'].includes(causeCat)) {
-            // 원인 미선택 기록은 9방위 좌표와 라인 기반으로 자동 추론
             if ((slot9 === 'OC' || slot9 === 'SC') || ((isLong || isShort) && !isLeftDir && !isRightDir)) {
                 causeCat = 'SPEED';
             } else if (dir === 'ST' && (isLeftDir || isRightDir)) {
@@ -2668,7 +2666,6 @@ window.toggleGIRLayer = function() {
             else if (isPullSide) subTag = '페이스 닫힘·당김(Pull)';
             else subTag = '스트로크 궤도·임팩트 흔들림';
         } else {
-            // SPEED
             if (isLong && isLowSide) subTag = '오버 스피드(강해서 덜 꺾임)';
             else if (isShort && isLowSide) subTag = '스피드 부족(약해서 더 떨어짐)';
             else if (isLong) subTag = '오버 스피드(길음)';
@@ -2683,7 +2680,6 @@ window.toggleGIRLayer = function() {
         };
     }
 
-    // 비중(0.0 ~ 1.0)을 파랑(#2563eb) → 청록(#06b6d4) → 초록(#22c55e) → 노랑(#eab308) → 빨강(#ef4444) RGB로 변환
     function _ratioToBlueRedRgb(t) {
         const clamped = Math.max(0, Math.min(1, t));
         const stops = [
@@ -2782,6 +2778,151 @@ window.toggleGIRLayer = function() {
         ctx.putImageData(imgData, 0, 0);
     }
 
+    function _buildAxisAnalysisText(kind, key, cellStore) {
+        const stance = window.playerStance || 'Left';
+        const layout = _getPuttStanceLayout();
+        const slopeNames = { 'UP': '오르막', 'FL': '평지', 'DN': '내리막' };
+        const dirNames = layout.shortAxis;
+
+        const agg = { tot: 0, holeIn: 0, miss: 0, L: 0, R: 0, O: 0, S: 0, slL: 0, slR: 0, hkL: 0, hkR: 0, stL: 0, stR: 0 };
+        const addCell = (c, dr) => {
+            if (!c) return;
+            agg.tot += (c.total || 0);
+            agg.holeIn += (c.holeIn || 0);
+            agg.miss += (c.missTotal || 0);
+            const cnts = c.counts || {};
+            const l = (cnts.OL || 0) + (cnts.ML || 0) + (cnts.SL || 0);
+            const r = (cnts.OR || 0) + (cnts.MR || 0) + (cnts.SR || 0);
+            const o = (cnts.OL || 0) + (cnts.OC || 0) + (cnts.OR || 0);
+            const s = (cnts.SL || 0) + (cnts.SC || 0) + (cnts.SR || 0);
+            agg.L += l; agg.R += r; agg.O += o; agg.S += s;
+            if (dr === 'SL') { agg.slL += l; agg.slR += r; }
+            else if (dr === 'HK') { agg.hkL += l; agg.hkR += r; }
+            else if (dr === 'ST') { agg.stL += l; agg.stR += r; }
+        };
+
+        if (kind === 'slope') {
+            ['SL', 'ST', 'HK'].forEach(dr => addCell(cellStore[`${key}_${dr}`], dr));
+        } else {
+            ['UP', 'FL', 'DN'].forEach(sl => addCell(cellStore[`${sl}_${key}`], key));
+        }
+
+        const title = kind === 'slope' ? `${slopeNames[key]} 라인` : `${dirNames[key]} 라인`;
+        if (agg.tot === 0) {
+            return { title, text: `${title} 퍼팅 기록이 아직 없습니다.` };
+        }
+        const succPct = Math.round((agg.holeIn / agg.tot) * 100);
+        if (agg.miss === 0) {
+            return { title, text: `${title} 총 ${agg.tot}회 시도 · 성공률 ${succPct}% (미스 없음)` };
+        }
+
+        const notes = [`성공률 ${succPct}% · 미스 ${agg.miss}회`];
+
+        if (kind === 'slope') {
+            const bothLeft = (agg.slL > agg.slR && agg.hkL > agg.hkR && (agg.slL + agg.hkL) >= 2);
+            const bothRight = (agg.slR > agg.slL && agg.hkR > agg.hkL && (agg.slR + agg.hkR) >= 2);
+            if (bothLeft || (agg.L >= 3 && agg.L >= agg.R * 1.6)) {
+                notes.push(`전반적으로 <b>좌측 에임·이탈(${agg.L}회 vs 우측 ${agg.R}회)</b>이 많습니다`);
+            } else if (bothRight || (agg.R >= 3 && agg.R >= agg.L * 1.6)) {
+                notes.push(`전반적으로 <b>우측 에임·이탈(${agg.R}회 vs 좌측 ${agg.L}회)</b>이 많습니다`);
+            } else if (agg.L > agg.R) {
+                notes.push(`좌측 미스(${agg.L}회)가 우측(${agg.R}회)보다 다소 많습니다`);
+            } else if (agg.R > agg.L) {
+                notes.push(`우측 미스(${agg.R}회)가 좌측(${agg.L}회)보다 다소 많습니다`);
+            }
+
+            if (agg.O >= 3 && agg.O > agg.S) {
+                notes.push(`주로 <b>길게(지나침 ${agg.O}회)</b> 치는 경향이 있습니다`);
+            } else if (agg.S >= 3 && agg.S > agg.O) {
+                notes.push(`주로 <b>짧게(${agg.S}회)</b> 치는 경향이 있습니다`);
+            } else if (agg.O > agg.S && agg.O >= 2) {
+                notes.push(`지나침(${agg.O}회) 경향이 다소 보입니다`);
+            } else if (agg.S > agg.O && agg.S >= 2) {
+                notes.push(`짧음(${agg.S}회) 경향이 다소 보입니다`);
+            }
+        } else {
+            // 라인(SL / ST / HK) 축 분석
+            if (agg.O >= 3 && agg.O > agg.S) {
+                notes.push(`이 라인에서 주로 <b>길게(지나침 ${agg.O}회)</b> 칩니다`);
+            } else if (agg.S >= 3 && agg.S > agg.O) {
+                notes.push(`이 라인에서 주로 <b>짧게(${agg.S}회)</b> 칩니다`);
+            }
+
+            if (key === 'ST') {
+                if (agg.R >= 2 && agg.R > agg.L) {
+                    const stType = stance === 'Right' ? '열림·밀림(Push)' : '당김(Pull)';
+                    notes.push(`우측 미스(${agg.R}회) 우세 → <b>${stType}</b> 성향`);
+                } else if (agg.L >= 2 && agg.L > agg.R) {
+                    const stType = stance === 'Right' ? '당김(Pull)' : '열림·밀림(Push)';
+                    notes.push(`좌측 미스(${agg.L}회) 우세 → <b>${stType}</b> 성향`);
+                }
+            } else {
+                const isRightToLeft = (stance === 'Right') ? (key === 'HK') : (key === 'SL');
+                const proCnt = isRightToLeft ? agg.R : agg.L;
+                const amaCnt = isRightToLeft ? agg.L : agg.R;
+                if (proCnt > amaCnt && proCnt >= 2) {
+                    notes.push(`라인을 <b>더 본(프로라인 ${proCnt}회)</b> 경향이 있습니다`);
+                } else if (amaCnt > proCnt && amaCnt >= 2) {
+                    notes.push(`라인을 <b>덜 본(아마추어라인 ${amaCnt}회)</b> 경향이 있습니다`);
+                } else if (agg.L > agg.R && agg.L >= 2) {
+                    notes.push(`좌측 미스(${agg.L}회)가 많습니다`);
+                } else if (agg.R > agg.L && agg.R >= 2) {
+                    notes.push(`우측 미스(${agg.R}회)가 많습니다`);
+                }
+            }
+        }
+
+        return { title, text: notes.join(' · ') };
+    }
+
+    function _refreshAxisHighlightAndBanner() {
+        const st = window._puttHeatmapState;
+        const ax = st.axisFilter;
+        const banner = document.getElementById('stat-miss-axis-banner');
+
+        document.querySelectorAll('[data-putt-axis]').forEach(el => {
+            const kKind = el.getAttribute('data-putt-axis-kind');
+            const kVal = el.getAttribute('data-putt-axis-key');
+            const active = !!(ax && ax.kind === kKind && ax.key === kVal);
+            el.style.backgroundColor = active ? 'rgba(99, 102, 241, 0.35)' : '';
+            el.style.color = active ? '#ffffff' : '';
+            el.style.borderRadius = active ? '6px' : '';
+        });
+
+        if (!banner) return;
+        if (!ax) {
+            banner.classList.add('hidden');
+            banner.innerHTML = '';
+            return;
+        }
+        const info = _buildAxisAnalysisText(ax.kind, ax.key, st.cells || {});
+        banner.classList.remove('hidden');
+        banner.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+                <div class="leading-snug break-keep">
+                    <span class="font-black text-indigo-300">[${info.title} 분석]</span>
+                    <span class="text-slate-100 ml-1">${info.text}</span>
+                </div>
+                <button type="button" onclick="clearPuttAxisFilter()" class="text-[9px] font-bold text-slate-300 hover:text-white bg-slate-700/80 px-1.5 py-0.5 rounded shrink-0">닫기</button>
+            </div>
+        `;
+    }
+
+    window.selectPuttAxis = function(kind, key) {
+        const st = window._puttHeatmapState;
+        if (st.axisFilter && st.axisFilter.kind === kind && st.axisFilter.key === key) {
+            st.axisFilter = null;
+        } else {
+            st.axisFilter = { kind, key };
+        }
+        _refreshAxisHighlightAndBanner();
+    };
+
+    window.clearPuttAxisFilter = function() {
+        window._puttHeatmapState.axisFilter = null;
+        _refreshAxisHighlightAndBanner();
+    };
+
     window.selectPuttHeatmapCell = function(slope, dir) {
         window._puttHeatmapState.selectedSlope = slope;
         window._puttHeatmapState.selectedDir = dir;
@@ -2819,7 +2960,6 @@ window.toggleGIRLayer = function() {
             return;
         }
 
-        // 가장 높은 순 3가지 미스 종류 + 횟수
         const top3Misses = Object.entries(cellData.counts)
             .filter(([, cnt]) => cnt > 0)
             .sort((a, b) => b[1] - a[1])
@@ -2830,7 +2970,6 @@ window.toggleGIRLayer = function() {
             return `<span class="${colorCls}">${slotLabels[code]} ${cnt}회</span>`;
         }).join('<span class="text-slate-600 mx-1">·</span>');
 
-        // 선택된 조건(경사 × 라인)에서 최다 미스 방향 기준 한 줄 진단
         const topCode = top3Misses[0][0];
         const stance = window.playerStance || 'Left';
         const isL = topCode.endsWith('L');
@@ -2851,8 +2990,6 @@ window.toggleGIRLayer = function() {
                 cellOneLiner = `직진 라인에서 짧음 최다 → 스트로크 스피드 보강 필요`;
             }
         } else {
-            // 휘는 라인: 좌타 SL=(우→좌, 우=PRO/좌=AMA), 좌타 HK=(좌→우, 좌=PRO/우=AMA)
-            //           우타 HK=(우→좌, 우=PRO/좌=AMA), 우타 SL=(좌→우, 좌=PRO/우=AMA)
             const isRightToLeft = (stance === 'Right') ? (dir === 'HK') : (dir === 'SL');
             if (isL || isR) {
                 const isPro = isRightToLeft ? isR : isL;
@@ -2886,12 +3023,40 @@ window.toggleGIRLayer = function() {
         const colL = document.getElementById('stat-miss-col-left');
         const colC = document.getElementById('stat-miss-col-center');
         const colR = document.getElementById('stat-miss-col-right');
-        if (colL) colL.innerHTML = layout.headerHtml[layout.dirs[0]];
-        if (colC) colC.innerHTML = layout.headerHtml[layout.dirs[1]];
-        if (colR) colR.innerHTML = layout.headerHtml[layout.dirs[2]];
+        const dirs = layout.dirs;
+
+        if (colL) {
+            colL.innerHTML = layout.headerHtml[dirs[0]];
+            colL.setAttribute('data-putt-axis', '1');
+            colL.setAttribute('data-putt-axis-kind', 'dir');
+            colL.setAttribute('data-putt-axis-key', dirs[0]);
+            colL.classList.add('cursor-pointer', 'hover:bg-slate-800/80', 'transition-colors');
+            colL.onclick = () => selectPuttAxis('dir', dirs[0]);
+        }
+        if (colC) {
+            colC.innerHTML = layout.headerHtml[dirs[1]];
+            colC.setAttribute('data-putt-axis', '1');
+            colC.setAttribute('data-putt-axis-kind', 'dir');
+            colC.setAttribute('data-putt-axis-key', dirs[1]);
+            colC.classList.add('cursor-pointer', 'hover:bg-slate-800/80', 'transition-colors');
+            colC.onclick = () => selectPuttAxis('dir', dirs[1]);
+        }
+        if (colR) {
+            colR.innerHTML = layout.headerHtml[dirs[2]];
+            colR.setAttribute('data-putt-axis', '1');
+            colR.setAttribute('data-putt-axis-kind', 'dir');
+            colR.setAttribute('data-putt-axis-key', dirs[2]);
+            colR.classList.add('cursor-pointer', 'hover:bg-slate-800/80', 'transition-colors');
+            colR.onclick = () => selectPuttAxis('dir', dirs[2]);
+        }
+
+        const coordCardEl = document.getElementById('stat-miss-coord-card');
+        const sitCardEl = document.getElementById('stat-miss-situation-card');
 
         if (!puttSourceRounds || puttSourceRounds.length === 0) {
             gridContainer.innerHTML = '<div class="py-6 text-center text-[10px] text-slate-400">분석할 퍼팅 데이터가 없습니다.</div>';
+            if (coordCardEl) coordCardEl.innerHTML = `<div class="text-[9.5px] font-black text-indigo-300 mb-0.5">9방위 좌표분석</div><div class="text-[9.5px] text-slate-300">분석할 퍼팅 데이터가 없습니다.</div>`;
+            if (sitCardEl) sitCardEl.classList.add('hidden');
             return;
         }
 
@@ -2900,7 +3065,6 @@ window.toggleGIRLayer = function() {
 
         const slopes = ['UP', 'FL', 'DN'];
         const slopeLabels = { 'UP': '오르막', 'FL': '평지', 'DN': '내리막' };
-        const dirs = layout.dirs;
         const missSlots = ['OL', 'OC', 'OR', 'ML', 'MR', 'SL', 'SC', 'SR'];
 
         const cellStore = {};
@@ -2912,7 +3076,6 @@ window.toggleGIRLayer = function() {
             });
         });
 
-        // 근본 원인(LINE / SWING / SPEED) 및 세부 진단 집계
         const causeTotals = { LINE: 0, SWING: 0, SPEED: 0 };
         const subTagCounts = { LINE: {}, SWING: {}, SPEED: {} };
         let explicitCauseCount = 0;
@@ -2954,7 +3117,6 @@ window.toggleGIRLayer = function() {
         window._puttHeatmapState.cells = cellStore;
         window._puttHeatmapState.grandTotalMisses = grandTotalMisses;
 
-        // 3x3 행(오르막/평지/내리막) × 3열(좌/똑바로/우) 렌더링
         let rowsHtml = '';
         slopes.forEach((sl, rIdx) => {
             let colsHtml = '';
@@ -2984,7 +3146,8 @@ window.toggleGIRLayer = function() {
             const rowBorderB = rIdx < 2 ? 'border-b border-slate-700/80' : '';
             rowsHtml += `
                 <div class="grid grid-cols-[44px_1fr] items-stretch">
-                    <div class="flex items-center justify-center text-[9px] font-extrabold text-slate-300 border-r border-slate-600/80 ${rowBorderB} bg-slate-800/50 select-none">
+                    <div data-putt-axis="1" data-putt-axis-kind="slope" data-putt-axis-key="${sl}" onclick="selectPuttAxis('slope', '${sl}')"
+                         class="flex items-center justify-center text-[9px] font-extrabold text-slate-300 border-r border-slate-600/80 ${rowBorderB} bg-slate-800/50 hover:bg-slate-700/70 cursor-pointer transition-colors select-none">
                         ${slopeLabels[sl]}
                     </div>
                     <div class="grid grid-cols-3 gap-0">
@@ -3018,10 +3181,15 @@ window.toggleGIRLayer = function() {
             }
         }
         window.selectPuttHeatmapCell(selSlope, selDir);
+        _refreshAxisHighlightAndBanner();
 
-        // 보라색 인사이트 영역: 근본 원인(라인미스 / 스윙미스 / 스피드미스) + 9셀 교차 패턴 & 실전 처방
-        let insight = distLimit === 999 ? "전체 거리 퍼팅 미스 기록이 부족합니다." : distLimit + "m 이내 퍼팅 기록이 부족합니다.";
-        if (grandTotalMisses >= 2) {
+        // 어두운 매트릭스 내부 통합 카드 1: 9방위 좌표분석
+        // 어두운 매트릭스 내부 통합 카드 2: 상황별 분석
+        if (grandTotalMisses < 2) {
+            const emptyMsg = distLimit === 999 ? "전체 거리 퍼팅 미스 기록이 부족합니다." : distLimit + "m 이내 퍼팅 기록이 부족합니다.";
+            if (coordCardEl) coordCardEl.innerHTML = `<div class="text-[9.5px] font-black text-indigo-300 mb-0.5">9방위 좌표분석</div><div class="text-[9.5px] text-slate-300">${emptyMsg}</div>`;
+            if (sitCardEl) sitCardEl.classList.add('hidden');
+        } else {
             const causeLabelMap = { LINE: '라인미스', SWING: '스윙미스', SPEED: '스피드미스' };
             const rankedCauses = Object.entries(causeTotals)
                 .filter(([, cnt]) => cnt > 0)
@@ -3031,15 +3199,23 @@ window.toggleGIRLayer = function() {
                 const pct = Math.round((cnt / grandTotalMisses) * 100);
                 const topSub = Object.entries(subTagCounts[cKey]).sort((a, b) => b[1] - a[1])[0];
                 const subTxt = topSub ? ` (${topSub[0]})` : '';
-                return `<b>${causeLabelMap[cKey]} ${pct}%</b>${subTxt}`;
+                return `<b class="text-white">${causeLabelMap[cKey]} ${pct}%</b><span class="text-slate-300">${subTxt}</span>`;
             });
 
             const topCauseKey = rankedCauses[0][0];
             const topSubEntry = Object.entries(subTagCounts[topCauseKey]).sort((a, b) => b[1] - a[1])[0];
             const primaryDetail = topSubEntry ? topSubEntry[0] : causeLabelMap[topCauseKey];
-            const basisNote = explicitCauseCount > 0 ? '' : ' <span class="text-[8px] font-normal text-indigo-400">(9방위 좌표 자동분석)</span>';
+            const basisNote = explicitCauseCount > 0 ? '' : ' <span class="text-[8px] text-slate-400">(9방위 자동)</span>';
 
-            // 9개 셀 전체 교차 분석 (절대 방향 에임 편향 · 경사별 거리감 · 직진 스트로크 편향 탐지)
+            if (coordCardEl) {
+                coordCardEl.innerHTML = `
+                    <div class="text-[9.5px] font-black text-indigo-300 mb-0.5">9방위 좌표분석${basisNote}</div>
+                    <div class="text-[9.5px] text-slate-200 leading-snug break-keep">
+                        ${parts.join(' · ')} 순이며, 주로 <b class="text-amber-300">${primaryDetail}</b> 경향이 두드러집니다.
+                    </div>
+                `;
+            }
+
             const stance = window.playerStance || 'Left';
             const sumCellDir = (c, side) => {
                 if (!c) return 0;
@@ -3051,8 +3227,6 @@ window.toggleGIRLayer = function() {
             };
 
             const adviceCandidates = [];
-
-            // 1) 경사(오르막/평지/내리막)별 좌·우 절대 방향 편향 검사 (슬라이스·훅 양쪽이 같은 쪽으로 쏠리면 에임 편향!)
             slopes.forEach(sl => {
                 const cSL = cellStore[`${sl}_SL`];
                 const cHK = cellStore[`${sl}_HK`];
@@ -3063,88 +3237,85 @@ window.toggleGIRLayer = function() {
                 const totLeft = slL + hkL;
                 const totRight = slR + hkR;
 
-                // 양쪽 휘는 라인 모두에서 동일 방향(좌 또는 우)이 우세하거나 합산 편차가 뚜렷한 경우
                 const bothLeftDominant = (slL > slR && hkL > hkR && (slL + hkL) >= 3);
                 const bothRightDominant = (slR > slL && hkR > hkL && (slR + hkR) >= 3);
 
                 if (bothLeftDominant || (totLeft >= 4 && totLeft >= totRight * 1.8)) {
                     const stR = sumCellDir(cST, 'R'), stL = sumCellDir(cST, 'L');
                     const isPullSt = (stance === 'Right') ? (stL > stR && stL >= 2) : (stR > stL && stR >= 2);
-                    const pullAddon = isPullSt ? ' (직진 라인은 당김(Pull) 경향 동반)' : '';
+                    const pullAddon = isPullSt ? ' (직진 라인은 당김(Pull) 동반)' : '';
                     adviceCandidates.push({
                         score: totLeft + (bothLeftDominant ? 3 : 0),
-                        text: `🧭 <b>${slopeLabels[sl]} 라인 전반에서 좌측 에임 편향</b>이 뚜렷합니다${pullAddon} → 셋업 시 에임을 <b>반 컵~한 컵 더 우측</b>으로 두고 스트로크해 보세요.`
+                        text: `<b>${slopeLabels[sl]} 라인 전반에서 좌측 에임 편향</b>이 뚜렷합니다${pullAddon} → 셋업 시 에임을 <b>반 컵~한 컵 더 우측</b>으로 두고 스트로크해 보세요.`
                     });
                 } else if (bothRightDominant || (totRight >= 4 && totRight >= totLeft * 1.8)) {
                     const stR = sumCellDir(cST, 'R'), stL = sumCellDir(cST, 'L');
                     const isPullSt = (stance === 'Right') ? (stL > stR && stL >= 2) : (stR > stL && stR >= 2);
-                    const pullAddon = isPullSt ? ' (직진 라인은 당김(Pull) 경향 동반)' : '';
+                    const pullAddon = isPullSt ? ' (직진 라인은 당김(Pull) 동반)' : '';
                     adviceCandidates.push({
                         score: totRight + (bothRightDominant ? 3 : 0),
-                        text: `🧭 <b>${slopeLabels[sl]} 라인 전반에서 우측 에임 편향</b>이 뚜렷합니다${pullAddon} → 셋업 시 에임을 <b>반 컵~한 컵 더 좌측</b>으로 두고 스트로크해 보세요.`
+                        text: `<b>${slopeLabels[sl]} 라인 전반에서 우측 에임 편향</b>이 뚜렷합니다${pullAddon} → 셋업 시 에임을 <b>반 컵~한 컵 더 좌측</b>으로 두고 스트로크해 보세요.`
                     });
                 }
             });
 
-            // 2) 전체 라인 합산 좌·우 절대 방향 쏠림 검사
-            let allLeft = 0, allRight = 0, allLong = 0, allShort = 0;
+            let allLeft = 0, allRight = 0;
             slopes.forEach(sl => {
                 ['SL', 'ST', 'HK'].forEach(dr => {
                     const c = cellStore[`${sl}_${dr}`];
                     allLeft += sumCellDir(c, 'L');
                     allRight += sumCellDir(c, 'R');
-                    allLong += sumCellDir(c, 'O');
-                    allShort += sumCellDir(c, 'S');
                 });
             });
             if (adviceCandidates.length === 0) {
                 if (allLeft >= 4 && allLeft >= allRight * 1.8) {
                     adviceCandidates.push({
                         score: allLeft,
-                        text: `🧭 전체 퍼트에서 <b>좌측 이탈(${allLeft}회 vs 우측 ${allRight}회)</b> 비중이 높습니다 → 전반적으로 <b>에임을 조금 더 우측</b>으로 수정해 보세요.`
+                        text: `전체 퍼트에서 <b>좌측 이탈(${allLeft}회 vs 우측 ${allRight}회)</b> 비중이 높습니다 → 전반적으로 <b>에임을 조금 더 우측</b>으로 수정해 보세요.`
                     });
                 } else if (allRight >= 4 && allRight >= allLeft * 1.8) {
                     adviceCandidates.push({
                         score: allRight,
-                        text: `🧭 전체 퍼트에서 <b>우측 이탈(${allRight}회 vs 좌측 ${allLeft}회)</b> 비중이 높습니다 → 전반적으로 <b>에임을 조금 더 좌측</b>으로 수정해 보세요.`
+                        text: `전체 퍼트에서 <b>우측 이탈(${allRight}회 vs 좌측 ${allLeft}회)</b> 비중이 높습니다 → 전반적으로 <b>에임을 조금 더 좌측</b>으로 수정해 보세요.`
                     });
                 }
             }
 
-            // 3) 경사별 거리감(김 vs 짧음) 교차 패턴 (예: 내리막/평지 지나침, 오르막 짧음)
             const upShort = ['SL', 'ST', 'HK'].reduce((s, dr) => s + sumCellDir(cellStore[`UP_${dr}`], 'S'), 0);
-            const upLong  = ['SL', 'ST', 'HK'].reduce((s, dr) => s + sumCellDir(cellStore[`UP_${dr}`], 'O'), 0);
             const dnLong  = ['SL', 'ST', 'HK'].reduce((s, dr) => s + sumCellDir(cellStore[`DN_${dr}`], 'O'), 0);
-            const dnShort = ['SL', 'ST', 'HK'].reduce((s, dr) => s + sumCellDir(cellStore[`DN_${dr}`], 'S'), 0);
             const flLong  = ['SL', 'ST', 'HK'].reduce((s, dr) => s + sumCellDir(cellStore[`FL_${dr}`], 'O'), 0);
             const flShort = ['SL', 'ST', 'HK'].reduce((s, dr) => s + sumCellDir(cellStore[`FL_${dr}`], 'S'), 0);
 
-            if (dnLong >= 3 && dnLong > dnShort) {
+            if (dnLong >= 3) {
                 adviceCandidates.push({
                     score: dnLong + 1,
-                    text: `⚡ <b>내리막 퍼트에서 지나침(${dnLong}회)</b>이 잦습니다 → 백스윙 크기를 20% 줄여 홀컵 앞에 세우는 터치에 집중하세요.`
+                    text: `<b>내리막 퍼트에서 지나침(${dnLong}회)</b>이 잦습니다 → 백스윙 크기를 20% 줄여 홀컵 앞에 세우는 터치에 집중하세요.`
                 });
             } else if (flLong >= 4 && flLong > flShort * 1.5) {
                 adviceCandidates.push({
                     score: flLong,
-                    text: `⚡ <b>평지 퍼트에서 지나침(${flLong}회)</b> 비중이 높습니다 → 스트로크 템포를 일정하게 유지하며 백스윙 크기를 줄여보세요.`
+                    text: `<b>평지 퍼트에서 지나침(${flLong}회)</b> 비중이 높습니다 → 스트로크 템포를 일정하게 유지하며 백스윙 크기를 줄여보세요.`
                 });
-            } else if (upShort >= 3 && upShort > upLong) {
+            } else if (upShort >= 3) {
                 adviceCandidates.push({
                     score: upShort + 1,
-                    text: `⚡ <b>오르막 퍼트에서 짧음(${upShort}회)</b>이 많습니다 → 홀컵 30~50cm 뒤를 가상 목표로 보고 과감히 스트로크하세요.`
+                    text: `<b>오르막 퍼트에서 짧음(${upShort}회)</b>이 많습니다 → 홀컵 30~50cm 뒤를 가상 목표로 보고 과감히 스트로크하세요.`
                 });
             }
 
             adviceCandidates.sort((a, b) => b.score - a.score);
-            const topAdviceHtml = adviceCandidates.length > 0
-                ? `<div class="mt-1.5 pt-1.5 border-t border-indigo-200/80 text-indigo-900">${adviceCandidates[0].text}</div>`
-                : '';
-
-            insight = `<div>💡 퍼팅 미스 근본 원인은 ${parts.join(' · ')} 순이며, 주로 <b>${primaryDetail}</b> 경향이 두드러집니다.${basisNote}</div>${topAdviceHtml}`;
+            if (sitCardEl) {
+                if (adviceCandidates.length > 0) {
+                    sitCardEl.classList.remove('hidden');
+                    sitCardEl.innerHTML = `
+                        <div class="text-[9.5px] font-black text-amber-300 mb-0.5">상황별 분석</div>
+                        <div class="text-[9.5px] text-slate-200 leading-snug break-keep">${adviceCandidates[0].text}</div>
+                    `;
+                } else {
+                    sitCardEl.classList.add('hidden');
+                }
+            }
         }
-        const insightEl = document.getElementById('stat-miss-insight');
-        if (insightEl) insightEl.innerHTML = insight;
     };
 
     // =========================================================================
