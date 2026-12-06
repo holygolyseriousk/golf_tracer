@@ -3019,7 +3019,7 @@ window.toggleGIRLayer = function() {
         }
         window.selectPuttHeatmapCell(selSlope, selDir);
 
-        // 보라색 인사이트 영역: 근본 원인(라인미스 / 스윙미스 / 스피드미스) + 방위 조합 세부 원인 분석
+        // 보라색 인사이트 영역: 근본 원인(라인미스 / 스윙미스 / 스피드미스) + 9셀 교차 패턴 & 실전 처방
         let insight = distLimit === 999 ? "전체 거리 퍼팅 미스 기록이 부족합니다." : distLimit + "m 이내 퍼팅 기록이 부족합니다.";
         if (grandTotalMisses >= 2) {
             const causeLabelMap = { LINE: '라인미스', SWING: '스윙미스', SPEED: '스피드미스' };
@@ -3039,7 +3039,109 @@ window.toggleGIRLayer = function() {
             const primaryDetail = topSubEntry ? topSubEntry[0] : causeLabelMap[topCauseKey];
             const basisNote = explicitCauseCount > 0 ? '' : ' <span class="text-[8px] font-normal text-indigo-400">(9방위 좌표 자동분석)</span>';
 
-            insight = `💡 퍼팅 미스 근본 원인은 ${parts.join(' · ')} 순이며, 주로 <b>${primaryDetail}</b> 경향이 두드러집니다.${basisNote}`;
+            // 9개 셀 전체 교차 분석 (절대 방향 에임 편향 · 경사별 거리감 · 직진 스트로크 편향 탐지)
+            const stance = window.playerStance || 'Left';
+            const sumCellDir = (c, side) => {
+                if (!c) return 0;
+                if (side === 'L') return (c.counts.OL || 0) + (c.counts.ML || 0) + (c.counts.SL || 0);
+                if (side === 'R') return (c.counts.OR || 0) + (c.counts.MR || 0) + (c.counts.SR || 0);
+                if (side === 'O') return (c.counts.OL || 0) + (c.counts.OC || 0) + (c.counts.OR || 0);
+                if (side === 'S') return (c.counts.SL || 0) + (c.counts.SC || 0) + (c.counts.SR || 0);
+                return 0;
+            };
+
+            const adviceCandidates = [];
+
+            // 1) 경사(오르막/평지/내리막)별 좌·우 절대 방향 편향 검사 (슬라이스·훅 양쪽이 같은 쪽으로 쏠리면 에임 편향!)
+            slopes.forEach(sl => {
+                const cSL = cellStore[`${sl}_SL`];
+                const cHK = cellStore[`${sl}_HK`];
+                const cST = cellStore[`${sl}_ST`];
+
+                const slL = sumCellDir(cSL, 'L'), slR = sumCellDir(cSL, 'R');
+                const hkL = sumCellDir(cHK, 'L'), hkR = sumCellDir(cHK, 'R');
+                const totLeft = slL + hkL;
+                const totRight = slR + hkR;
+
+                // 양쪽 휘는 라인 모두에서 동일 방향(좌 또는 우)이 우세하거나 합산 편차가 뚜렷한 경우
+                const bothLeftDominant = (slL > slR && hkL > hkR && (slL + hkL) >= 3);
+                const bothRightDominant = (slR > slL && hkR > hkL && (slR + hkR) >= 3);
+
+                if (bothLeftDominant || (totLeft >= 4 && totLeft >= totRight * 1.8)) {
+                    const stR = sumCellDir(cST, 'R'), stL = sumCellDir(cST, 'L');
+                    const isPullSt = (stance === 'Right') ? (stL > stR && stL >= 2) : (stR > stL && stR >= 2);
+                    const pullAddon = isPullSt ? ' (직진 라인은 당김(Pull) 경향 동반)' : '';
+                    adviceCandidates.push({
+                        score: totLeft + (bothLeftDominant ? 3 : 0),
+                        text: `🧭 <b>${slopeLabels[sl]} 라인 전반에서 좌측 에임 편향</b>이 뚜렷합니다${pullAddon} → 셋업 시 에임을 <b>반 컵~한 컵 더 우측</b>으로 두고 스트로크해 보세요.`
+                    });
+                } else if (bothRightDominant || (totRight >= 4 && totRight >= totLeft * 1.8)) {
+                    const stR = sumCellDir(cST, 'R'), stL = sumCellDir(cST, 'L');
+                    const isPullSt = (stance === 'Right') ? (stL > stR && stL >= 2) : (stR > stL && stR >= 2);
+                    const pullAddon = isPullSt ? ' (직진 라인은 당김(Pull) 경향 동반)' : '';
+                    adviceCandidates.push({
+                        score: totRight + (bothRightDominant ? 3 : 0),
+                        text: `🧭 <b>${slopeLabels[sl]} 라인 전반에서 우측 에임 편향</b>이 뚜렷합니다${pullAddon} → 셋업 시 에임을 <b>반 컵~한 컵 더 좌측</b>으로 두고 스트로크해 보세요.`
+                    });
+                }
+            });
+
+            // 2) 전체 라인 합산 좌·우 절대 방향 쏠림 검사
+            let allLeft = 0, allRight = 0, allLong = 0, allShort = 0;
+            slopes.forEach(sl => {
+                ['SL', 'ST', 'HK'].forEach(dr => {
+                    const c = cellStore[`${sl}_${dr}`];
+                    allLeft += sumCellDir(c, 'L');
+                    allRight += sumCellDir(c, 'R');
+                    allLong += sumCellDir(c, 'O');
+                    allShort += sumCellDir(c, 'S');
+                });
+            });
+            if (adviceCandidates.length === 0) {
+                if (allLeft >= 4 && allLeft >= allRight * 1.8) {
+                    adviceCandidates.push({
+                        score: allLeft,
+                        text: `🧭 전체 퍼트에서 <b>좌측 이탈(${allLeft}회 vs 우측 ${allRight}회)</b> 비중이 높습니다 → 전반적으로 <b>에임을 조금 더 우측</b>으로 수정해 보세요.`
+                    });
+                } else if (allRight >= 4 && allRight >= allLeft * 1.8) {
+                    adviceCandidates.push({
+                        score: allRight,
+                        text: `🧭 전체 퍼트에서 <b>우측 이탈(${allRight}회 vs 좌측 ${allLeft}회)</b> 비중이 높습니다 → 전반적으로 <b>에임을 조금 더 좌측</b>으로 수정해 보세요.`
+                    });
+                }
+            }
+
+            // 3) 경사별 거리감(김 vs 짧음) 교차 패턴 (예: 내리막/평지 지나침, 오르막 짧음)
+            const upShort = ['SL', 'ST', 'HK'].reduce((s, dr) => s + sumCellDir(cellStore[`UP_${dr}`], 'S'), 0);
+            const upLong  = ['SL', 'ST', 'HK'].reduce((s, dr) => s + sumCellDir(cellStore[`UP_${dr}`], 'O'), 0);
+            const dnLong  = ['SL', 'ST', 'HK'].reduce((s, dr) => s + sumCellDir(cellStore[`DN_${dr}`], 'O'), 0);
+            const dnShort = ['SL', 'ST', 'HK'].reduce((s, dr) => s + sumCellDir(cellStore[`DN_${dr}`], 'S'), 0);
+            const flLong  = ['SL', 'ST', 'HK'].reduce((s, dr) => s + sumCellDir(cellStore[`FL_${dr}`], 'O'), 0);
+            const flShort = ['SL', 'ST', 'HK'].reduce((s, dr) => s + sumCellDir(cellStore[`FL_${dr}`], 'S'), 0);
+
+            if (dnLong >= 3 && dnLong > dnShort) {
+                adviceCandidates.push({
+                    score: dnLong + 1,
+                    text: `⚡ <b>내리막 퍼트에서 지나침(${dnLong}회)</b>이 잦습니다 → 백스윙 크기를 20% 줄여 홀컵 앞에 세우는 터치에 집중하세요.`
+                });
+            } else if (flLong >= 4 && flLong > flShort * 1.5) {
+                adviceCandidates.push({
+                    score: flLong,
+                    text: `⚡ <b>평지 퍼트에서 지나침(${flLong}회)</b> 비중이 높습니다 → 스트로크 템포를 일정하게 유지하며 백스윙 크기를 줄여보세요.`
+                });
+            } else if (upShort >= 3 && upShort > upLong) {
+                adviceCandidates.push({
+                    score: upShort + 1,
+                    text: `⚡ <b>오르막 퍼트에서 짧음(${upShort}회)</b>이 많습니다 → 홀컵 30~50cm 뒤를 가상 목표로 보고 과감히 스트로크하세요.`
+                });
+            }
+
+            adviceCandidates.sort((a, b) => b.score - a.score);
+            const topAdviceHtml = adviceCandidates.length > 0
+                ? `<div class="mt-1.5 pt-1.5 border-t border-indigo-200/80 text-indigo-900">${adviceCandidates[0].text}</div>`
+                : '';
+
+            insight = `<div>💡 퍼팅 미스 근본 원인은 ${parts.join(' · ')} 순이며, 주로 <b>${primaryDetail}</b> 경향이 두드러집니다.${basisNote}</div>${topAdviceHtml}`;
         }
         const insightEl = document.getElementById('stat-miss-insight');
         if (insightEl) insightEl.innerHTML = insight;
