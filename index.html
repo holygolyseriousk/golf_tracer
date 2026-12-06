@@ -133,7 +133,222 @@
             </div>
           </div>
 
-          <!-- 3. 퍼터분석 (퍼팅 미스 원인 분석 - 3x3 경사×라인 × 3x3 9방위 무경계 열화상 히트맵) -->
+          <!-- 3. 디케이드(DECADE) 탄착군 & 타이거 5 -->
+          <div id="stats-decade-card" class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm space-y-3">
+            <div class="flex justify-between items-center gap-1">
+              <div>
+                <h4 class="text-[11px] font-black text-gray-700 uppercase flex items-center gap-1">🎯 디케이드 탄착군 & 타이거 5</h4>
+                <p class="text-[8.5px] text-gray-400 font-semibold">거리 표준편차(±m) · 3×3 미스 히트맵 · 치명적 실수</p>
+              </div>
+              <select id="decade-club-filter" onchange="renderDecadeDispersion()" class="text-[9px] border border-emerald-200 rounded p-1 text-emerald-700 font-bold bg-emerald-50 outline-none cursor-pointer shadow-sm max-w-[125px]">
+                <option value="APPROACH_ALL" selected>전체 어프로치</option>
+                <option value="DIST_100M">100m 이하</option>
+                <option value="DIST_100_150">100~150m</option>
+                <option value="DIST_150P">150m 초과</option>
+                <option value="TEE_DR">티샷 (DR)</option>
+              </select>
+            </div>
+
+            <!-- 거리 탄착군 (종방향 분산) 3단 요약 -->
+            <div id="decade-dist-dispersion-grid" class="grid grid-cols-3 gap-1.5 text-center"></div>
+
+            <!-- 3x3 그린 탄착 히트맵 / 티샷 5방향 분포 -->
+            <div id="decade-heatmap-wrap"></div>
+
+            <p id="decade-aim-insight" class="text-[9.5px] text-emerald-800 font-bold bg-emerald-50 border border-emerald-200 p-2 rounded-lg text-center break-keep leading-snug"></p>
+
+            <!-- 🐯 타이거 5 (Tiger 5) 치명적 실수 트래커 -->
+            <div class="pt-2.5 border-t border-gray-100 space-y-1.5">
+              <div class="flex justify-between items-center">
+                <span class="text-[10px] font-black text-gray-700">🐯 타이거 5 (치명적 5대 실수)</span>
+                <span id="tiger5-per-round-badge" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">--개 / R</span>
+              </div>
+              <div id="tiger5-grid" class="grid grid-cols-5 gap-1 text-center"></div>
+              <p id="tiger5-insight" class="text-[9px] text-indigo-700 font-bold bg-indigo-50 p-1.5 rounded text-center break-keep"></p>
+            </div>
+          </div>
+
+          <!-- 4. 🧠 딥 약점 분석 리포트 (5개 서브탭) -->
+          <div id="stats-deep-analysis-card" class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm space-y-3">
+            <div class="flex justify-between items-center">
+              <h4 class="text-[11px] font-black text-gray-700 uppercase flex items-center gap-1">🧠 딥 약점 분석 리포트</h4>
+              <span id="deep-scope-badge" class="text-[9px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">전체 기준</span>
+            </div>
+            <div class="grid grid-cols-5 gap-1 bg-gray-100 p-1 rounded-lg text-[9.5px] font-bold">
+              <button type="button" id="btn-deep-club" onclick="switchDeepTab('club')" class="py-1.5 rounded-md bg-white text-emerald-700 shadow-sm transition-all font-black">거리·클럽</button>
+              <button type="button" id="btn-deep-reg" onclick="switchDeepTab('reg')" class="py-1.5 rounded-md text-gray-500 hover:text-gray-700 transition-all">레귤러온</button>
+              <button type="button" id="btn-deep-course" onclick="switchDeepTab('course')" class="py-1.5 rounded-md text-gray-500 hover:text-gray-700 transition-all">코스조건</button>
+              <button type="button" id="btn-deep-mental" onclick="switchDeepTab('mental')" class="py-1.5 rounded-md text-gray-500 hover:text-gray-700 transition-all">흐름·멘탈</button>
+              <button type="button" id="btn-deep-strategy" onclick="switchDeepTab('strategy')" class="py-1.5 rounded-md text-gray-500 hover:text-gray-700 transition-all">전략·MG</button>
+            </div>
+
+            <!-- 서브탭 1: 거리 구간별 어프로치 & 클럽 랭킹 -->
+            <div id="deep-tab-club" class="deep-tab-panel space-y-3">
+              <div>
+                <div class="flex justify-between items-center mb-1.5">
+                  <span class="text-[10px] font-black text-gray-600">🎯 거리 구간별 어프로치 성적표</span>
+                  <span class="text-[8.5px] text-gray-400 font-semibold">그린적중 · 핀접근 · 평균SG</span>
+                </div>
+                <div class="overflow-x-auto w-full">
+                  <table class="w-full text-center text-[10px] table-fixed min-w-[280px]">
+                    <thead class="bg-slate-100 text-slate-500 border-b border-slate-200">
+                      <tr>
+                        <th class="py-1.5 w-[22%]">남은거리</th>
+                        <th class="py-1.5 w-[14%]">시도</th>
+                        <th class="py-1.5 w-[22%]">그린적중</th>
+                        <th class="py-1.5 w-[20%]">핀접근</th>
+                        <th class="py-1.5 w-[22%]">평균SG</th>
+                      </tr>
+                    </thead>
+                    <tbody id="deep-dist-bucket-tbody" class="divide-y divide-slate-100 font-semibold text-slate-700"></tbody>
+                  </table>
+                </div>
+                <p id="deep-dist-bucket-insight" class="text-[9px] text-emerald-700 font-bold mt-1.5 bg-emerald-50 p-1.5 rounded text-center break-keep"></p>
+              </div>
+
+              <div class="pt-2 border-t border-gray-100 space-y-2">
+                <div class="flex justify-between items-center">
+                  <span class="text-[10px] font-black text-gray-600">🏆 누적 효자 클럽 vs 주의 클럽</span>
+                  <button type="button" onclick="toggleDeepAllClubsTable()" id="btn-toggle-all-clubs" class="text-[9px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">전체 표 ▾</button>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div class="bg-red-50/70 border border-red-200 rounded-lg p-2">
+                    <p class="text-[9.5px] font-black text-red-700 mb-1">👍 효자 클럽 TOP 3</p>
+                    <div id="deep-club-top3" class="space-y-1 text-[10px]"></div>
+                  </div>
+                  <div class="bg-blue-50/70 border border-blue-200 rounded-lg p-2">
+                    <p class="text-[9.5px] font-black text-blue-700 mb-1">⚠️ 주의 클럽 TOP 3</p>
+                    <div id="deep-club-bot3" class="space-y-1 text-[10px]"></div>
+                  </div>
+                </div>
+                <div id="deep-all-clubs-wrap" class="hidden overflow-x-auto w-full pt-1">
+                  <table class="w-full text-center text-[10px] table-fixed min-w-[280px]">
+                    <thead class="bg-slate-800 text-slate-200">
+                      <tr>
+                        <th class="py-1.5 w-[16%]">클럽</th>
+                        <th class="py-1.5 w-[14%]">사용</th>
+                        <th class="py-1.5 w-[20%]">평균거리</th>
+                        <th class="py-1.5 w-[22%]">미스율</th>
+                        <th class="py-1.5 w-[28%]">누적(평균)SG</th>
+                      </tr>
+                    </thead>
+                    <tbody id="deep-all-clubs-tbody" class="divide-y divide-slate-100 font-semibold text-slate-700 bg-white"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- 서브탭 2: 레귤러온 트라이 (GIR Approach) 정밀 분석 -->
+            <div id="deep-tab-reg" class="deep-tab-panel hidden space-y-3">
+              <div>
+                <div class="flex justify-between items-center mb-1.5">
+                  <span class="text-[10px] font-black text-gray-600">⛳ 거리별 레귤러온 트라이 요약</span>
+                  <span class="text-[8.5px] text-emerald-600 font-bold">행 터치시 아래 필터 적용</span>
+                </div>
+                <div class="overflow-x-auto w-full">
+                  <table class="w-full text-center text-[10px] table-fixed min-w-[280px]">
+                    <thead class="bg-slate-100 text-slate-500 border-b border-slate-200">
+                      <tr>
+                        <th class="py-1.5 w-[21%]">남은거리</th>
+                        <th class="py-1.5 w-[11%]">시도</th>
+                        <th class="py-1.5 w-[17%]">성공률</th>
+                        <th class="py-1.5 w-[21%]">주클럽</th>
+                        <th class="py-1.5 w-[14%]">핀접근</th>
+                        <th class="py-1.5 w-[16%]">평균SG</th>
+                      </tr>
+                    </thead>
+                    <tbody id="deep-reg-summary-tbody" class="divide-y divide-slate-100 font-semibold text-slate-700"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div id="deep-reg-cond-chips" class="grid grid-cols-2 gap-2 text-[9.5px]"></div>
+
+              <div class="pt-2 border-t border-gray-100 space-y-2">
+                <div class="flex justify-between items-center">
+                  <span class="text-[10px] font-black text-gray-600">📋 레귤러온 트라이 상세 기록</span>
+                  <button type="button" onclick="resetRegTryFilters()" class="text-[8.5px] font-bold text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded border border-gray-200 hover:bg-gray-200">필터 초기화</button>
+                </div>
+                <div class="grid grid-cols-4 gap-1 text-[9.5px]">
+                  <select id="reg-filter-dist" onchange="renderRegularOnTryLog()" class="p-1 bg-gray-50 border border-gray-200 rounded font-bold text-gray-700 outline-none">
+                    <option value="ALL">거리: 전체</option>
+                    <option value="r100">100m 이하</option>
+                    <option value="r120">100~120m</option>
+                    <option value="r140">120~140m</option>
+                    <option value="r160">140~160m</option>
+                    <option value="r180">160~180m</option>
+                    <option value="r180p">180m 초과</option>
+                  </select>
+                  <select id="reg-filter-lie" onchange="renderRegularOnTryLog()" class="p-1 bg-gray-50 border border-gray-200 rounded font-bold text-gray-700 outline-none">
+                    <option value="ALL">라이: 전체</option>
+                    <option value="TEE">티박스(TEE)</option>
+                    <option value="FW">페어웨이(FW)</option>
+                    <option value="RH">러프(RH)</option>
+                    <option value="FWB">F.벙커</option>
+                    <option value="TR">트러블(TR)</option>
+                  </select>
+                  <select id="reg-filter-undul" onchange="renderRegularOnTryLog()" class="p-1 bg-gray-50 border border-gray-200 rounded font-bold text-gray-700 outline-none">
+                    <option value="ALL">언듈: 전체</option>
+                    <option value="평지">평지</option>
+                    <option value="오르막">오르막</option>
+                    <option value="내리막">내리막</option>
+                    <option value="발끝오르막">발끝오르막</option>
+                    <option value="발끝내리막">발끝내리막</option>
+                  </select>
+                  <select id="reg-filter-result" onchange="renderRegularOnTryLog()" class="p-1 bg-gray-50 border border-gray-200 rounded font-bold text-gray-700 outline-none">
+                    <option value="ALL">결과: 전체</option>
+                    <option value="O">성공 (O)</option>
+                    <option value="X">실패 (X)</option>
+                  </select>
+                </div>
+                <p id="deep-reg-log-summary" class="text-[9px] text-indigo-700 font-bold bg-indigo-50 px-2 py-1 rounded text-center"></p>
+                <div class="max-h-64 overflow-y-auto border border-gray-200 rounded-lg">
+                  <table class="w-full text-center text-[9.5px] table-fixed">
+                    <thead class="bg-slate-800 text-slate-200 sticky top-0 z-10">
+                      <tr>
+                        <th class="py-1.5 w-[22%]">구장·홀</th>
+                        <th class="py-1.5 w-[18%]">거리·클럽</th>
+                        <th class="py-1.5 w-[21%]">라이·언듈</th>
+                        <th class="py-1.5 w-[10%]">GIR</th>
+                        <th class="py-1.5 w-[29%]">결과(핀/미스)</th>
+                      </tr>
+                    </thead>
+                    <tbody id="deep-reg-log-tbody" class="divide-y divide-slate-100 font-semibold text-slate-700 bg-white"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- 서브탭 3: 코스 조건·언듈레이션·바람별 취약점 -->
+            <div id="deep-tab-course" class="deep-tab-panel hidden space-y-3">
+              <div id="deep-course-cond-content" class="space-y-2.5"></div>
+              <p id="deep-course-cond-insight" class="text-[9px] text-amber-800 font-bold bg-amber-50 border border-amber-200 p-2 rounded text-center break-keep"></p>
+            </div>
+
+            <!-- 서브탭 4: 구간별 체력 & 멘탈/연쇄붕괴 -->
+            <div id="deep-tab-mental" class="deep-tab-panel hidden space-y-3">
+              <div>
+                <p class="text-[10px] font-black text-gray-600 mb-1.5">⚡ 홀 구간별 평균 오버파 (체력·집중력 흐름)</p>
+                <div id="deep-stretch-grid" class="grid grid-cols-5 gap-1.5 text-center"></div>
+              </div>
+              <div class="pt-2 border-t border-gray-100">
+                <p class="text-[10px] font-black text-gray-600 mb-1.5">🧠 멘탈 & 연쇄 붕괴(스노우볼) 지표</p>
+                <div id="deep-mental-cards" class="grid grid-cols-2 gap-2"></div>
+              </div>
+              <p id="deep-mental-insight" class="text-[9px] text-indigo-700 font-bold bg-indigo-50 p-2 rounded text-center break-keep"></p>
+            </div>
+
+            <!-- 서브탭 5: 의사결정 전략 & 멀리건 리포트 -->
+            <div id="deep-tab-strategy" class="deep-tab-panel hidden space-y-3">
+              <div id="deep-strategy-content" class="space-y-2.5"></div>
+              <div class="pt-2 border-t border-gray-100">
+                <p class="text-[10px] font-black text-gray-600 mb-1.5">🔄 멀리건(MG) 발생 리포트</p>
+                <div id="deep-mulligan-box" class="bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-[10px] space-y-1.5"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. 퍼터분석 (퍼팅 미스 원인 분석 - 하단 배치) -->
           <div class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm">
             <div class="flex justify-between items-center mb-2 gap-2">
               <h4 class="text-[11px] font-black text-gray-700 uppercase flex items-center gap-1">🎯 퍼팅 미스 원인 분석</h4>
@@ -169,15 +384,15 @@
                 </div>
 
                 <div id="stat-miss-cell-detail" class="mt-2 px-2.5 py-1.5 rounded-lg bg-slate-800/90 border border-slate-700 text-[9.5px] font-bold text-slate-200 flex flex-wrap items-center justify-between gap-1">
-                  <span>셀을 터치하면 상세 비중이 표시됩니다.</span>
+                  <span>셀을 터치하면 상위 미스 3가지가 표시됩니다.</span>
                 </div>
               </div>
             </div>
 
-            <p class="text-[9px] text-indigo-600 font-bold mt-2 text-center bg-indigo-50 p-1.5 rounded" id="stat-miss-insight">데이터를 수집 중입니다.</p>
+            <p class="text-[9.5px] text-indigo-600 font-bold mt-2 text-center bg-indigo-50 p-2 rounded leading-relaxed break-keep" id="stat-miss-insight">데이터를 수집 중입니다.</p>
           </div>
 
-          <!-- 4. 맞춤 연습 처방 -->
+          <!-- 6. 맞춤 연습 처방 (맨 아래 배치) -->
           <div id="stats-practice-drill-card" class="bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950 text-white p-3.5 rounded-xl border border-indigo-800/70 shadow-md space-y-2">
             <div>
               <h4 class="text-[12px] font-black text-amber-300 flex items-center gap-1">🏋️‍♂️ 맞춤 연습 처방</h4>
@@ -185,222 +400,6 @@
             </div>
             <div id="coach-drills-list" class="space-y-1.5"></div>
           </div>
-
-          <!-- 4.5 디케이드(DECADE) 탄착군 & 타이거 5 -->
-          <div id="stats-decade-card" class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm space-y-3">
-            <div class="flex justify-between items-center gap-1">
-              <div>
-                <h4 class="text-[11px] font-black text-gray-700 uppercase flex items-center gap-1">🎯 디케이드 탄착군 & 타이거 5</h4>
-                <p class="text-[8.5px] text-gray-400 font-semibold">거리 표준편차(±m) · 3×3 미스 히트맵 · 치명적 실수</p>
-              </div>
-              <select id="decade-club-filter" onchange="renderDecadeDispersion()" class="text-[9px] border border-emerald-200 rounded p-1 text-emerald-700 font-bold bg-emerald-50 outline-none cursor-pointer shadow-sm max-w-[125px]">
-                <option value="APPROACH_ALL" selected>전체 어프로치</option>
-                <option value="DIST_100M">100m 이하</option>
-                <option value="DIST_100_150">100~150m</option>
-                <option value="DIST_150P">150m 초과</option>
-                <option value="TEE_DR">티샷 (DR)</option>
-              </select>
-            </div>
-
-            <!-- 거리 탄착군 (종방향 분산) 3단 요약 -->
-            <div id="decade-dist-dispersion-grid" class="grid grid-cols-3 gap-1.5 text-center"></div>
-
-            <!-- 3x3 그린 탄착 히트맵 / 티샷 5방향 분포 -->
-            <div id="decade-heatmap-wrap"></div>
-
-            <p id="decade-aim-insight" class="text-[9.5px] text-emerald-800 font-bold bg-emerald-50 border border-emerald-200 p-2 rounded-lg text-center break-keep leading-snug"></p>
-
-            <!-- 🐯 타이거 5 (Tiger 5) 치명적 실수 트래커 -->
-            <div class="pt-2.5 border-t border-gray-100 space-y-1.5">
-              <div class="flex justify-between items-center">
-                <span class="text-[10px] font-black text-gray-700">🐯 타이거 5 (치명적 5대 실수)</span>
-                <span id="tiger5-per-round-badge" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">--개 / R</span>
-              </div>
-              <div id="tiger5-grid" class="grid grid-cols-5 gap-1 text-center"></div>
-              <p id="tiger5-insight" class="text-[9px] text-indigo-700 font-bold bg-indigo-50 p-1.5 rounded text-center break-keep"></p>
-            </div>
-          </div>
-
-          <!-- 5. 약점분석 리포트 -->
-          <!-- 🧠 딥 약점 분석 리포트 (4개 서브탭) -->
-        <div id="stats-deep-analysis-card" class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm space-y-3">
-          <div class="flex justify-between items-center">
-            <h4 class="text-[11px] font-black text-gray-700 uppercase flex items-center gap-1">🧠 딥 약점 분석 리포트</h4>
-            <span id="deep-scope-badge" class="text-[9px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">전체 기준</span>
-          </div>
-          <div class="grid grid-cols-5 gap-1 bg-gray-100 p-1 rounded-lg text-[9.5px] font-bold">
-            <button type="button" id="btn-deep-club" onclick="switchDeepTab('club')" class="py-1.5 rounded-md bg-white text-emerald-700 shadow-sm transition-all font-black">거리·클럽</button>
-            <button type="button" id="btn-deep-reg" onclick="switchDeepTab('reg')" class="py-1.5 rounded-md text-gray-500 hover:text-gray-700 transition-all">레귤러온</button>
-            <button type="button" id="btn-deep-course" onclick="switchDeepTab('course')" class="py-1.5 rounded-md text-gray-500 hover:text-gray-700 transition-all">코스조건</button>
-            <button type="button" id="btn-deep-mental" onclick="switchDeepTab('mental')" class="py-1.5 rounded-md text-gray-500 hover:text-gray-700 transition-all">흐름·멘탈</button>
-            <button type="button" id="btn-deep-strategy" onclick="switchDeepTab('strategy')" class="py-1.5 rounded-md text-gray-500 hover:text-gray-700 transition-all">전략·MG</button>
-          </div>
-
-          <!-- 서브탭 1: 거리 구간별 어프로치 & 클럽 랭킹 -->
-          <div id="deep-tab-club" class="deep-tab-panel space-y-3">
-            <div>
-              <div class="flex justify-between items-center mb-1.5">
-                <span class="text-[10px] font-black text-gray-600">🎯 거리 구간별 어프로치 성적표</span>
-                <span class="text-[8.5px] text-gray-400 font-semibold">그린적중 · 핀접근 · 평균SG</span>
-              </div>
-              <div class="overflow-x-auto w-full">
-                <table class="w-full text-center text-[10px] table-fixed min-w-[280px]">
-                  <thead class="bg-slate-100 text-slate-500 border-b border-slate-200">
-                    <tr>
-                      <th class="py-1.5 w-[22%]">남은거리</th>
-                      <th class="py-1.5 w-[14%]">시도</th>
-                      <th class="py-1.5 w-[22%]">그린적중</th>
-                      <th class="py-1.5 w-[20%]">핀접근</th>
-                      <th class="py-1.5 w-[22%]">평균SG</th>
-                    </tr>
-                  </thead>
-                  <tbody id="deep-dist-bucket-tbody" class="divide-y divide-slate-100 font-semibold text-slate-700"></tbody>
-                </table>
-              </div>
-              <p id="deep-dist-bucket-insight" class="text-[9px] text-emerald-700 font-bold mt-1.5 bg-emerald-50 p-1.5 rounded text-center break-keep"></p>
-            </div>
-
-            <div class="pt-2 border-t border-gray-100 space-y-2">
-              <div class="flex justify-between items-center">
-                <span class="text-[10px] font-black text-gray-600">🏆 누적 효자 클럽 vs 주의 클럽</span>
-                <button type="button" onclick="toggleDeepAllClubsTable()" id="btn-toggle-all-clubs" class="text-[9px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">전체 표 ▾</button>
-              </div>
-              <div class="grid grid-cols-2 gap-2">
-                <div class="bg-red-50/70 border border-red-200 rounded-lg p-2">
-                  <p class="text-[9.5px] font-black text-red-700 mb-1">👍 효자 클럽 TOP 3</p>
-                  <div id="deep-club-top3" class="space-y-1 text-[10px]"></div>
-                </div>
-                <div class="bg-blue-50/70 border border-blue-200 rounded-lg p-2">
-                  <p class="text-[9.5px] font-black text-blue-700 mb-1">⚠️ 주의 클럽 TOP 3</p>
-                  <div id="deep-club-bot3" class="space-y-1 text-[10px]"></div>
-                </div>
-              </div>
-              <div id="deep-all-clubs-wrap" class="hidden overflow-x-auto w-full pt-1">
-                <table class="w-full text-center text-[10px] table-fixed min-w-[280px]">
-                  <thead class="bg-slate-800 text-slate-200">
-                    <tr>
-                      <th class="py-1.5 w-[16%]">클럽</th>
-                      <th class="py-1.5 w-[14%]">사용</th>
-                      <th class="py-1.5 w-[20%]">평균거리</th>
-                      <th class="py-1.5 w-[22%]">미스율</th>
-                      <th class="py-1.5 w-[28%]">누적(평균)SG</th>
-                    </tr>
-                  </thead>
-                  <tbody id="deep-all-clubs-tbody" class="divide-y divide-slate-100 font-semibold text-slate-700 bg-white"></tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-
-          <!-- 서브탭 2: 레귤러온 트라이 (GIR Approach) 정밀 분석 -->
-          <div id="deep-tab-reg" class="deep-tab-panel hidden space-y-3">
-            <div>
-              <div class="flex justify-between items-center mb-1.5">
-                <span class="text-[10px] font-black text-gray-600">⛳ 거리별 레귤러온 트라이 요약</span>
-                <span class="text-[8.5px] text-emerald-600 font-bold">행 터치시 아래 필터 적용</span>
-              </div>
-              <div class="overflow-x-auto w-full">
-                <table class="w-full text-center text-[10px] table-fixed min-w-[280px]">
-                  <thead class="bg-slate-100 text-slate-500 border-b border-slate-200">
-                    <tr>
-                      <th class="py-1.5 w-[21%]">남은거리</th>
-                      <th class="py-1.5 w-[11%]">시도</th>
-                      <th class="py-1.5 w-[17%]">성공률</th>
-                      <th class="py-1.5 w-[21%]">주클럽</th>
-                      <th class="py-1.5 w-[14%]">핀접근</th>
-                      <th class="py-1.5 w-[16%]">평균SG</th>
-                    </tr>
-                  </thead>
-                  <tbody id="deep-reg-summary-tbody" class="divide-y divide-slate-100 font-semibold text-slate-700"></tbody>
-                </table>
-              </div>
-            </div>
-
-            <div id="deep-reg-cond-chips" class="grid grid-cols-2 gap-2 text-[9.5px]"></div>
-
-            <div class="pt-2 border-t border-gray-100 space-y-2">
-              <div class="flex justify-between items-center">
-                <span class="text-[10px] font-black text-gray-600">📋 레귤러온 트라이 상세 기록</span>
-                <button type="button" onclick="resetRegTryFilters()" class="text-[8.5px] font-bold text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded border border-gray-200 hover:bg-gray-200">필터 초기화</button>
-              </div>
-              <div class="grid grid-cols-4 gap-1 text-[9.5px]">
-                <select id="reg-filter-dist" onchange="renderRegularOnTryLog()" class="p-1 bg-gray-50 border border-gray-200 rounded font-bold text-gray-700 outline-none">
-                  <option value="ALL">거리: 전체</option>
-                  <option value="r100">100m 이하</option>
-                  <option value="r120">100~120m</option>
-                  <option value="r140">120~140m</option>
-                  <option value="r160">140~160m</option>
-                  <option value="r180">160~180m</option>
-                  <option value="r180p">180m 초과</option>
-                </select>
-                <select id="reg-filter-lie" onchange="renderRegularOnTryLog()" class="p-1 bg-gray-50 border border-gray-200 rounded font-bold text-gray-700 outline-none">
-                  <option value="ALL">라이: 전체</option>
-                  <option value="TEE">티박스(TEE)</option>
-                  <option value="FW">페어웨이(FW)</option>
-                  <option value="RH">러프(RH)</option>
-                  <option value="FWB">F.벙커</option>
-                  <option value="TR">트러블(TR)</option>
-                </select>
-                <select id="reg-filter-undul" onchange="renderRegularOnTryLog()" class="p-1 bg-gray-50 border border-gray-200 rounded font-bold text-gray-700 outline-none">
-                  <option value="ALL">언듈: 전체</option>
-                  <option value="평지">평지</option>
-                  <option value="오르막">오르막</option>
-                  <option value="내리막">내리막</option>
-                  <option value="발끝오르막">발끝오르막</option>
-                  <option value="발끝내리막">발끝내리막</option>
-                </select>
-                <select id="reg-filter-result" onchange="renderRegularOnTryLog()" class="p-1 bg-gray-50 border border-gray-200 rounded font-bold text-gray-700 outline-none">
-                  <option value="ALL">결과: 전체</option>
-                  <option value="O">성공 (O)</option>
-                  <option value="X">실패 (X)</option>
-                </select>
-              </div>
-              <p id="deep-reg-log-summary" class="text-[9px] text-indigo-700 font-bold bg-indigo-50 px-2 py-1 rounded text-center"></p>
-              <div class="max-h-64 overflow-y-auto border border-gray-200 rounded-lg">
-                <table class="w-full text-center text-[9.5px] table-fixed">
-                  <thead class="bg-slate-800 text-slate-200 sticky top-0 z-10">
-                    <tr>
-                      <th class="py-1.5 w-[22%]">구장·홀</th>
-                      <th class="py-1.5 w-[18%]">거리·클럽</th>
-                      <th class="py-1.5 w-[21%]">라이·언듈</th>
-                      <th class="py-1.5 w-[10%]">GIR</th>
-                      <th class="py-1.5 w-[29%]">결과(핀/미스)</th>
-                    </tr>
-                  </thead>
-                  <tbody id="deep-reg-log-tbody" class="divide-y divide-slate-100 font-semibold text-slate-700 bg-white"></tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-
-          <!-- 서브탭 3: 코스 조건·언듈레이션·바람별 취약점 -->
-          <div id="deep-tab-course" class="deep-tab-panel hidden space-y-3">
-            <div id="deep-course-cond-content" class="space-y-2.5"></div>
-            <p id="deep-course-cond-insight" class="text-[9px] text-amber-800 font-bold bg-amber-50 border border-amber-200 p-2 rounded text-center break-keep"></p>
-          </div>
-
-          <!-- 서브탭 3: 구간별 체력 & 멘탈/연쇄붕괴 -->
-          <div id="deep-tab-mental" class="deep-tab-panel hidden space-y-3">
-            <div>
-              <p class="text-[10px] font-black text-gray-600 mb-1.5">⚡ 홀 구간별 평균 오버파 (체력·집중력 흐름)</p>
-              <div id="deep-stretch-grid" class="grid grid-cols-5 gap-1.5 text-center"></div>
-            </div>
-            <div class="pt-2 border-t border-gray-100">
-              <p class="text-[10px] font-black text-gray-600 mb-1.5">🧠 멘탈 & 연쇄 붕괴(스노우볼) 지표</p>
-              <div id="deep-mental-cards" class="grid grid-cols-2 gap-2"></div>
-            </div>
-            <p id="deep-mental-insight" class="text-[9px] text-indigo-700 font-bold bg-indigo-50 p-2 rounded text-center break-keep"></p>
-          </div>
-
-          <!-- 서브탭 4: 의사결정 전략 & 멀리건 리포트 -->
-          <div id="deep-tab-strategy" class="deep-tab-panel hidden space-y-3">
-            <div id="deep-strategy-content" class="space-y-2.5"></div>
-            <div class="pt-2 border-t border-gray-100">
-              <p class="text-[10px] font-black text-gray-600 mb-1.5">🔄 멀리건(MG) 발생 리포트</p>
-              <div id="deep-mulligan-box" class="bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-[10px] space-y-1.5"></div>
-            </div>
-          </div>
-        </div>
         </div>
 
         <div class="w-full bg-gray-200 rounded-xl flex items-center justify-center text-gray-400 font-bold text-xs shadow-inner mt-4" style="height: 60px;"></div>
@@ -1155,9 +1154,15 @@
                     </div>
                  </div>
               </div>
-              <div id="modal-prev-putt-wrap" class="hidden">
-                 <label class="block text-[9.5px] font-black text-purple-800 mb-0.5">⛳ 직전 퍼트 결과 (홀컵 기준 9방위)</label>
-                 <div id="modal-prev-putt-result-grid" class="grid grid-cols-3 gap-1"></div>
+              <div id="modal-prev-putt-wrap" class="hidden space-y-1.5">
+                 <div>
+                    <label class="block text-[9.5px] font-black text-purple-800 mb-0.5">⛳ 직전 퍼트 결과 (홀컵 기준 9방위)</label>
+                    <div id="modal-prev-putt-result-grid" class="grid grid-cols-3 gap-1"></div>
+                 </div>
+                 <div id="modal-prev-putt-cause-wrap" class="hidden">
+                    <label class="block text-[9px] font-black text-indigo-800 mb-0.5">🔍 미스 원인 (선택)</label>
+                    <div id="modal-prev-putt-cause-grid" class="grid grid-cols-3 gap-1"></div>
+                 </div>
               </div>
            </div>
 
@@ -1253,9 +1258,15 @@
                 <div id="modal-target-miss-grid" class="grid grid-cols-3 gap-1"></div>
               </div>
 
-              <div id="modal-putt-result-section" class="hidden">
-                <label class="block text-[9.5px] font-black text-purple-800 mb-0.5">⛳ 퍼트 결과 (홀컵 기준 9방위)</label>
-                <div id="modal-putt-result-grid" class="grid grid-cols-3 gap-1"></div>
+              <div id="modal-putt-result-section" class="hidden space-y-1.5">
+                <div>
+                  <label class="block text-[9.5px] font-black text-purple-800 mb-0.5">⛳ 퍼트 결과 (홀컵 기준 9방위)</label>
+                  <div id="modal-putt-result-grid" class="grid grid-cols-3 gap-1"></div>
+                </div>
+                <div id="modal-putt-cause-wrap" class="hidden">
+                  <label class="block text-[9px] font-black text-indigo-800 mb-0.5">🔍 미스 원인 (선택)</label>
+                  <div id="modal-putt-cause-grid" class="grid grid-cols-3 gap-1"></div>
+                </div>
               </div>
            </div>
         </div>
@@ -1278,7 +1289,14 @@
           </div>
           <button type="button" onclick="closeConcedePuttModal()" class="text-gray-400 hover:text-red-500 text-xl font-black leading-none">&times;</button>
         </div>
-        <div id="concede-putt-9way-grid" class="grid grid-cols-3 gap-1.5"></div>
+        <div>
+          <label class="block text-[9.5px] font-black text-indigo-800 mb-1">1️⃣ 미스 원인 먼저 선택 (선택사항)</label>
+          <div id="concede-putt-cause-grid" class="grid grid-cols-3 gap-1"></div>
+        </div>
+        <div>
+          <label class="block text-[9.5px] font-black text-purple-800 mb-1">2️⃣ 멈춘 위치 선택 (터치 시 즉시 저장)</label>
+          <div id="concede-putt-9way-grid" class="grid grid-cols-3 gap-1.5"></div>
+        </div>
         <div class="flex gap-1.5 pt-1 border-t border-gray-100">
           <button type="button" onclick="closeConcedePuttModal()" class="flex-1 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-600 text-[11px] font-bold transition-colors">취소</button>
           <button type="button" onclick="confirmConcedePuttResult('')" class="flex-1 py-2 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-[11px] font-bold transition-colors">방향 생략하고 저장</button>
