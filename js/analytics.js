@@ -2549,13 +2549,13 @@ window.toggleGIRLayer = function() {
 
 
     // =========================================================================
-    // 🎯 퍼팅 미스 원인 분석 (3x3 경사×라인 × 3x3 9방위 무경계 파랑-빨강 그라데이션)
+    // 🎯 퍼팅 미스 원인 분석 (3x3 경사×라인 × 8방위 미스 무경계 파랑-빨강 그라데이션 · 성공 제외)
     // =========================================================================
     window._puttHeatmapState = window._puttHeatmapState || {
         selectedSlope: 'UP',
         selectedDir: 'SL',
         cells: {},
-        grandTotal: 0
+        grandTotalMisses: 0
     };
 
     function _getPuttStanceLayout() {
@@ -2627,22 +2627,21 @@ window.toggleGIRLayer = function() {
         return { r: 239, g: 68, b: 68 };
     }
 
-    function _drawSeamless3x3HeatmapCanvas(canvas, slotCounts, cellTotal, grandTotal, globalMinShare, globalMaxShare) {
+    function _drawSeamless3x3HeatmapCanvas(canvas, missCounts, cellMissTotal, grandTotalMisses, globalMinShare, globalMaxShare) {
         const size = 120;
         canvas.width = size;
         canvas.height = size;
         const ctx = canvas.getContext('2d');
 
-        // 3x3 9방위 좌표 순서 (행 0: 김, 행 1: 좌/홀인/우, 행 2: 짧음)
+        // 3x3 격자 중 중앙(MC=성공)은 제외하고 8개 미스 방위만 그라데이션에 반영
         const grid3x3 = [
             ['OL', 'OC', 'OR'],
-            ['ML', 'MC', 'MR'],
+            ['ML', null, 'MR'],
             ['SL', 'SC', 'SR']
         ];
 
-        // 각 9방위 슬롯의 '전체 샷 대비 비중' 계산
         const shares = grid3x3.map(row =>
-            row.map(code => (grandTotal > 0 ? (slotCounts[code] || 0) / grandTotal : 0))
+            row.map(code => (code && grandTotalMisses > 0 ? (missCounts[code] || 0) / grandTotalMisses : null))
         );
 
         const imgData = ctx.createImageData(size, size);
@@ -2655,7 +2654,7 @@ window.toggleGIRLayer = function() {
                 const nx = (px + 0.5) / size;
                 const idx = (py * size + px) * 4;
 
-                if (cellTotal === 0 || grandTotal === 0) {
+                if (cellMissTotal === 0 || grandTotalMisses === 0) {
                     data[idx] = 30;
                     data[idx + 1] = 41;
                     data[idx + 2] = 59;
@@ -2668,13 +2667,15 @@ window.toggleGIRLayer = function() {
 
                 for (let rIdx = 0; rIdx < 3; rIdx++) {
                     for (let cIdx = 0; cIdx < 3; cIdx++) {
+                        const sVal = shares[rIdx][cIdx];
+                        if (sVal === null) continue; // 중앙(성공) 제외
+
                         const dx = nx - anchors[cIdx];
                         const dy = ny - anchors[rIdx];
                         const distSq = dx * dx + dy * dy;
                         // 경계선·여백 없이 부드럽게 블렌딩되는 가우시안 가중치
-                        const w = Math.exp(-distSq * 14.0);
+                        const w = Math.exp(-distSq * 13.0);
 
-                        const sVal = shares[rIdx][cIdx];
                         let normT = 0;
                         if (globalMaxShare > globalMinShare) {
                             normT = (sVal - globalMinShare) / (globalMaxShare - globalMinShare);
@@ -2715,12 +2716,12 @@ window.toggleGIRLayer = function() {
         const dirNames = layout.labels;
         const slotLabels = {
             'OL': '좌·김', 'OC': '김', 'OR': '우·김',
-            'ML': '좌측', 'MC': '홀인', 'MR': '우측',
+            'ML': '좌측', 'MR': '우측',
             'SL': '좌·짧음', 'SC': '짧음', 'SR': '우·짧음'
         };
 
         const cellData = window._puttHeatmapState.cells[`${slope}_${dir}`];
-        const grandTotal = window._puttHeatmapState.grandTotal || 0;
+        const grandTotalMisses = window._puttHeatmapState.grandTotalMisses || 0;
         const detailEl = document.getElementById('stat-miss-cell-detail');
         if (!detailEl) return;
 
@@ -2729,18 +2730,27 @@ window.toggleGIRLayer = function() {
             return;
         }
 
+        const holeInCnt = cellData.holeIn || 0;
+        const holeInPct = Math.round((holeInCnt / cellData.total) * 100);
+
+        if (cellData.missTotal === 0) {
+            detailEl.innerHTML = `
+                <span class="text-white font-black">${slopeNames[slope]} × ${dirNames[dir]}</span>
+                <span class="text-emerald-300">미스 없음 (전부 성공)</span>
+                <span class="text-white font-black bg-slate-900/80 border border-slate-600 px-1.5 py-0.5 rounded">성공률 ${holeInPct}% (${holeInCnt}/${cellData.total})</span>
+            `;
+            return;
+        }
+
         const entries = Object.entries(cellData.counts).sort((a, b) => b[1] - a[1]);
         const topCode = entries[0][0];
         const topCnt = entries[0][1];
-        const topCellPct = Math.round((topCnt / cellData.total) * 100);
-        const topGlobalPct = grandTotal > 0 ? ((topCnt / grandTotal) * 100).toFixed(1) : '0.0';
-
-        const holeInCnt = cellData.counts['MC'] || 0;
-        const holeInPct = Math.round((holeInCnt / cellData.total) * 100);
+        const topCellMissPct = Math.round((topCnt / cellData.missTotal) * 100);
+        const topGlobalMissPct = grandTotalMisses > 0 ? ((topCnt / grandTotalMisses) * 100).toFixed(1) : '0.0';
 
         detailEl.innerHTML = `
             <span class="text-white font-black">${slopeNames[slope]} × ${dirNames[dir]}</span>
-            <span class="text-rose-300">1위: ${slotLabels[topCode]} ${topCnt}회 (전체 ${topGlobalPct}% · 셀 ${topCellPct}%)</span>
+            <span class="text-rose-300">1위 미스: ${slotLabels[topCode]} ${topCnt}회 (전체미스 ${topGlobalMissPct}% · 셀 ${topCellMissPct}%)</span>
             <span class="text-white font-black bg-slate-900/80 border border-slate-600 px-1.5 py-0.5 rounded">성공률 ${holeInPct}% (${holeInCnt}/${cellData.total})</span>
         `;
     };
@@ -2769,20 +2779,20 @@ window.toggleGIRLayer = function() {
         const slopes = ['UP', 'FL', 'DN'];
         const slopeLabels = { 'UP': '오르막', 'FL': '평지', 'DN': '내리막' };
         const dirs = layout.dirs; // 좌타: ['SL','ST','HK'] / 우타: ['HK','ST','SL']
-        const allSlots = ['OL', 'OC', 'OR', 'ML', 'MC', 'MR', 'SL', 'SC', 'SR'];
+        const missSlots = ['OL', 'OC', 'OR', 'ML', 'MR', 'SL', 'SC', 'SR'];
 
         const cellStore = {};
         slopes.forEach(sl => {
             dirs.forEach(dr => {
                 const counts = {};
-                allSlots.forEach(k => counts[k] = 0);
-                cellStore[`${sl}_${dr}`] = { total: 0, counts };
+                missSlots.forEach(k => counts[k] = 0);
+                cellStore[`${sl}_${dr}`] = { total: 0, holeIn: 0, missTotal: 0, counts };
             });
         });
 
         let pMatrix = { 'ST':{pro:0, ama:0, pul:0, psh:0, sht:0, lng:0}, 'SL':{pro:0, ama:0, pul:0, psh:0, sht:0, lng:0}, 'HK':{pro:0, ama:0, pul:0, psh:0, sht:0, lng:0} };
         let missTot = 0;
-        let grandTotalPutts = 0;
+        let grandTotalMisses = 0;
 
         puttSourceRounds.forEach(r => {
             if (r.shotDetails) Object.values(r.shotDetails).forEach(shots => {
@@ -2798,10 +2808,15 @@ window.toggleGIRLayer = function() {
                     const isSuccess = !!(nextShot && typeof isHoleIn === 'function' && isHoleIn(nextShot.club));
 
                     const slot9 = _mapShotTo9WaySlot(s, isSuccess);
-                    if (slot9) {
-                        cellStore[`${slope}_${dir}`].counts[slot9]++;
-                        cellStore[`${slope}_${dir}`].total++;
-                        grandTotalPutts++;
+                    const cell = cellStore[`${slope}_${dir}`];
+                    if (slot9 === 'MC') {
+                        cell.holeIn++;
+                        cell.total++;
+                    } else if (slot9 && cell.counts[slot9] !== undefined) {
+                        cell.counts[slot9]++;
+                        cell.missTotal++;
+                        cell.total++;
+                        grandTotalMisses++;
                     }
 
                     if (typeof decodePuttMissComponents === 'function') {
@@ -2818,16 +2833,16 @@ window.toggleGIRLayer = function() {
             });
         });
 
-        // 전체 샷 대비 비중의 전역 최소(꼴찌=파랑) / 최대(1위=빨강) 계산
+        // 성공(홀인)을 제외한 '전체 미스 샷 대비 비중'의 전역 최소(꼴찌=파랑) / 최대(1위=빨강) 계산
         let globalMinShare = Infinity;
         let globalMaxShare = 0;
-        if (grandTotalPutts > 0) {
+        if (grandTotalMisses > 0) {
             slopes.forEach(sl => {
                 dirs.forEach(dr => {
                     const cData = cellStore[`${sl}_${dr}`];
-                    if (cData.total === 0) return;
-                    allSlots.forEach(code => {
-                        const share = cData.counts[code] / grandTotalPutts;
+                    if (cData.missTotal === 0) return;
+                    missSlots.forEach(code => {
+                        const share = cData.counts[code] / grandTotalMisses;
                         if (share < globalMinShare) globalMinShare = share;
                         if (share > globalMaxShare) globalMaxShare = share;
                     });
@@ -2837,7 +2852,7 @@ window.toggleGIRLayer = function() {
         if (globalMinShare === Infinity) globalMinShare = 0;
 
         window._puttHeatmapState.cells = cellStore;
-        window._puttHeatmapState.grandTotal = grandTotalPutts;
+        window._puttHeatmapState.grandTotalMisses = grandTotalMisses;
 
         // 3x3 행(오르막/평지/내리막) × 3열(좌/똑바로/우) 렌더링 (셀 간 여백 0, 얇은 외곽선 + 중앙 대형 고대비 성공률)
         let rowsHtml = '';
@@ -2849,7 +2864,7 @@ window.toggleGIRLayer = function() {
                 const borderB = rIdx < 2 ? 'border-b border-slate-600/80' : '';
                 const cData = cellStore[`${sl}_${dr}`];
                 const hasData = cData.total > 0;
-                const holeInPct = hasData ? Math.round(((cData.counts['MC'] || 0) / cData.total) * 100) : null;
+                const holeInPct = hasData ? Math.round(((cData.holeIn || 0) / cData.total) * 100) : null;
                 const rateOverlay = hasData
                     ? `<div class="pointer-events-none absolute inset-0 flex items-center justify-center">
                            <span class="px-1.5 py-0.5 rounded-md bg-slate-950/60 text-white font-black text-[15px] sm:text-[17px] leading-none tracking-tight border border-white/25 shadow-md" style="text-shadow: 0 1px 3px rgba(0,0,0,0.95);">${holeInPct}%</span>
@@ -2885,7 +2900,7 @@ window.toggleGIRLayer = function() {
                 const cvs = document.getElementById(`putt-hm-canvas-${sl}-${dr}`);
                 if (cvs) {
                     const cData = cellStore[`${sl}_${dr}`];
-                    _drawSeamless3x3HeatmapCanvas(cvs, cData.counts, cData.total, grandTotalPutts, globalMinShare, globalMaxShare);
+                    _drawSeamless3x3HeatmapCanvas(cvs, cData.counts, cData.missTotal, grandTotalMisses, globalMinShare, globalMaxShare);
                 }
             });
         });
