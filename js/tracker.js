@@ -575,7 +575,8 @@ window.handleHoleDistanceChange = function() {
             else if (pr === 'PRO' || pr === 'PUL') pCol = 'text-purple-500';
             else if (pr === 'AMA' || pr === 'PSH') pCol = 'text-orange-500';
             const prLabel = prMap[pr] || pr;
-            lieColHtml += `<br><span class="${pCol} font-black text-[9px]">${prLabel}</span>`;
+            const causeShort = shot.puttCause === 'LINE' ? '·라인' : (shot.puttCause === 'SWING' ? '·스윙' : (shot.puttCause === 'SPEED' ? '·스피드' : ''));
+            lieColHtml += `<br><span class="${pCol} font-black text-[9px]">${prLabel}${causeShort}</span>`;
          }
 
          tr.innerHTML = `
@@ -659,8 +660,24 @@ window.handleHoleDistanceChange = function() {
         }).join('');
     }
 
-    window.modalShotState = { club: '', distance: 0, trajectory: '', landing: '', windDir: '무', inheritedWindDir: '무', windTouched: false, undulation: '평지', targetMiss: '', shortSide: false, puttResult: '', isFirst: false, isStrictFirst: false, shotOrder: 0 };
-    window.modalPrevShotState = { prevIdx: -1, club: '', orderTag: '', gpsDistance: 0, isPutter: false, isTeeMode: false, trajectory: 'ST', targetMiss: '', shortSide: false, puttResult: '' };
+    const PUTT_CAUSE_OPTIONS = [
+        { v: 'LINE',  n: '🧭 라인미스' },
+        { v: 'SWING', n: '🏌️ 스윙미스' },
+        { v: 'SPEED', n: '⚡ 스피드미스' }
+    ];
+
+    function renderPuttCauseGridHtml(currentCause, onclickFnName) {
+        return PUTT_CAUSE_OPTIONS.map(o => {
+            const active = currentCause === o.v;
+            const cls = active
+                ? 'bg-indigo-600 text-white border-indigo-700 shadow-sm'
+                : 'bg-white text-gray-700 border-gray-200 hover:bg-indigo-50';
+            return `<button type="button" onclick="${onclickFnName}('${o.v}')" class="py-1.5 px-1 border rounded-lg font-bold text-[10px] transition-all active:scale-95 ${cls}">${o.n}</button>`;
+        }).join('');
+    }
+
+    window.modalShotState = { club: '', distance: 0, trajectory: '', landing: '', windDir: '무', inheritedWindDir: '무', windTouched: false, undulation: '평지', targetMiss: '', shortSide: false, puttResult: '', puttCause: '', isFirst: false, isStrictFirst: false, shotOrder: 0 };
+    window.modalPrevShotState = { prevIdx: -1, club: '', orderTag: '', gpsDistance: 0, isPutter: false, isTeeMode: false, trajectory: 'ST', targetMiss: '', shortSide: false, puttResult: '', puttCause: '' };
     window.modalEditingIdx = -1;
 
     function formatShotOrdinal(num) {
@@ -720,6 +737,7 @@ window.handleHoleDistanceChange = function() {
             window.modalShotState.targetMiss = s.targetMiss || '';
             window.modalShotState.shortSide = !!s.shortSide;
             window.modalShotState.puttResult = s.puttResult || '';
+            window.modalShotState.puttCause = s.puttCause || '';
         } else {
             let currentPar = parBoardData[currentHole];
             let defClub = ""; let defDist = 0;
@@ -781,6 +799,7 @@ window.handleHoleDistanceChange = function() {
             window.modalShotState.shortSide = false;
             window.modalShotState.trajectory = "";
             window.modalShotState.puttResult = "";
+            window.modalShotState.puttCause = "";
         }
         
         syncModalLieOptions(); 
@@ -804,7 +823,7 @@ window.handleHoleDistanceChange = function() {
             window.modalShotState.distance = overrideDist;
         }
         // 새 샷 추가(idx === -1)일 때 직전 유효 샷의 결과 마감 상태 세팅 (수정 모드일 때는 비활성)
-        window.modalPrevShotState = { prevIdx: -1, club: '', orderTag: '', gpsDistance: 0, isPutter: false, isTeeMode: false, trajectory: 'ST', targetMiss: '', shortSide: false, puttResult: '', penaltyType: '', gpsTraveledM: gpsTraveledM, origNextShotSnapshot: null };
+        window.modalPrevShotState = { prevIdx: -1, club: '', orderTag: '', gpsDistance: 0, isPutter: false, isTeeMode: false, trajectory: 'ST', targetMiss: '', shortSide: false, puttResult: '', puttCause: '', penaltyType: '', gpsTraveledM: gpsTraveledM, origNextShotSnapshot: null };
         if (idx === -1 && shots.length > 0) {
             let lastValidIdx = -1;
             for (let i = shots.length - 1; i >= 0; i--) {
@@ -830,6 +849,7 @@ window.handleHoleDistanceChange = function() {
                     targetMiss: ps.targetMiss || '',
                     shortSide: !!ps.shortSide,
                     puttResult: ps.puttResult || '',
+                    puttCause: ps.puttCause || '',
                     penaltyType: '',
                     gpsTraveledM: gpsTraveledM,
                     origNextShotSnapshot: {
@@ -964,7 +984,7 @@ window.handleHoleDistanceChange = function() {
         if (isHoleIn(c)) window.modalShotState.distance = 0;
         else if (isConcede(c)) window.modalShotState.distance = 1.0;
         
-        if (!isPutter(c)) window.modalShotState.puttResult = "";
+        if (!isPutter(c)) { window.modalShotState.puttResult = ""; window.modalShotState.puttCause = ""; }
         if (isPutter(c) || isHoleIn(c) || isConcede(c) || isPenalty(c) || isSpecialTee(c)) {
             window.modalShotState.windDir = '무';
             window.modalShotState.undulation = '평지';
@@ -1008,11 +1028,27 @@ window.handleHoleDistanceChange = function() {
     window.setModalUndul = function(u) { window.modalShotState.undulation = u; renderModalUI(); }
     window.setModalTargetMiss = function(tm) { window.modalShotState.targetMiss = tm; renderModalUI(); }
     window.toggleModalShortSide = function() { window.modalShotState.shortSide = !window.modalShotState.shortSide; renderModalUI(); }
-    window.setModalPuttResult = function(pr) { window.modalShotState.puttResult = pr; renderModalUI(); }
+    window.setModalPuttResult = function(pr) {
+        window.modalShotState.puttResult = pr;
+        if (!pr) window.modalShotState.puttCause = '';
+        renderModalUI();
+    };
+    window.setModalPuttCause = function(cause) {
+        window.modalShotState.puttCause = (window.modalShotState.puttCause === cause) ? '' : cause;
+        renderModalUI();
+    };
     window.setPrevModalTraj = function(t) { window.modalPrevShotState.trajectory = t; renderModalUI(); }
     window.setPrevModalTargetMiss = function(tm) { window.modalPrevShotState.targetMiss = tm; renderModalUI(); }
     window.togglePrevModalShortSide = function() { window.modalPrevShotState.shortSide = !window.modalPrevShotState.shortSide; renderModalUI(); }
-    window.setPrevModalPuttResult = function(pr) { window.modalPrevShotState.puttResult = pr; renderModalUI(); }
+    window.setPrevModalPuttResult = function(pr) {
+        window.modalPrevShotState.puttResult = pr;
+        if (!pr) window.modalPrevShotState.puttCause = '';
+        renderModalUI();
+    };
+    window.setPrevModalPuttCause = function(cause) {
+        window.modalPrevShotState.puttCause = (window.modalPrevShotState.puttCause === cause) ? '' : cause;
+        renderModalUI();
+    };
     window.setPrevModalPenalty = function(penType) {
         const pst = window.modalPrevShotState;
         const st = window.modalShotState;
@@ -1752,6 +1788,17 @@ window.handleHoleDistanceChange = function() {
                     if (prevPuttGrid) {
                         prevPuttGrid.innerHTML = renderPutt9WayGridHtml(pst.puttResult, pst.trajectory, 'setPrevModalPuttResult');
                     }
+                    const prevCauseWrap = document.getElementById('modal-prev-putt-cause-wrap');
+                    const prevCauseGrid = document.getElementById('modal-prev-putt-cause-grid');
+                    const normPrevPr = normalizePuttResultFor9Way(pst.puttResult, pst.trajectory);
+                    if (prevCauseWrap && prevCauseGrid) {
+                        if (normPrevPr) {
+                            prevCauseWrap.classList.remove('hidden');
+                            prevCauseGrid.innerHTML = renderPuttCauseGridHtml(pst.puttCause || '', 'setPrevModalPuttCause');
+                        } else {
+                            prevCauseWrap.classList.add('hidden');
+                        }
+                    }
                 }
             } else {
                 prevCard.classList.add('hidden');
@@ -1912,18 +1959,30 @@ window.handleHoleDistanceChange = function() {
             }
             if (puttSection) puttSection.classList.add('hidden');
             st.puttResult = '';
+            st.puttCause = '';
         } else if (showCurrentResult && isPutt) {
             if (trajSection) trajSection.classList.add('hidden');
             if (targetMissSection) targetMissSection.classList.add('hidden');
             if (puttSection) {
                 puttSection.classList.remove('hidden');
                 document.getElementById('modal-putt-result-grid').innerHTML = renderPutt9WayGridHtml(st.puttResult, st.trajectory, 'setModalPuttResult');
+                const currCauseWrap = document.getElementById('modal-putt-cause-wrap');
+                const currCauseGrid = document.getElementById('modal-putt-cause-grid');
+                const normCurrPr = normalizePuttResultFor9Way(st.puttResult, st.trajectory);
+                if (currCauseWrap && currCauseGrid) {
+                    if (normCurrPr) {
+                        currCauseWrap.classList.remove('hidden');
+                        currCauseGrid.innerHTML = renderPuttCauseGridHtml(st.puttCause || '', 'setModalPuttCause');
+                    } else {
+                        currCauseWrap.classList.add('hidden');
+                    }
+                }
             }
         } else {
             if (trajSection) trajSection.classList.add('hidden');
             if (targetMissSection) targetMissSection.classList.add('hidden');
             if (puttSection) puttSection.classList.add('hidden');
-            if (!isPutt) st.puttResult = '';
+            if (!isPutt) { st.puttResult = ''; st.puttCause = ''; }
         }
 
         // 저장+GPS 버튼은 퍼터/홀인/컨시드/벌타가 아닌 일반 필드 샷에서 특히 유용 (시스템 샷일 때는 비활성)
@@ -1941,13 +2000,21 @@ window.handleHoleDistanceChange = function() {
         renderModalCaddyInsight();
     }
 
+    window.toggleConcedePuttCause = function(cause) {
+        window.modalShotState.puttCause = (window.modalShotState.puttCause === cause) ? '' : cause;
+        const cGrid = document.getElementById('concede-putt-cause-grid');
+        if (cGrid) cGrid.innerHTML = renderPuttCauseGridHtml(window.modalShotState.puttCause || '', 'toggleConcedePuttCause');
+    };
+
     window.openConcedePuttModal = function() {
         const s = window.modalShotState;
         const sub = document.getElementById('concede-putt-subtitle');
         if (sub) {
             const distTxt = (parseFloat(s.distance) || 0) > 0 ? `${fmtPuttDist(s.distance, 1)} 퍼트` : '방금 퍼트';
-            sub.innerText = `${distTxt}가 홀컵 기준으로 어디에 멈췄나요? (터치 시 바로 저장)`;
+            sub.innerText = `${distTxt}의 원인과 멈춘 위치를 선택하세요.`;
         }
+        const cGrid = document.getElementById('concede-putt-cause-grid');
+        if (cGrid) cGrid.innerHTML = renderPuttCauseGridHtml(s.puttCause || '', 'toggleConcedePuttCause');
         const grid = document.getElementById('concede-putt-9way-grid');
         if (grid) {
             grid.innerHTML = PUTT_MISS_3X3_OPTIONS.map(o => {
@@ -1973,6 +2040,7 @@ window.handleHoleDistanceChange = function() {
 
     window.confirmConcedePuttResult = function(missCode) {
         window.modalShotState.puttResult = missCode || '';
+        if (!missCode) window.modalShotState.puttCause = '';
         closeConcedePuttModal();
         saveShotModal('CONCEDE', true);
     };
@@ -1988,7 +2056,7 @@ window.handleHoleDistanceChange = function() {
             club: s.club, distance: s.distance, trajectory: s.trajectory, landing: s.landing,
             windDir: s.windDir || '무', undulation: s.undulation || '평지',
             targetMiss: s.targetMiss || '', shortSide: !!s.shortSide,
-            puttResult: s.puttResult, isMulligan: false
+            puttResult: s.puttResult, puttCause: s.puttResult ? (s.puttCause || '') : '', isMulligan: false
         };
         if (!window.currentRoundHoleShots[currentHole]) window.currentRoundHoleShots[currentHole] = [];
         if (window.modalEditingIdx === -1) {
@@ -1998,6 +2066,7 @@ window.handleHoleDistanceChange = function() {
                 const targetPrev = window.currentRoundHoleShots[currentHole][pst.prevIdx];
                 if (pst.isPutter) {
                     targetPrev.puttResult = pst.puttResult || '';
+                    targetPrev.puttCause = pst.puttResult ? (pst.puttCause || '') : '';
                 } else {
                     targetPrev.trajectory = pst.trajectory || 'ST';
                     targetPrev.targetMiss = pst.targetMiss || '';

@@ -2549,7 +2549,7 @@ window.toggleGIRLayer = function() {
 
 
     // =========================================================================
-    // 🎯 퍼팅 미스 원인 분석 (3x3 경사×라인 × 8방위 미스 무경계 파랑-빨강 그라데이션 · 성공 제외)
+    // 🎯 퍼팅 미스 원인 분석 (3x3 경사×라인 × 8방위 무경계 열화상 + 근본 원인 3택 정밀 해석)
     // =========================================================================
     window._puttHeatmapState = window._puttHeatmapState || {
         selectedSlope: 'UP',
@@ -2603,15 +2603,85 @@ window.toggleGIRLayer = function() {
         return null;
     }
 
+    // 환경(라인/경사) × 결과(9방위) × 근본원인(LINE/SWING/SPEED) 조합 정밀 해석
+    function _interpretPuttRootCause(shot, slot9, dir, slope) {
+        const stance = window.playerStance || 'Left';
+        const isLeftDir = slot9.endsWith('L');
+        const isRightDir = slot9.endsWith('R');
+        const isLong = slot9.startsWith('O');
+        const isShort = slot9.startsWith('S');
+
+        // 스탠스·라인 기준 높은 쪽(PRO) / 낮은 쪽(AMA) 판별
+        let isHighSide = false;
+        let isLowSide = false;
+        if (isLeftDir || isRightDir) {
+            if (dir === 'SL') {
+                isHighSide = (stance === 'Right') ? isLeftDir : isRightDir;
+                isLowSide = !isHighSide;
+            } else if (dir === 'HK') {
+                isHighSide = (stance === 'Right') ? isRightDir : isLeftDir;
+                isLowSide = !isHighSide;
+            }
+        }
+
+        // 스탠스 기준 당김(Pull) / 열림·밀림(Push) 판별
+        let isPullSide = false;
+        let isPushSide = false;
+        if (isLeftDir || isRightDir) {
+            isPullSide = (stance === 'Right') ? isLeftDir : isRightDir;
+            isPushSide = !isPullSide;
+        }
+
+        const rawCause = String(shot.puttCause || '').trim();
+        let causeCat = rawCause;
+        if (!['LINE', 'SWING', 'SPEED'].includes(causeCat)) {
+            // 원인 미선택 기록은 9방위 좌표와 라인 기반으로 자동 추론
+            if ((slot9 === 'OC' || slot9 === 'SC') || ((isLong || isShort) && !isLeftDir && !isRightDir)) {
+                causeCat = 'SPEED';
+            } else if (dir === 'ST' && (isLeftDir || isRightDir)) {
+                causeCat = 'SWING';
+            } else if ((dir === 'SL' || dir === 'HK') && (isLeftDir || isRightDir)) {
+                causeCat = 'LINE';
+            } else {
+                causeCat = 'SPEED';
+            }
+        }
+
+        let subTag = '';
+        if (causeCat === 'LINE') {
+            if (dir === 'ST') subTag = '직진 라인 착시·에이밍 오차';
+            else if (isHighSide) subTag = '라인을 더 봄(PRO)';
+            else if (isLowSide) subTag = '라인을 덜 봄(AMA)';
+            else subTag = '경사·브레이크 리딩 오차';
+        } else if (causeCat === 'SWING') {
+            if (isPushSide) subTag = '페이스 열림·밀림(Push)';
+            else if (isPullSide) subTag = '페이스 닫힘·당김(Pull)';
+            else subTag = '스트로크 궤도·임팩트 흔들림';
+        } else {
+            // SPEED
+            if (isLong && isLowSide) subTag = '오버 스피드(강해서 덜 꺾임)';
+            else if (isShort && isLowSide) subTag = '스피드 부족(약해서 더 떨어짐)';
+            else if (isLong) subTag = '오버 스피드(길음)';
+            else if (isShort) subTag = '스피드 부족(짧음)';
+            else subTag = '거리감·터치 편차';
+        }
+
+        return {
+            causeCat,
+            isExplicit: ['LINE', 'SWING', 'SPEED'].includes(rawCause),
+            subTag
+        };
+    }
+
     // 비중(0.0 ~ 1.0)을 파랑(#2563eb) → 청록(#06b6d4) → 초록(#22c55e) → 노랑(#eab308) → 빨강(#ef4444) RGB로 변환
     function _ratioToBlueRedRgb(t) {
         const clamped = Math.max(0, Math.min(1, t));
         const stops = [
-            { pos: 0.00, r: 37,  g: 99,  b: 235 }, // 파랑 (꼴찌/낮음)
-            { pos: 0.28, r: 6,   g: 182, b: 212 }, // 청록
-            { pos: 0.52, r: 34,  g: 197, b: 94  }, // 초록
-            { pos: 0.76, r: 234, g: 179, b: 8   }, // 노랑
-            { pos: 1.00, r: 239, g: 68,  b: 68  }  // 빨강 (1위/높음)
+            { pos: 0.00, r: 37,  g: 99,  b: 235 },
+            { pos: 0.28, r: 6,   g: 182, b: 212 },
+            { pos: 0.52, r: 34,  g: 197, b: 94  },
+            { pos: 0.76, r: 234, g: 179, b: 8   },
+            { pos: 1.00, r: 239, g: 68,  b: 68  }
         ];
         for (let i = 0; i < stops.length - 1; i++) {
             const a = stops[i], b = stops[i + 1];
@@ -2633,7 +2703,6 @@ window.toggleGIRLayer = function() {
         canvas.height = size;
         const ctx = canvas.getContext('2d');
 
-        // 3x3 격자 중 중앙(MC=성공)은 제외하고, 해당 셀(경사×라인) 내 8개 미스 방위 비율로만 계산
         const grid3x3 = [
             ['OL', 'OC', 'OR'],
             ['ML', null, 'MR'],
@@ -2644,7 +2713,6 @@ window.toggleGIRLayer = function() {
             row.map(code => (code && cellMissTotal > 0 ? (missCounts[code] || 0) / cellMissTotal : null))
         );
 
-        // 개별 셀 내부의 최소(꼴찌=파랑) ~ 최대(1위=빨강) 비중 산출
         const validShares = shares.flat().filter(v => v !== null);
         const cellMinShare = validShares.length > 0 ? Math.min(...validShares) : 0;
         const cellMaxShare = validShares.length > 0 ? Math.max(...validShares) : 0;
@@ -2673,12 +2741,11 @@ window.toggleGIRLayer = function() {
                 for (let rIdx = 0; rIdx < 3; rIdx++) {
                     for (let cIdx = 0; cIdx < 3; cIdx++) {
                         const sVal = shares[rIdx][cIdx];
-                        if (sVal === null) continue; // 중앙(성공) 제외
+                        if (sVal === null) continue;
 
                         const dx = nx - anchors[cIdx];
                         const dy = ny - anchors[rIdx];
                         const distSq = dx * dx + dy * dy;
-                        // 경계선·여백 없이 부드럽게 블렌딩되는 가우시안 가중치
                         const w = Math.exp(-distSq * 13.0);
 
                         let normT = 0;
@@ -2726,36 +2793,36 @@ window.toggleGIRLayer = function() {
         };
 
         const cellData = window._puttHeatmapState.cells[`${slope}_${dir}`];
-        const grandTotalMisses = window._puttHeatmapState.grandTotalMisses || 0;
         const detailEl = document.getElementById('stat-miss-cell-detail');
         if (!detailEl) return;
 
         if (!cellData || cellData.total === 0) {
-            detailEl.innerHTML = `<span class="text-slate-300">${slopeNames[slope]} × ${dirNames[dir]}</span><span class="text-slate-400">기록 없음 (0펏)</span>`;
+            detailEl.innerHTML = `<span class="text-slate-300">${slopeNames[slope]} × ${dirNames[dir]}</span><span class="text-slate-400">기록 없음</span>`;
             return;
         }
-
-        const holeInCnt = cellData.holeIn || 0;
-        const holeInPct = Math.round((holeInCnt / cellData.total) * 100);
 
         if (cellData.missTotal === 0) {
             detailEl.innerHTML = `
                 <span class="text-white font-black">${slopeNames[slope]} × ${dirNames[dir]}</span>
-                <span class="text-emerald-300">미스 없음 (전부 성공)</span>
-                <span class="text-white font-black bg-slate-900/80 border border-slate-600 px-1.5 py-0.5 rounded">성공률 ${holeInPct}% (${holeInCnt}/${cellData.total})</span>
+                <span class="text-emerald-300">미스 기록 없음</span>
             `;
             return;
         }
 
-        const entries = Object.entries(cellData.counts).sort((a, b) => b[1] - a[1]);
-        const topCode = entries[0][0];
-        const topCnt = entries[0][1];
-        const topCellMissPct = Math.round((topCnt / cellData.missTotal) * 100);
+        // 1위/2위 라벨 및 홀인률 제외, 가장 높은 순 3가지 미스 종류 + 횟수만 깔끔하게 표시
+        const top3Misses = Object.entries(cellData.counts)
+            .filter(([, cnt]) => cnt > 0)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 3);
+
+        const missChipsHtml = top3Misses.map(([code, cnt], idx) => {
+            const colorCls = idx === 0 ? 'text-rose-300 font-black' : (idx === 1 ? 'text-amber-200 font-bold' : 'text-sky-200 font-bold');
+            return `<span class="${colorCls}">${slotLabels[code]} ${cnt}회</span>`;
+        }).join('<span class="text-slate-600 mx-1">·</span>');
 
         detailEl.innerHTML = `
             <span class="text-white font-black">${slopeNames[slope]} × ${dirNames[dir]}</span>
-            <span class="text-rose-300">1위 미스: ${slotLabels[topCode]} ${topCnt}회 (미스 중 ${topCellMissPct}%)</span>
-            <span class="text-white font-black bg-slate-900/80 border border-slate-600 px-1.5 py-0.5 rounded">성공률 ${holeInPct}% (${holeInCnt}/${cellData.total})</span>
+            <span class="flex items-center flex-wrap">${missChipsHtml}</span>
         `;
     };
 
@@ -2782,7 +2849,7 @@ window.toggleGIRLayer = function() {
 
         const slopes = ['UP', 'FL', 'DN'];
         const slopeLabels = { 'UP': '오르막', 'FL': '평지', 'DN': '내리막' };
-        const dirs = layout.dirs; // 좌타: ['SL','ST','HK'] / 우타: ['HK','ST','SL']
+        const dirs = layout.dirs;
         const missSlots = ['OL', 'OC', 'OR', 'ML', 'MR', 'SL', 'SC', 'SR'];
 
         const cellStore = {};
@@ -2794,8 +2861,10 @@ window.toggleGIRLayer = function() {
             });
         });
 
-        let pMatrix = { 'ST':{pro:0, ama:0, pul:0, psh:0, sht:0, lng:0}, 'SL':{pro:0, ama:0, pul:0, psh:0, sht:0, lng:0}, 'HK':{pro:0, ama:0, pul:0, psh:0, sht:0, lng:0} };
-        let missTot = 0;
+        // 근본 원인(LINE / SWING / SPEED) 및 세부 진단 집계
+        const causeTotals = { LINE: 0, SWING: 0, SPEED: 0 };
+        const subTagCounts = { LINE: {}, SWING: {}, SPEED: {} };
+        let explicitCauseCount = 0;
         let grandTotalMisses = 0;
 
         puttSourceRounds.forEach(r => {
@@ -2821,44 +2890,20 @@ window.toggleGIRLayer = function() {
                         cell.missTotal++;
                         cell.total++;
                         grandTotalMisses++;
-                    }
 
-                    if (typeof decodePuttMissComponents === 'function') {
-                        const comps = decodePuttMissComponents(s.puttResult, s.trajectory);
-                        if (comps.length > 0) {
-                            comps.forEach(code => {
-                                const k = code.toLowerCase();
-                                if (pMatrix[dir][k] !== undefined) pMatrix[dir][k]++;
-                            });
-                            missTot++;
-                        }
+                        const interp = _interpretPuttRootCause(s, slot9, dir, slope);
+                        causeTotals[interp.causeCat]++;
+                        subTagCounts[interp.causeCat][interp.subTag] = (subTagCounts[interp.causeCat][interp.subTag] || 0) + 1;
+                        if (interp.isExplicit) explicitCauseCount++;
                     }
                 });
             });
         });
 
-        // 성공(홀인)을 제외한 '전체 미스 샷 대비 비중'의 전역 최소(꼴찌=파랑) / 최대(1위=빨강) 계산
-        let globalMinShare = Infinity;
-        let globalMaxShare = 0;
-        if (grandTotalMisses > 0) {
-            slopes.forEach(sl => {
-                dirs.forEach(dr => {
-                    const cData = cellStore[`${sl}_${dr}`];
-                    if (cData.missTotal === 0) return;
-                    missSlots.forEach(code => {
-                        const share = cData.counts[code] / grandTotalMisses;
-                        if (share < globalMinShare) globalMinShare = share;
-                        if (share > globalMaxShare) globalMaxShare = share;
-                    });
-                });
-            });
-        }
-        if (globalMinShare === Infinity) globalMinShare = 0;
-
         window._puttHeatmapState.cells = cellStore;
         window._puttHeatmapState.grandTotalMisses = grandTotalMisses;
 
-        // 3x3 행(오르막/평지/내리막) × 3열(좌/똑바로/우) 렌더링 (셀 간 여백 0, 얇은 외곽선 + 중앙 대형 고대비 성공률)
+        // 3x3 행(오르막/평지/내리막) × 3열(좌/똑바로/우) 렌더링
         let rowsHtml = '';
         slopes.forEach((sl, rIdx) => {
             let colsHtml = '';
@@ -2923,34 +2968,27 @@ window.toggleGIRLayer = function() {
         }
         window.selectPuttHeatmapCell(selSlope, selDir);
 
+        // 보라색 인사이트 영역: 근본 원인(라인미스 / 스윙미스 / 스피드미스) + 방위 조합 세부 원인 분석
         let insight = distLimit === 999 ? "전체 거리 퍼팅 미스 기록이 부족합니다." : distLimit + "m 이내 퍼팅 기록이 부족합니다.";
-        if (missTot >= 3) {
-            let proSum = pMatrix['SL'].pro + pMatrix['HK'].pro;
-            let amaSum = pMatrix['SL'].ama + pMatrix['HK'].ama;
-            let pulSum = pMatrix['ST'].pul;
-            let pshSum = pMatrix['ST'].psh;
-            let shtSum = pMatrix['ST'].sht + pMatrix['SL'].sht + pMatrix['HK'].sht;
-            let lngSum = pMatrix['ST'].lng + pMatrix['SL'].lng + pMatrix['HK'].lng;
+        if (grandTotalMisses >= 2) {
+            const causeLabelMap = { LINE: '라인미스', SWING: '스윙미스', SPEED: '스피드미스' };
+            const rankedCauses = Object.entries(causeTotals)
+                .filter(([, cnt]) => cnt > 0)
+                .sort((a, b) => b[1] - a[1]);
 
-            let maxTxts = [];
-            if (proSum + amaSum >= 2) {
-                if (proSum > amaSum) maxTxts.push("경사를 많이 보는(PRO)");
-                else if (amaSum > proSum) maxTxts.push("경사를 덜 보는(AMA)");
-            }
-            if (pulSum + pshSum >= 2) {
-                if (pulSum > pshSum) maxTxts.push("직진펏을 당기는(PUL)");
-                else if (pshSum > pulSum) maxTxts.push("직진펏이 밀리는(PSH)");
-            }
-            if (shtSum + lngSum >= 2) {
-                if (shtSum > lngSum) maxTxts.push("거리가 짧은");
-                else if (lngSum > shtSum) maxTxts.push("거리가 지나치는");
-            }
+            const parts = rankedCauses.map(([cKey, cnt]) => {
+                const pct = Math.round((cnt / grandTotalMisses) * 100);
+                const topSub = Object.entries(subTagCounts[cKey]).sort((a, b) => b[1] - a[1])[0];
+                const subTxt = topSub ? ` (${topSub[0]})` : '';
+                return `<b>${causeLabelMap[cKey]} ${pct}%</b>${subTxt}`;
+            });
 
-            if (maxTxts.length > 0) {
-                insight = "💡 주로 <b>" + maxTxts.join("</b> 성향과 <b>") + "</b> 경향이 두드러집니다.";
-            } else {
-                insight = "💡 미스 원인이 전반적으로 고르게 분포되어 있습니다.";
-            }
+            const topCauseKey = rankedCauses[0][0];
+            const topSubEntry = Object.entries(subTagCounts[topCauseKey]).sort((a, b) => b[1] - a[1])[0];
+            const primaryDetail = topSubEntry ? topSubEntry[0] : causeLabelMap[topCauseKey];
+            const basisNote = explicitCauseCount > 0 ? '' : ' <span class="text-[8px] font-normal text-indigo-400">(9방위 좌표 자동분석)</span>';
+
+            insight = `💡 퍼팅 미스 근본 원인은 ${parts.join(' · ')} 순이며, 주로 <b>${primaryDetail}</b> 경향이 두드러집니다.${basisNote}`;
         }
         const insightEl = document.getElementById('stat-miss-insight');
         if (insightEl) insightEl.innerHTML = insight;
