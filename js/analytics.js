@@ -2541,49 +2541,335 @@ window.toggleGIRLayer = function() {
     };
 
 
+    // =========================================================================
+    // 🎯 퍼팅 미스 원인 분석 (3x3 경사×라인 × 3x3 9방위 무경계 파랑-빨강 그라데이션)
+    // =========================================================================
+    window._puttHeatmapState = window._puttHeatmapState || {
+        selectedSlope: 'UP',
+        selectedDir: 'SL',
+        cells: {},
+        grandTotal: 0
+    };
+
+    function _mapShotTo9WaySlot(shot, isSuccess) {
+        if (isSuccess || shot.isSuccess || (typeof isHoleIn === 'function' && isHoleIn(shot.club))) {
+            return 'MC';
+        }
+        const pr = String(shot.puttResult || '').trim();
+        if (!pr) return null;
+
+        const valid9 = ['OL', 'OC', 'OR', 'ML', 'MC', 'MR', 'SL', 'SC', 'SR'];
+        if (valid9.includes(pr)) return pr;
+
+        // 구버전 코드(LNG/SHT/PRO/AMA/PUL/PSH) 호환 매핑
+        if (pr === 'LNG') return 'OC';
+        if (pr === 'SHT') return 'SC';
+
+        const parts = String(shot.trajectory || '').split('/');
+        const line = parts[0] || 'ST';
+        const stance = window.playerStance || 'Left';
+
+        if (pr === 'PUL') return stance === 'Right' ? 'ML' : 'MR';
+        if (pr === 'PSH') return stance === 'Right' ? 'MR' : 'ML';
+        if (pr === 'PRO') {
+            if (line === 'SL') return stance === 'Right' ? 'ML' : 'MR';
+            return stance === 'Right' ? 'MR' : 'ML';
+        }
+        if (pr === 'AMA') {
+            if (line === 'SL') return stance === 'Right' ? 'MR' : 'ML';
+            return stance === 'Right' ? 'ML' : 'MR';
+        }
+        return null;
+    }
+
+    // 비중(0.0 ~ 1.0)을 파랑(#2563eb) → 청록(#06b6d4) → 초록(#22c55e) → 노랑(#eab308) → 빨강(#ef4444) RGB로 변환
+    function _ratioToBlueRedRgb(t) {
+        const clamped = Math.max(0, Math.min(1, t));
+        const stops = [
+            { pos: 0.00, r: 37,  g: 99,  b: 235 }, // 파랑 (꼴찌/낮음)
+            { pos: 0.28, r: 6,   g: 182, b: 212 }, // 청록
+            { pos: 0.52, r: 34,  g: 197, b: 94  }, // 초록
+            { pos: 0.76, r: 234, g: 179, b: 8   }, // 노랑
+            { pos: 1.00, r: 239, g: 68,  b: 68  }  // 빨강 (1위/높음)
+        ];
+        for (let i = 0; i < stops.length - 1; i++) {
+            const a = stops[i], b = stops[i + 1];
+            if (clamped >= a.pos && clamped <= b.pos) {
+                const localT = (clamped - a.pos) / Math.max(0.0001, (b.pos - a.pos));
+                return {
+                    r: Math.round(a.r + (b.r - a.r) * localT),
+                    g: Math.round(a.g + (b.g - a.g) * localT),
+                    b: Math.round(a.b + (b.b - a.b) * localT)
+                };
+            }
+        }
+        return { r: 239, g: 68, b: 68 };
+    }
+
+    function _drawSeamless3x3HeatmapCanvas(canvas, slotCounts, cellTotal, grandTotal, globalMinShare, globalMaxShare) {
+        const size = 120;
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+
+        // 3x3 9방위 좌표 순서 (행 0: 김, 행 1: 좌/홀인/우, 행 2: 짧음)
+        const grid3x3 = [
+            ['OL', 'OC', 'OR'],
+            ['ML', 'MC', 'MR'],
+            ['SL', 'SC', 'SR']
+        ];
+
+        // 각 9방위 슬롯의 '전체 샷 대비 비중' 계산
+        const shares = grid3x3.map(row =>
+            row.map(code => (grandTotal > 0 ? (slotCounts[code] || 0) / grandTotal : 0))
+        );
+
+        const imgData = ctx.createImageData(size, size);
+        const data = imgData.data;
+        const anchors = [0.1667, 0.5, 0.8333];
+
+        for (let py = 0; py < size; py++) {
+            const ny = (py + 0.5) / size;
+            for (let px = 0; px < size; px++) {
+                const nx = (px + 0.5) / size;
+                const idx = (py * size + px) * 4;
+
+                if (cellTotal === 0 || grandTotal === 0) {
+                    data[idx] = 30;
+                    data[idx + 1] = 41;
+                    data[idx + 2] = 59;
+                    data[idx + 3] = 255;
+                    continue;
+                }
+
+                let weightSum = 0;
+                let rAcc = 0, gAcc = 0, bAcc = 0;
+
+                for (let rIdx = 0; rIdx < 3; rIdx++) {
+                    for (let cIdx = 0; cIdx < 3; cIdx++) {
+                        const dx = nx - anchors[cIdx];
+                        const dy = ny - anchors[rIdx];
+                        const distSq = dx * dx + dy * dy;
+                        // 경계선·여백 없이 부드럽게 블렌딩되는 가우시안 가중치
+                        const w = Math.exp(-distSq * 14.0);
+
+                        const sVal = shares[rIdx][cIdx];
+                        let normT = 0;
+                        if (globalMaxShare > globalMinShare) {
+                            normT = (sVal - globalMinShare) / (globalMaxShare - globalMinShare);
+                        } else if (globalMaxShare > 0) {
+                            normT = 0.5;
+                        }
+
+                        const rgb = _ratioToBlueRedRgb(normT);
+                        rAcc += rgb.r * w;
+                        gAcc += rgb.g * w;
+                        bAcc += rgb.b * w;
+                        weightSum += w;
+                    }
+                }
+
+                data[idx] = Math.round(rAcc / weightSum);
+                data[idx + 1] = Math.round(gAcc / weightSum);
+                data[idx + 2] = Math.round(bAcc / weightSum);
+                data[idx + 3] = 255;
+            }
+        }
+        ctx.putImageData(imgData, 0, 0);
+
+        // 정중앙 홀인 위치(MC) 미세 기준점
+        ctx.beginPath();
+        ctx.arc(size / 2, size / 2, 3, 0, Math.PI * 2);
+        ctx.fillStyle = cellTotal > 0 ? 'rgba(15, 23, 42, 0.55)' : 'rgba(148, 163, 184, 0.35)';
+        ctx.fill();
+    }
+
+    window.selectPuttHeatmapCell = function(slope, dir) {
+        window._puttHeatmapState.selectedSlope = slope;
+        window._puttHeatmapState.selectedDir = dir;
+
+        document.querySelectorAll('[data-putt-cell]').forEach(el => {
+            const match = el.getAttribute('data-putt-cell') === `${slope}_${dir}`;
+            el.style.outline = match ? '2px solid #ffffff' : 'none';
+            el.style.outlineOffset = match ? '-2px' : '0px';
+            el.style.zIndex = match ? '10' : '1';
+        });
+
+        const slopeNames = { 'UP': '오르막', 'FL': '평지', 'DN': '내리막' };
+        const dirNames = { 'SL': '슬라이스(SL)', 'ST': '똑바로(ST)', 'HK': '훅(HK)' };
+        const slotLabels = {
+            'OL': '좌·김', 'OC': '김', 'OR': '우·김',
+            'ML': '좌측', 'MC': '홀인', 'MR': '우측',
+            'SL': '좌·짧음', 'SC': '짧음', 'SR': '우·짧음'
+        };
+
+        const cellData = window._puttHeatmapState.cells[`${slope}_${dir}`];
+        const grandTotal = window._puttHeatmapState.grandTotal || 0;
+        const detailEl = document.getElementById('stat-miss-cell-detail');
+        if (!detailEl) return;
+
+        if (!cellData || cellData.total === 0) {
+            detailEl.innerHTML = `<span class="text-slate-300">${slopeNames[slope]} × ${dirNames[dir]}</span><span class="text-slate-400">기록 없음 (0펏)</span>`;
+            return;
+        }
+
+        const entries = Object.entries(cellData.counts).sort((a, b) => b[1] - a[1]);
+        const topCode = entries[0][0];
+        const topCnt = entries[0][1];
+        const topCellPct = Math.round((topCnt / cellData.total) * 100);
+        const topGlobalPct = grandTotal > 0 ? ((topCnt / grandTotal) * 100).toFixed(1) : '0.0';
+
+        const holeInCnt = cellData.counts['MC'] || 0;
+        const holeInPct = Math.round((holeInCnt / cellData.total) * 100);
+
+        detailEl.innerHTML = `
+            <span class="text-white font-black">${slopeNames[slope]} × ${dirNames[dir]}</span>
+            <span class="text-rose-300">1위: ${slotLabels[topCode]} ${topCnt}회 (전체 ${topGlobalPct}% · 셀 ${topCellPct}%)</span>
+            <span class="text-emerald-300">홀인 ${holeInCnt}회 (${holeInPct}%)</span>
+            <span class="text-slate-400">총 ${cellData.total}펏</span>
+        `;
+    };
+
     window.renderPuttMissMatrix = function() {
         const puttSourceRounds = window.cachedPrecisionRounds || window.cachedTargetRounds || roundHistoryDatabase;
-        if(!puttSourceRounds || puttSourceRounds.length === 0) return;
-        let distLimit = parseFloat(document.getElementById('stat-miss-dist-filter').value) || 6;
+        const gridContainer = document.getElementById('stat-miss-heatmap-grid');
+        if (!gridContainer) return;
+
+        if (!puttSourceRounds || puttSourceRounds.length === 0) {
+            gridContainer.innerHTML = '<div class="py-6 text-center text-[10px] text-slate-400">분석할 퍼팅 데이터가 없습니다.</div>';
+            return;
+        }
+
+        const distFilterEl = document.getElementById('stat-miss-dist-filter');
+        const distLimit = distFilterEl ? (parseFloat(distFilterEl.value) || 6) : 6;
+
+        const slopes = ['UP', 'FL', 'DN'];
+        const slopeLabels = { 'UP': '오르막', 'FL': '평지', 'DN': '내리막' };
+        const dirs = ['SL', 'ST', 'HK'];
+        const allSlots = ['OL', 'OC', 'OR', 'ML', 'MC', 'MR', 'SL', 'SC', 'SR'];
+
+        const cellStore = {};
+        slopes.forEach(sl => {
+            dirs.forEach(dr => {
+                const counts = {};
+                allSlots.forEach(k => counts[k] = 0);
+                cellStore[`${sl}_${dr}`] = { total: 0, counts };
+            });
+        });
+
         let pMatrix = { 'ST':{pro:0, ama:0, pul:0, psh:0, sht:0, lng:0}, 'SL':{pro:0, ama:0, pul:0, psh:0, sht:0, lng:0}, 'HK':{pro:0, ama:0, pul:0, psh:0, sht:0, lng:0} };
         let missTot = 0;
-        
+        let grandTotalPutts = 0;
+
         puttSourceRounds.forEach(r => {
-            if(r.shotDetails) Object.values(r.shotDetails).forEach(shots => {
-                shots.forEach(s => {
-                    if(s.isMulligan || !isPutter(s.club) || s.distance > distLimit) return;
-                    let t = s.trajectory ? s.trajectory.split('/')[0] : 'ST';
-                    if(!pMatrix[t]) t = 'ST';
-                    const comps = decodePuttMissComponents(s.puttResult, s.trajectory);
-                    if (comps.length > 0) {
-                        comps.forEach(code => {
-                            const k = code.toLowerCase();
-                            if (pMatrix[t][k] !== undefined) pMatrix[t][k]++;
-                        });
-                        missTot++;
+            if (r.shotDetails) Object.values(r.shotDetails).forEach(shots => {
+                shots.forEach((s, idx) => {
+                    if (s.isMulligan || !isPutter(s.club) || s.distance > distLimit) return;
+                    const trajParts = String(s.trajectory || '').split('/');
+                    let dir = trajParts[0] || 'ST';
+                    let slope = trajParts[1] || 'FL';
+                    if (!dirs.includes(dir)) dir = 'ST';
+                    if (!slopes.includes(slope)) slope = 'FL';
+
+                    const nextShot = shots[idx + 1];
+                    const isSuccess = !!(nextShot && typeof isHoleIn === 'function' && isHoleIn(nextShot.club));
+
+                    const slot9 = _mapShotTo9WaySlot(s, isSuccess);
+                    if (slot9) {
+                        cellStore[`${slope}_${dir}`].counts[slot9]++;
+                        cellStore[`${slope}_${dir}`].total++;
+                        grandTotalPutts++;
+                    }
+
+                    if (typeof decodePuttMissComponents === 'function') {
+                        const comps = decodePuttMissComponents(s.puttResult, s.trajectory);
+                        if (comps.length > 0) {
+                            comps.forEach(code => {
+                                const k = code.toLowerCase();
+                                if (pMatrix[dir][k] !== undefined) pMatrix[dir][k]++;
+                            });
+                            missTot++;
+                        }
                     }
                 });
             });
         });
-        
-        let pMatHtml = '';
-        ['ST', 'SL', 'HK'].forEach(line => {
-            let lineName = line === 'ST' ? '똑바로(ST)' : (line === 'SL' ? '슬라이스(SL)' : '훅(HK)');
-            let st = pMatrix[line];
-            
-            let col1 = line === 'ST' ? (st.pul > 0 ? st.pul : '-') : (st.pro > 0 ? st.pro : '-');
-            let col2 = line === 'ST' ? (st.psh > 0 ? st.psh : '-') : (st.ama > 0 ? st.ama : '-');
 
-            pMatHtml += `<tr>
-                <td class="py-1.5 bg-slate-50">${lineName}</td>
-                <td class="py-1.5 text-purple-600 font-bold">${col1}</td>
-                <td class="py-1.5 text-orange-600 font-bold">${col2}</td>
-                <td class="py-1.5 text-blue-600 font-bold">${st.sht > 0 ? st.sht : '-'}</td>
-                <td class="py-1.5 text-red-600 font-bold">${st.lng > 0 ? st.lng : '-'}</td>
-            </tr>`;
+        // 전체 샷 대비 비중의 전역 최소(꼴찌=파랑) / 최대(1위=빨강) 계산
+        let globalMinShare = Infinity;
+        let globalMaxShare = 0;
+        if (grandTotalPutts > 0) {
+            slopes.forEach(sl => {
+                dirs.forEach(dr => {
+                    const cData = cellStore[`${sl}_${dr}`];
+                    if (cData.total === 0) return;
+                    allSlots.forEach(code => {
+                        const share = cData.counts[code] / grandTotalPutts;
+                        if (share < globalMinShare) globalMinShare = share;
+                        if (share > globalMaxShare) globalMaxShare = share;
+                    });
+                });
+            });
+        }
+        if (globalMinShare === Infinity) globalMinShare = 0;
+
+        window._puttHeatmapState.cells = cellStore;
+        window._puttHeatmapState.grandTotal = grandTotalPutts;
+
+        // 3x3 행(오르막/평지/내리막) × 3열(SL/ST/HK) 렌더링 (셀 간 여백 0, 얇은 외곽선만 유지)
+        let rowsHtml = '';
+        slopes.forEach((sl, rIdx) => {
+            let colsHtml = '';
+            dirs.forEach((dr, cIdx) => {
+                const canvasId = `putt-hm-canvas-${sl}-${dr}`;
+                const borderR = cIdx < 2 ? 'border-r border-slate-600/80' : '';
+                const borderB = rIdx < 2 ? 'border-b border-slate-600/80' : '';
+                colsHtml += `
+                    <div data-putt-cell="${sl}_${dr}" onclick="selectPuttHeatmapCell('${sl}', '${dr}')"
+                         class="relative aspect-square w-full ${borderR} ${borderB} cursor-pointer overflow-hidden">
+                        <canvas id="${canvasId}" class="w-full h-full block"></canvas>
+                    </div>
+                `;
+            });
+            const rowBorderB = rIdx < 2 ? 'border-b border-slate-700/80' : '';
+            rowsHtml += `
+                <div class="grid grid-cols-[44px_1fr] items-stretch">
+                    <div class="flex items-center justify-center text-[9px] font-extrabold text-slate-300 border-r border-slate-600/80 ${rowBorderB} bg-slate-800/50 select-none">
+                        ${slopeLabels[sl]}
+                    </div>
+                    <div class="grid grid-cols-3 gap-0">
+                        ${colsHtml}
+                    </div>
+                </div>
+            `;
         });
-        document.getElementById('stat-miss-matrix').innerHTML = pMatHtml;
-        
+        gridContainer.innerHTML = rowsHtml;
+
+        slopes.forEach(sl => {
+            dirs.forEach(dr => {
+                const cvs = document.getElementById(`putt-hm-canvas-${sl}-${dr}`);
+                if (cvs) {
+                    const cData = cellStore[`${sl}_${dr}`];
+                    _drawSeamless3x3HeatmapCanvas(cvs, cData.counts, cData.total, grandTotalPutts, globalMinShare, globalMaxShare);
+                }
+            });
+        });
+
+        // 데이터가 있는 첫 셀을 기본 선택 (기존 선택 셀에 데이터가 없으면 자동 이동)
+        let selSlope = window._puttHeatmapState.selectedSlope || 'UP';
+        let selDir = window._puttHeatmapState.selectedDir || 'SL';
+        if (!cellStore[`${selSlope}_${selDir}`] || cellStore[`${selSlope}_${selDir}`].total === 0) {
+            outer: for (const sl of slopes) {
+                for (const dr of dirs) {
+                    if (cellStore[`${sl}_${dr}`].total > 0) {
+                        selSlope = sl; selDir = dr;
+                        break outer;
+                    }
+                }
+            }
+        }
+        window.selectPuttHeatmapCell(selSlope, selDir);
+
         let insight = distLimit === 999 ? "전체 거리 퍼팅 미스 기록이 부족합니다." : distLimit + "m 이내 퍼팅 기록이 부족합니다.";
         if (missTot >= 3) {
             let proSum = pMatrix['SL'].pro + pMatrix['HK'].pro;
@@ -2592,7 +2878,7 @@ window.toggleGIRLayer = function() {
             let pshSum = pMatrix['ST'].psh;
             let shtSum = pMatrix['ST'].sht + pMatrix['SL'].sht + pMatrix['HK'].sht;
             let lngSum = pMatrix['ST'].lng + pMatrix['SL'].lng + pMatrix['HK'].lng;
-            
+
             let maxTxts = [];
             if (proSum + amaSum >= 2) {
                 if (proSum > amaSum) maxTxts.push("경사를 많이 보는(PRO)");
@@ -2606,14 +2892,15 @@ window.toggleGIRLayer = function() {
                 if (shtSum > lngSum) maxTxts.push("거리가 짧은");
                 else if (lngSum > shtSum) maxTxts.push("거리가 지나치는");
             }
-            
+
             if (maxTxts.length > 0) {
                 insight = "💡 주로 <b>" + maxTxts.join("</b> 성향과 <b>") + "</b> 경향이 두드러집니다.";
             } else {
                 insight = "💡 미스 원인이 전반적으로 고르게 분포되어 있습니다.";
             }
         }
-        document.getElementById('stat-miss-insight').innerHTML = insight;
+        const insightEl = document.getElementById('stat-miss-insight');
+        if (insightEl) insightEl.innerHTML = insight;
     };
 
     // =========================================================================
