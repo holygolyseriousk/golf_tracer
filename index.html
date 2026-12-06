@@ -362,19 +362,21 @@
             </div>
 
             <div class="w-full overflow-x-auto">
-              <div class="min-w-[270px] bg-slate-900 rounded-xl p-2 text-slate-200 border border-slate-800">
-                <div class="grid grid-cols-[44px_1fr_1fr_1fr] items-center text-center text-[9.5px] font-extrabold text-slate-200 mb-1 leading-tight">
+              <div class="min-w-[270px] bg-slate-900 rounded-xl p-2 text-slate-200 border border-slate-800 space-y-2">
+                <div class="grid grid-cols-[44px_1fr_1fr_1fr] items-center text-center text-[9.5px] font-extrabold text-slate-200 leading-tight">
                   <div class="text-[8px] text-slate-400">경사\라인</div>
-                  <div id="stat-miss-col-left">슬라이스<br><span class="text-[8px] font-bold text-sky-300">(우→좌)</span></div>
+                  <div id="stat-miss-col-left">슬라이스<br><span class="text-[8px] font-bold text-sky-300">(좌←우)</span></div>
                   <div id="stat-miss-col-center">똑바로<br><span class="text-[8px] font-bold text-slate-400">(직진)</span></div>
-                  <div id="stat-miss-col-right">훅<br><span class="text-[8px] font-bold text-amber-300">(좌→우)</span></div>
+                  <div id="stat-miss-col-right">훅<br><span class="text-[8px] font-bold text-amber-300">(우←좌)</span></div>
                 </div>
 
                 <div id="stat-miss-heatmap-grid" class="border border-slate-600/80 rounded-lg overflow-hidden">
                   <!-- JS에서 3행(오르막/평지/내리막) × 3열(좌/직진/우) 무여백 캔버스 셀 렌더링 -->
                 </div>
 
-                <div class="mt-2.5 px-1">
+                <div id="stat-miss-axis-banner" class="hidden px-2.5 py-1.5 rounded-lg bg-indigo-950/80 border border-indigo-500/40 text-[9.5px] font-semibold text-slate-100"></div>
+
+                <div class="px-1">
                   <div class="flex justify-between items-center text-[8.5px] font-bold text-slate-300 mb-1">
                     <span class="text-blue-400">꼴찌 · 적음 (파랑)</span>
                     <span class="text-slate-400">라인별 미스 비중 · 중앙 숫자=성공률</span>
@@ -383,13 +385,18 @@
                   <div class="h-2 w-full rounded-full" style="background: linear-gradient(90deg, #2563eb 0%, #06b6d4 28%, #22c55e 52%, #eab308 76%, #ef4444 100%);"></div>
                 </div>
 
-                <div id="stat-miss-cell-detail" class="mt-2 px-2.5 py-1.5 rounded-lg bg-slate-800/90 border border-slate-700 text-[9.5px] font-bold text-slate-200 flex flex-wrap items-center justify-between gap-1">
+                <div id="stat-miss-cell-detail" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 border border-slate-700 text-[9.5px] font-bold text-slate-200 flex flex-wrap items-center justify-between gap-1">
                   <span>셀을 터치하면 상위 미스 3가지가 표시됩니다.</span>
                 </div>
+
+                <div id="stat-miss-coord-card" class="px-2.5 py-2 rounded-lg bg-slate-800/95 border border-indigo-500/35">
+                  <div class="text-[9.5px] font-black text-indigo-300 mb-0.5">9방위 좌표분석</div>
+                  <div class="text-[9.5px] text-slate-300">데이터를 수집 중입니다.</div>
+                </div>
+
+                <div id="stat-miss-situation-card" class="hidden px-2.5 py-2 rounded-lg bg-slate-800/95 border border-amber-500/35"></div>
               </div>
             </div>
-
-            <p class="text-[9.5px] text-indigo-600 font-bold mt-2 text-center bg-indigo-50 p-2 rounded leading-relaxed break-keep" id="stat-miss-insight">데이터를 수집 중입니다.</p>
           </div>
 
           <!-- 6. 맞춤 연습 처방 (맨 아래 배치) -->
