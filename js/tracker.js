@@ -661,6 +661,218 @@ window.handleHoleDistanceChange = function() {
         }).join('');
     }
 
+
+    // =========================================================================
+    // 🎯 남은 거리 기반 자동 클럽 추천 · 선호 클럽군 · 어프로치 3단계 & 벙커 세팅
+    // =========================================================================
+    window.DEFAULT_APPROACH_RULES = [
+        { maxDist: 70, club: 'AW' },
+        { maxDist: 50, club: 'AW' },
+        { maxDist: 30, club: 'SW' }
+    ];
+
+    window.getApproachRules = function() {
+        try {
+            const raw = localStorage.getItem('vibe_golf_approach_rules');
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                    return [0, 1, 2].map(i => {
+                        const r = parsed[i] || window.DEFAULT_APPROACH_RULES[i] || { maxDist: 50, club: 'AW' };
+                        return {
+                            maxDist: Math.max(1, parseFloat(r.maxDist) || (window.DEFAULT_APPROACH_RULES[i]?.maxDist || 50)),
+                            club: String(r.club || window.DEFAULT_APPROACH_RULES[i]?.club || 'AW').trim()
+                        };
+                    }).sort((a, b) => a.maxDist - b.maxDist);
+                }
+            }
+        } catch (e) {}
+        return window.DEFAULT_APPROACH_RULES.map(r => ({ ...r }));
+    };
+
+    window.getBunkerPreferredClub = function() {
+        const saved = localStorage.getItem('vibe_golf_bunker_club');
+        if (saved && saved.trim()) return saved.trim();
+        const swClub = (typeof myClubs !== 'undefined' && Array.isArray(myClubs))
+            ? myClubs.find(c => /SW|56|58|60|샌드|로브|웨지/i.test(c.name))
+            : null;
+        return swClub ? swClub.name : 'SW';
+    };
+
+    window.getPreferredClubKindOrder = function() {
+        try {
+            const raw = localStorage.getItem('vibe_golf_preferred_club_order');
+            if (raw) {
+                const arr = JSON.parse(raw);
+                const valid = ['WOOD', 'HYBRID', 'IRON'];
+                if (Array.isArray(arr) && arr.length > 0) {
+                    const cleaned = arr.filter(k => valid.includes(k));
+                    valid.forEach(k => { if (!cleaned.includes(k)) cleaned.push(k); });
+                    return cleaned;
+                }
+            }
+        } catch (e) {}
+        return ['WOOD', 'HYBRID', 'IRON'];
+    };
+
+    function _classifyClubGroup(clubName) {
+        const n = String(clubName || '').trim().toUpperCase();
+        if (!n) return 'OTHER';
+        if (typeof isDriver === 'function' && isDriver(clubName)) return 'DRIVER';
+        if (typeof isPutter === 'function' && isPutter(clubName)) return 'PUTTER';
+        if (n.includes('우드') || n.includes('WOOD') || /^(\d+)W$/.test(n) || n.includes('3W') || n.includes('5W') || n.includes('7W')) {
+            return 'WOOD';
+        }
+        if (n.includes('유틸') || n.includes('하이브리드') || n.includes('HYBRID') || n.includes('UT') || /^\d+H$/.test(n) || /^\d+U$/.test(n)) {
+            return 'HYBRID';
+        }
+        if (n.includes('웨지') || n.includes('WEDGE') || ['PW', 'AW', 'GW', 'SW', 'LW', '50', '52', '54', '56', '58', '60'].some(w => n.startsWith(w))) {
+            return 'WEDGE';
+        }
+        if (n.includes('아이언') || n.includes('IRON') || /^\d{1,2}I$/.test(n) || /^\d{1,2}번$/.test(n)) {
+            return 'IRON';
+        }
+        if (typeof categorizeClub === 'function') {
+            const cat = categorizeClub(clubName);
+            if (cat === 'Driver') return 'DRIVER';
+            if (cat === 'WoodLong') return 'WOOD';
+            if (cat === 'MidShort') return 'IRON';
+            if (cat === 'Wedge') return 'WEDGE';
+            if (cat === 'Putter') return 'PUTTER';
+        }
+        return 'OTHER';
+    }
+
+    function _getClubReferenceDistance(clubName) {
+        if (typeof getClubActualAvgDistance === 'function') {
+            const actual = parseFloat(getClubActualAvgDistance(clubName));
+            if (!isNaN(actual) && actual > 0) return actual;
+        }
+        if (typeof myClubs !== 'undefined' && Array.isArray(myClubs)) {
+            const found = myClubs.find(c => c.name === clubName);
+            if (found) {
+                const setD = parseFloat(found.distance);
+                if (!isNaN(setD) && setD > 0) return setD;
+            }
+        }
+        return null;
+    }
+
+    function _resolveConfiguredClubName(targetName, candidates) {
+        if (!targetName) return null;
+        const tNorm = String(targetName).trim().toLowerCase();
+        const exact = candidates.find(c => String(c.name || '').trim().toLowerCase() === tNorm);
+        if (exact) return exact.name;
+        const partial = candidates.find(c => String(c.name || '').toLowerCase().includes(tNorm) || tNorm.includes(String(c.name || '').toLowerCase()));
+        return partial ? partial.name : targetName;
+    }
+
+    function _getRankedFieldClubsByDistance(distM, options = {}) {
+        const d = parseFloat(distM) || 0;
+        const isFirstShot = !!options.isFirstShot;
+        const currentPar = parseInt(options.par, 10) || 4;
+        const landing = String(options.landing || '').trim();
+        const prefOrder = window.getPreferredClubKindOrder();
+        const kindRank = (grp) => {
+            const idx = prefOrder.indexOf(grp);
+            return idx === -1 ? 99 : idx;
+        };
+
+        const rawClubs = (typeof myClubs !== 'undefined' && Array.isArray(myClubs)) ? myClubs : [];
+        const fieldClubs = rawClubs
+            .filter(c => c && c.name && !(typeof isPutter === 'function' && isPutter(c.name)))
+            .map(c => {
+                const refDist = _getClubReferenceDistance(c.name);
+                const grp = _classifyClubGroup(c.name);
+                return {
+                    name: c.name,
+                    grp,
+                    refDist,
+                    diff: (refDist !== null && d > 0) ? Math.abs(refDist - d) : 9999
+                };
+            });
+
+        if (fieldClubs.length === 0) return [];
+
+        // 1) 벙커 라이일 때 설정된 벙커 클럽 최우선
+        const isBunkerShot = (typeof isBunker === 'function' && isBunker(landing)) || ['FWB', 'GRB'].includes(landing) || landing.includes('벙커');
+        if (isBunkerShot) {
+            const bClubTarget = window.getBunkerPreferredClub();
+            const matchedB = _resolveConfiguredClubName(bClubTarget, fieldClubs);
+            if (matchedB) {
+                const others = fieldClubs
+                    .filter(x => x.name !== matchedB)
+                    .sort((a, b) => (a.diff - b.diff) || (kindRank(a.grp) - kindRank(b.grp)));
+                const primaryObj = fieldClubs.find(x => x.name === matchedB) || { name: matchedB, grp: 'WEDGE', refDist: null, diff: 0 };
+                return [primaryObj, ...others];
+            }
+        }
+
+        // 2) 어프로치 3단계 규칙(예: 70m↓ AW, 50m↓ AW, 30m↓ SW) 우선 적용 (티샷 제외)
+        const isTeeShot = isFirstShot || (typeof isTee === 'function' && isTee(landing)) || landing === 'TEE' || landing === '티박스';
+        if (!isTeeShot && d > 0) {
+            const rules = window.getApproachRules(); // 오름차순 정렬됨
+            const matchedRule = rules.find(r => d <= r.maxDist);
+            if (matchedRule && matchedRule.club) {
+                const resolvedClub = _resolveConfiguredClubName(matchedRule.club, fieldClubs);
+                if (resolvedClub) {
+                    const primaryObj = fieldClubs.find(x => x.name === resolvedClub) || { name: resolvedClub, grp: 'WEDGE', refDist: null, diff: 0 };
+                    const others = fieldClubs
+                        .filter(x => x.name !== resolvedClub)
+                        .sort((a, b) => (a.diff - b.diff) || (kindRank(a.grp) - kindRank(b.grp)));
+                    return [primaryObj, ...others];
+                }
+            }
+        }
+
+        // 3) 파4/파5 첫 티샷이면 드라이버 우선 (단 200m+ 세컨/필드샷은 아래 2번째로 긴 클럽 규칙 적용)
+        if (isTeeShot && currentPar > 3 && !(d >= 200 && !isFirstShot)) {
+            const drObj = fieldClubs.find(x => x.grp === 'DRIVER');
+            if (drObj) {
+                const others = fieldClubs.filter(x => x.name !== drObj.name).sort((a, b) => (b.refDist || 0) - (a.refDist || 0));
+                return [drObj, ...others];
+            }
+        }
+
+        // 4) 200m 이상에서는 드라이버 제외하고 2번째로 긴 비거리 클럽 우선 추천
+        const withDist = fieldClubs.filter(x => x.refDist !== null && x.refDist > 0);
+        if (d >= 200 && withDist.length >= 2) {
+            const sortedByLong = [...withDist].sort((a, b) => (b.refDist - a.refDist) || (kindRank(a.grp) - kindRank(b.grp)));
+            const secondLongest = sortedByLong[1] || sortedByLong[0];
+            const rest = fieldClubs
+                .filter(x => x.name !== secondLongest.name)
+                .sort((a, b) => {
+                    if (a.grp === 'DRIVER' && d >= 200) return 1;
+                    if (b.grp === 'DRIVER' && d >= 200) return -1;
+                    return (a.diff - b.diff) || (kindRank(a.grp) - kindRank(b.grp));
+                });
+            return [secondLongest, ...rest];
+        }
+
+        // 5) 일반 거리: 평균 비거리에 가장 근접한 클럽 우선, 근접도(오차 4m 이내)가 비슷하면 선호 클럽군(우드/유틸/아이언) 순서
+        const sorted = [...fieldClubs].sort((a, b) => {
+            if (a.refDist === null && b.refDist === null) return kindRank(a.grp) - kindRank(b.grp);
+            if (a.refDist === null) return 1;
+            if (b.refDist === null) return -1;
+            const dDiff = Math.abs(a.diff - b.diff);
+            if (dDiff <= 4) {
+                const kr = kindRank(a.grp) - kindRank(b.grp);
+                if (kr !== 0) return kr;
+            }
+            return a.diff - b.diff;
+        });
+        return sorted;
+    }
+
+    window.pickSmartDefaultClubForShot = function(distM, options = {}) {
+        const ranked = _getRankedFieldClubsByDistance(distM, options);
+        return ranked.length > 0 ? ranked[0].name : null;
+    };
+
+    window.getTopRecommendedClubsByDistance = function(distM, options = {}) {
+        return _getRankedFieldClubsByDistance(distM, options).slice(0, 3);
+    };
+
     const PUTT_CAUSE_OPTIONS = [
         { v: 'LINE',  n: '🧭 라인(에임)' },
         { v: 'SWING', n: '🏌️ 스윙(밀/당)' },
@@ -789,6 +1001,14 @@ window.handleHoleDistanceChange = function() {
                 else defClub = myClubs.find(c => isDriver(c.name))?.name;
             }
             
+            if (!defClub || (!isPutter(defClub) && !isHoleIn(defClub) && !isConcede(defClub) && !isPenalty(defClub) && !isSpecialTee(defClub))) {
+                const smartClub = window.pickSmartDefaultClubForShot(defDist, {
+                    isFirst: isFirst,
+                    par: currentPar,
+                    landing: defaultLandOverride || (isFirst ? "TEE" : "FW")
+                });
+                if (smartClub) defClub = smartClub;
+            }
             if (!defClub) defClub = myClubs[0]?.name;
             
             const isDefFieldClub = !(isPutter(defClub) || isHoleIn(defClub) || isConcede(defClub) || isPenalty(defClub) || isSpecialTee(defClub));
@@ -964,6 +1184,19 @@ window.handleHoleDistanceChange = function() {
         const st = window.modalShotState;
         const isPt = isPutter(st.club) || isConcede(st.club) || isHoleIn(st.club);
         st.distance = isPt ? fromInputPutt(val, 2) : fromInputField(val, 1);
+        if (!isPt && !isHoleIn(st.club) && !isConcede(st.club) && !isPenalty(st.club) && !isSpecialTee(st.club) && !st.clubManuallyPicked) {
+            const bestClub = window.pickSmartDefaultClubForShot(st.distance, {
+                isFirst: st.isFirst,
+                par: parBoardData[currentHole] || 4,
+                landing: st.landing
+            });
+            if (bestClub && bestClub !== st.club) {
+                st.club = bestClub;
+                syncModalLieOptions();
+                renderModalUI();
+                return;
+            }
+        }
         renderModalPlaysLikeBar();
         renderModalCaddyInsight();
     };
@@ -977,12 +1210,24 @@ window.handleHoleDistanceChange = function() {
         } else {
             const curDisp = toDisplayField(st.distance, 0);
             st.distance = Math.max(0, fromInputField(Math.max(0, curDisp + val), 1));
+            if (!isHoleIn(st.club) && !isConcede(st.club) && !isPenalty(st.club) && !isSpecialTee(st.club) && !st.clubManuallyPicked) {
+                const bestClub = window.pickSmartDefaultClubForShot(st.distance, {
+                    isFirst: st.isFirst,
+                    par: parBoardData[currentHole] || 4,
+                    landing: st.landing
+                });
+                if (bestClub) {
+                    st.club = bestClub;
+                    syncModalLieOptions();
+                }
+            }
         }
         renderModalUI();
     }
     
-    window.setModalClub = function(c) {
+    window.setModalClub = function(c, isAutoPick = false) {
         window.modalShotState.club = c;
+        window.modalShotState.clubManuallyPicked = !isAutoPick;
         if (isHoleIn(c)) window.modalShotState.distance = 0;
         else if (isConcede(c)) window.modalShotState.distance = 1.0;
         
@@ -1025,7 +1270,22 @@ window.handleHoleDistanceChange = function() {
         syncModalLieOptions(); 
         renderModalUI(); 
     }
-    window.setModalLand = function(l) { window.modalShotState.landing = l; renderModalUI(); }
+    window.setModalLand = function(l) {
+        const st = window.modalShotState;
+        st.landing = l;
+        if (!isPutter(st.club) && !isHoleIn(st.club) && !isConcede(st.club) && !isPenalty(st.club) && !isSpecialTee(st.club) && !st.clubManuallyPicked) {
+            const bestClub = window.pickSmartDefaultClubForShot(st.distance, {
+                isFirst: st.isFirst,
+                par: parBoardData[currentHole] || 4,
+                landing: l
+            });
+            if (bestClub) {
+                st.club = bestClub;
+                syncModalLieOptions();
+            }
+        }
+        renderModalUI();
+    }
     window.setModalWindDir = function(w) { window.modalShotState.windDir = w; window.modalShotState.windTouched = true; renderModalUI(); }
     window.setModalUndul = function(u) { window.modalShotState.undulation = u; renderModalUI(); }
     window.setModalTargetMiss = function(tm) { window.modalShotState.targetMiss = tm; renderModalUI(); }
@@ -1464,26 +1724,50 @@ window.handleHoleDistanceChange = function() {
                     dRes.list.sort((a, b) => (b.cnt - a.cnt) || (b.succRate - a.succRate) || (a.deadCnt - b.deadCnt));
                 }
 
-                if (dRes.tot === 0) {
+                const smartRanked = _getRankedFieldClubsByDistance(curDist, {
+                    isFirst: st.isFirst,
+                    par: currentPar,
+                    landing: st.landing
+                });
+                const buildFallbackObj = (scObj) => {
+                    const hit = dRes.list.find(x => x.club === scObj.name);
+                    if (hit) return hit;
+                    return {
+                        club: scObj.name,
+                        cnt: 0,
+                        distSum: scObj.refDist ? scObj.refDist : 0,
+                        distCnt: scObj.refDist ? 1 : 0,
+                        lies: {},
+                        grHit: 0,
+                        fwHit: 0,
+                        deadCnt: 0,
+                        proxSum: 0,
+                        proxCnt: 0,
+                        tmCounts: {},
+                        tmTotal: 0,
+                        trajCounts: {},
+                        succRate: 0,
+                        isSmartSetting: true
+                    };
+                };
+
+                if (smartRanked.length === 0 && dRes.tot === 0) {
                     dh.innerHTML = `🎯 <span class="text-amber-300">[${scopeTag}]</span> 과거 선택 기록 없음`;
                     dt.innerHTML = `<div class="text-[9.5px] text-slate-400">해당 거리 구간의 과거 데이터가 아직 없습니다.</div>`;
                 } else {
-                    // 추천 TOP 2 선정: Top1(최다 사용) + Top2(고적중/고FIR 우선 또는 2순위)
                     const recs = [];
-                    const firstClub = dRes.list[0];
-                    recs.push({ item: firstClub, tag: 'Top1', isEff: false });
+                    const primarySmart = smartRanked[0] ? buildFallbackObj(smartRanked[0]) : dRes.list[0];
+                    recs.push({ item: primarySmart, tag: '추천1', isEff: false });
 
                     let hasHighEffSecond = false;
-                    if (dRes.list.length >= 2) {
-                        const others = dRes.list.slice(1);
-                        const multiOthers = others.filter(o => o.cnt >= 2);
-                        const pool = multiOthers.length > 0 ? multiOthers : others;
-                        const bestEff = [...pool].sort((a, b) => (b.succRate - a.succRate) || (b.cnt - a.cnt) || (a.deadCnt - b.deadCnt))[0];
-                        if (bestEff && bestEff.succRate > firstClub.succRate) {
-                            recs.push({ item: bestEff, tag: 'Top2', isEff: true });
-                            hasHighEffSecond = true;
-                        } else {
-                            recs.push({ item: others[0], tag: 'Top2', isEff: false });
+                    if (smartRanked.length >= 2) {
+                        const secondSmart = buildFallbackObj(smartRanked[1]);
+                        recs.push({ item: secondSmart, tag: '추천2', isEff: true });
+                        hasHighEffSecond = true;
+                    } else if (dRes.list.length >= 2) {
+                        const others = dRes.list.filter(x => x.club !== primarySmart.club);
+                        if (others.length > 0) {
+                            recs.push({ item: others[0], tag: '추천2', isEff: false });
                         }
                     }
 
