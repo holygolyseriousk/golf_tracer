@@ -744,16 +744,17 @@ window.handleHoleDistanceChange = function() {
     }
 
     function _getClubReferenceDistance(clubName) {
-        if (typeof getClubActualAvgDistance === 'function') {
-            const actual = parseFloat(getClubActualAvgDistance(clubName));
-            if (!isNaN(actual) && actual > 0) return actual;
-        }
+        // 클럽 세팅에서 직접 설정한 비거리 기준을 최우선으로 사용
         if (typeof myClubs !== 'undefined' && Array.isArray(myClubs)) {
             const found = myClubs.find(c => c.name === clubName);
             if (found) {
                 const setD = parseFloat(found.distance);
                 if (!isNaN(setD) && setD > 0) return setD;
             }
+        }
+        if (typeof getClubActualAvgDistance === 'function') {
+            const actual = parseFloat(getClubActualAvgDistance(clubName));
+            if (!isNaN(actual) && actual > 0) return actual;
         }
         return null;
     }
@@ -769,7 +770,7 @@ window.handleHoleDistanceChange = function() {
 
     function _getRankedFieldClubsByDistance(distM, options = {}) {
         const d = parseFloat(distM) || 0;
-        const isFirstShot = !!options.isFirstShot;
+        const isFirstShot = !!(options.isFirstShot || options.isFirst);
         const currentPar = parseInt(options.par, 10) || 4;
         const landing = String(options.landing || '').trim();
         const prefOrder = window.getPreferredClubKindOrder();
@@ -834,23 +835,32 @@ window.handleHoleDistanceChange = function() {
             }
         }
 
-        // 4) 200m 이상에서는 드라이버 제외하고 2번째로 긴 비거리 클럽 우선 추천
-        const withDist = fieldClubs.filter(x => x.refDist !== null && x.refDist > 0);
-        if (d >= 200 && withDist.length >= 2) {
-            const sortedByLong = [...withDist].sort((a, b) => (b.refDist - a.refDist) || (kindRank(a.grp) - kindRank(b.grp)));
-            const secondLongest = sortedByLong[1] || sortedByLong[0];
+        // 4) 200m 이상에서는 드라이버 제외하고 설정 비거리 기준 가장 긴(전체 2번째로 긴) 클럽 우선 추천
+        const nonDriverWithDist = fieldClubs.filter(x => x.grp !== 'DRIVER' && x.refDist !== null && x.refDist > 0);
+        if (d >= 200 && nonDriverWithDist.length > 0) {
+            const sortedNonDriver = [...nonDriverWithDist].sort((a, b) => {
+                const gap = Math.abs(b.refDist - a.refDist);
+                if (gap <= 4) {
+                    const kr = kindRank(a.grp) - kindRank(b.grp);
+                    if (kr !== 0) return kr;
+                }
+                return b.refDist - a.refDist;
+            });
+            const secondLongest = sortedNonDriver[0];
             const rest = fieldClubs
                 .filter(x => x.name !== secondLongest.name)
                 .sort((a, b) => {
-                    if (a.grp === 'DRIVER' && d >= 200) return 1;
-                    if (b.grp === 'DRIVER' && d >= 200) return -1;
+                    if (a.grp === 'DRIVER') return 1;
+                    if (b.grp === 'DRIVER') return -1;
                     return (a.diff - b.diff) || (kindRank(a.grp) - kindRank(b.grp));
                 });
             return [secondLongest, ...rest];
         }
 
-        // 5) 일반 거리: 평균 비거리에 가장 근접한 클럽 우선, 근접도(오차 4m 이내)가 비슷하면 선호 클럽군(우드/유틸/아이언) 순서
-        const sorted = [...fieldClubs].sort((a, b) => {
+        // 5) 일반 거리: 클럽 세팅 비거리에 가장 근접한 클럽 우선, 근접도(오차 4m 이내)가 비슷하면 선호 클럽군(우드/유틸/아이언) 순서
+        const poolStep5 = isTeeShot ? fieldClubs : fieldClubs.filter(x => x.grp !== 'DRIVER');
+        const targetPool = poolStep5.length > 0 ? poolStep5 : fieldClubs;
+        const sorted = [...targetPool].sort((a, b) => {
             if (a.refDist === null && b.refDist === null) return kindRank(a.grp) - kindRank(b.grp);
             if (a.refDist === null) return 1;
             if (b.refDist === null) return -1;
@@ -931,6 +941,7 @@ window.handleHoleDistanceChange = function() {
         window.modalShotState.shotOrder = priorValidShots.length;
         window.modalShotState.inheritedWindDir = inheritedWind;
         window.modalShotState.windTouched = false;
+        window.modalShotState.clubManuallyPicked = (idx >= 0);
         
         let defaultLandOverride = "";
         let defaultWindOverride = inheritedWind;
@@ -1001,9 +1012,12 @@ window.handleHoleDistanceChange = function() {
                 else defClub = myClubs.find(c => isDriver(c.name))?.name;
             }
             
+            if (overrideDist !== null && !isNaN(overrideDist)) {
+                defDist = overrideDist;
+            }
             if (!defClub || (!isPutter(defClub) && !isHoleIn(defClub) && !isConcede(defClub) && !isPenalty(defClub) && !isSpecialTee(defClub))) {
                 const smartClub = window.pickSmartDefaultClubForShot(defDist, {
-                    isFirst: isFirst,
+                    isFirstShot: isFirst,
                     par: currentPar,
                     landing: defaultLandOverride || (isFirst ? "TEE" : "FW")
                 });
@@ -1060,6 +1074,12 @@ window.handleHoleDistanceChange = function() {
                 const prevValidOrder = shots.slice(0, lastValidIdx).filter(x => x && !x.isMulligan).length;
                 const curPar = parBoardData[currentHole] || 4;
                 const prevIsPutt = isPutter(ps.club);
+                const prevDistNum = parseFloat(ps.distance) || 0;
+                const prevIsTee = (prevValidOrder === 0 || isTee(ps.landing) || ps.landing === '티박스');
+                const apprRules = (typeof window.getApproachRules === 'function') ? window.getApproachRules() : [];
+                const maxApprDist = apprRules.length > 0 ? Math.max(...apprRules.map(r => parseFloat(r.maxDist) || 0)) : 70;
+                const shouldDefaultPrevAP = !prevIsPutt && !prevIsTee && prevDistNum > 0 && prevDistNum <= maxApprDist && (!ps.trajectory || ps.trajectory === 'ST');
+                const prevTrajInit = shouldDefaultPrevAP ? 'AP' : (ps.trajectory || (prevIsPutt ? 'ST/FL' : 'ST'));
                 window.modalPrevShotState = {
                     prevIdx: lastValidIdx,
                     club: ps.club,
@@ -1067,7 +1087,7 @@ window.handleHoleDistanceChange = function() {
                     gpsDistance: parseFloat(ps.gpsDistance) || (gpsTraveledM && gpsTraveledM > 0 ? gpsTraveledM : 0),
                     isPutter: prevIsPutt,
                     isTeeMode: (!prevIsPutt && (prevValidOrder === 0 || isTee(ps.landing) || ps.landing === '티박스' || isDriver(ps.club)) && curPar > 3),
-                    trajectory: ps.trajectory || (prevIsPutt ? 'ST/FL' : 'ST'),
+                    trajectory: prevTrajInit,
                     targetMiss: ps.targetMiss || '',
                     shortSide: !!ps.shortSide,
                     puttResult: ps.puttResult || '',
