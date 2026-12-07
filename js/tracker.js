@@ -656,7 +656,8 @@ window.handleHoleDistanceChange = function() {
                 else if (o.v.startsWith('S')) cls = 'bg-blue-500 text-white border-blue-600 shadow-sm';
                 else cls = 'bg-purple-600 text-white border-purple-700 shadow-sm';
             }
-            return `<button type="button" onclick="${onclickFnName}('${o.v}')" class="py-1.5 px-1 border rounded-lg font-bold text-[10px] transition-all active:scale-95 ${cls}">${o.n}</button>`;
+            const szCls = window.isSeniorMode ? 'py-2.5 px-1.5 text-xs font-extrabold' : 'py-1.5 px-1 text-[10px] font-bold';
+            return `<button type="button" onclick="${onclickFnName}('${o.v}')" class="border rounded-lg transition-all active:scale-95 ${szCls} ${cls}">${o.n}</button>`;
         }).join('');
     }
 
@@ -672,7 +673,8 @@ window.handleHoleDistanceChange = function() {
             const cls = active
                 ? 'bg-indigo-600 text-white border-indigo-700 shadow-sm'
                 : 'bg-white text-gray-700 border-gray-200 hover:bg-indigo-50';
-            return `<button type="button" onclick="${onclickFnName}('${o.v}')" class="py-1.5 px-1 border rounded-lg font-bold text-[10px] transition-all active:scale-95 ${cls}">${o.n}</button>`;
+            const szCls = window.isSeniorMode ? 'py-2.5 px-1.5 text-xs font-extrabold' : 'py-1.5 px-1 text-[10px] font-bold';
+            return `<button type="button" onclick="${onclickFnName}('${o.v}')" class="border rounded-lg transition-all active:scale-95 ${szCls} ${cls}">${o.n}</button>`;
         }).join('');
     }
 
@@ -1765,7 +1767,8 @@ window.handleHoleDistanceChange = function() {
                                 else if (o.v === 'TL' || o.v === 'TR') cls = 'bg-red-600 text-white border-red-700 shadow-sm';
                                 else cls = 'bg-rose-500 text-white border-rose-600 shadow-sm';
                             }
-                            return `<button type="button" onclick="setPrevModalTargetMiss('${o.v}')" class="py-1 px-0.5 border rounded-lg font-bold text-[10px] transition-all active:scale-95 ${cls}">${o.n}</button>`;
+                            const szCls = window.isSeniorMode ? 'py-2.5 px-1 text-xs font-extrabold' : 'py-1 px-0.5 text-[10px] font-bold';
+                            return `<button type="button" onclick="setPrevModalTargetMiss('${o.v}')" class="border rounded-lg transition-all active:scale-95 ${szCls} ${cls}">${o.n}</button>`;
                         }).join('');
                     }
                     const prevPenCol = document.getElementById('modal-prev-penalty-col');
@@ -1891,7 +1894,8 @@ window.handleHoleDistanceChange = function() {
                         const cls = active
                             ? (w.v === '무' ? 'bg-slate-600 text-white border-slate-700 shadow-sm' : 'bg-sky-600 text-white border-sky-700 shadow-sm')
                             : 'bg-white text-gray-600 border-gray-200 hover:bg-sky-50';
-                        return `<button type="button" onclick="setModalWindDir('${w.v}')" class="py-1 px-0.5 border rounded-lg font-bold text-[10px] transition-all active:scale-95 ${cls}">${w.n}</button>`;
+                        const szCls = window.isSeniorMode ? 'py-2.5 px-1 text-xs font-extrabold' : 'py-1 px-0.5 text-[10px] font-bold';
+                        return `<button type="button" onclick="setModalWindDir('${w.v}')" class="border rounded-lg transition-all active:scale-95 ${szCls} ${cls}">${w.n}</button>`;
                     }).join('');
                 }
             }
@@ -1953,7 +1957,8 @@ window.handleHoleDistanceChange = function() {
                             else if (o.v === 'TL' || o.v === 'TR') cls = 'bg-red-600 text-white border-red-700 shadow-sm';
                             else cls = 'bg-rose-500 text-white border-rose-600 shadow-sm';
                         }
-                        return `<button type="button" onclick="setModalTargetMiss('${o.v}')" class="py-1 px-1 border rounded-lg font-bold text-[10px] transition-all active:scale-95 ${cls}">${o.n}</button>`;
+                        const szCls = window.isSeniorMode ? 'py-2.5 px-1.5 text-xs font-extrabold' : 'py-1 px-1 text-[10px] font-bold';
+                        return `<button type="button" onclick="setModalTargetMiss('${o.v}')" class="border rounded-lg transition-all active:scale-95 ${szCls} ${cls}">${o.n}</button>`;
                     }).join('');
                 }
             }
