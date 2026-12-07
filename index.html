@@ -1188,6 +1188,47 @@
                         OFF
                     </button>
                 </div>
+
+                <!-- 🎯 어프로치 거리별(3단계) · 벙커 클럽 · 선호 클럽군 설정 -->
+                <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-2.5 space-y-2">
+                    <div class="flex justify-between items-center">
+                        <span class="text-[10.5px] font-black text-emerald-950">🎯 어프로치 거리별 & 벙커 클럽 세팅</span>
+                        <span id="approach-rules-save-badge" class="text-[8.5px] font-bold text-emerald-700 bg-white border border-emerald-200 px-1.5 py-0.5 rounded-full">자동 반영</span>
+                    </div>
+                    <div class="space-y-1">
+                        <div class="grid grid-cols-3 gap-1.5 text-[10px]">
+                            <div class="flex items-center gap-1 bg-white border border-emerald-200 rounded-lg px-1.5 py-1">
+                                <input type="number" id="appr-rule-dist-0" min="1" max="150" onchange="saveApproachAndBunkerSettings()" class="w-11 text-center font-black text-emerald-800 bg-transparent outline-none">
+                                <span class="text-[9px] text-gray-400 font-bold">m↓</span>
+                                <select id="appr-rule-club-0" onchange="saveApproachAndBunkerSettings()" class="flex-1 min-w-0 font-black text-emerald-900 bg-transparent outline-none text-[10px]"></select>
+                            </div>
+                            <div class="flex items-center gap-1 bg-white border border-emerald-200 rounded-lg px-1.5 py-1">
+                                <input type="number" id="appr-rule-dist-1" min="1" max="150" onchange="saveApproachAndBunkerSettings()" class="w-11 text-center font-black text-emerald-800 bg-transparent outline-none">
+                                <span class="text-[9px] text-gray-400 font-bold">m↓</span>
+                                <select id="appr-rule-club-1" onchange="saveApproachAndBunkerSettings()" class="flex-1 min-w-0 font-black text-emerald-900 bg-transparent outline-none text-[10px]"></select>
+                            </div>
+                            <div class="flex items-center gap-1 bg-white border border-emerald-200 rounded-lg px-1.5 py-1">
+                                <input type="number" id="appr-rule-dist-2" min="1" max="150" onchange="saveApproachAndBunkerSettings()" class="w-11 text-center font-black text-emerald-800 bg-transparent outline-none">
+                                <span class="text-[9px] text-gray-400 font-bold">m↓</span>
+                                <select id="appr-rule-club-2" onchange="saveApproachAndBunkerSettings()" class="flex-1 min-w-0 font-black text-emerald-900 bg-transparent outline-none text-[10px]"></select>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 pt-1">
+                            <span class="text-[10px] font-black text-amber-900">🏖️ 벙커 우선 클럽</span>
+                            <select id="bunker-preferred-club-select" onchange="saveApproachAndBunkerSettings()" class="px-2.5 py-1 bg-white border border-amber-300 rounded-lg text-[10.5px] font-black text-amber-950 outline-none"></select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 🧭 추천 선호 클럽 종류 순서 (우드 / 유틸 / 아이언) -->
+                <div class="bg-sky-50/70 border border-sky-200 rounded-xl p-2.5 space-y-1.5">
+                    <div class="flex justify-between items-center">
+                        <span class="text-[10.5px] font-black text-sky-950">🧭 추천 선호 클럽군 순서</span>
+                        <span class="text-[8.5px] font-semibold text-sky-700">비거리 비슷할 때 우선순위</span>
+                    </div>
+                    <div id="preferred-club-kind-order-list" class="grid grid-cols-3 gap-1.5"></div>
+                </div>
+
                 <div class="grid grid-cols-3 gap-2">
                     <div>
                         <label class="block text-[9.5px] font-bold text-gray-400 mb-1">스탠스</label>
@@ -1645,6 +1686,10 @@
       <div class="bg-white p-5 rounded-2xl shadow-2xl w-full max-w-md space-y-3 relative max-h-[85vh] flex flex-col">
         <button onclick="closeSettingModal('modal-club')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 text-2xl font-black leading-none">&times;</button>
         <div class="flex justify-between items-center border-b pb-2"><h3 class="text-sm font-black text-gray-800">🏌️‍♂️ 내 클럽 세팅</h3><button onclick="addMyClub()" class="text-[10px] bg-slate-800 text-white px-2 py-1 rounded font-bold mr-6">+ 추가</button></div>
+        <div class="flex items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5">
+            <span class="text-[10px] font-black text-emerald-900">🎯 주로 쓰는 어프로치 클럽</span>
+            <select id="club-modal-main-approach" onchange="syncMainApproachFromClubModal(this.value)" class="px-2 py-1 bg-white border border-emerald-300 rounded text-[10.5px] font-black text-emerald-900 outline-none"></select>
+        </div>
         <p class="text-[9px] text-gray-400 font-semibold leading-tight">* 수정 후 창을 닫으면 자동 저장됩니다.<br>* 평균 거리는 누적 샷 데이터 기준으로 자동 계산(소수점 1자리)됩니다.</p>
         <div class="overflow-y-auto flex-1 border border-gray-200 rounded-lg w-full bg-white">
           <table class="w-full text-left text-xs table-fixed">
@@ -2003,6 +2048,141 @@
       window.applySeniorMode(window.isSeniorMode);
     });
     window.applySeniorMode(window.isSeniorMode);
+  </script>
+  <script>
+    (function() {
+      const KIND_META = {
+        WOOD:   { label: '우드',   icon: '🪵' },
+        HYBRID: { label: '유틸',   icon: '⚡' },
+        IRON:   { label: '아이언', icon: '🏌️' }
+      };
+
+      function getClubOptionNames() {
+        const names = [];
+        if (typeof myClubs !== 'undefined' && Array.isArray(myClubs)) {
+          myClubs.forEach(c => {
+            if (c && c.name && !(typeof isPutter === 'function' && isPutter(c.name))) {
+              names.push(c.name);
+            }
+          });
+        }
+        ['AW', 'SW', 'PW', 'GW', '52', '56', '60', '7I', '8I', '9I', '3W', '5W', '4UT'].forEach(d => {
+          if (!names.includes(d)) names.push(d);
+        });
+        return names;
+      }
+
+      window.renderApproachAndClubSettingsUI = function() {
+        const clubOpts = getClubOptionNames();
+        const rules = (typeof window.getApproachRules === 'function') ? window.getApproachRules() : [
+          { maxDist: 70, club: 'AW' }, { maxDist: 50, club: 'AW' }, { maxDist: 30, club: 'SW' }
+        ];
+
+        for (let i = 0; i < 3; i++) {
+          const dEl = document.getElementById(`appr-rule-dist-${i}`);
+          const cEl = document.getElementById(`appr-rule-club-${i}`);
+          const r = rules[i] || { maxDist: 50, club: 'AW' };
+          if (dEl) dEl.value = r.maxDist;
+          if (cEl) {
+            cEl.innerHTML = clubOpts.map(nm => `<option value="${nm}" ${nm === r.club ? 'selected' : ''}>${nm}</option>`).join('');
+            if (!clubOpts.includes(r.club)) {
+              const opt = document.createElement('option');
+              opt.value = r.club;
+              opt.innerText = r.club;
+              opt.selected = true;
+              cEl.appendChild(opt);
+            }
+          }
+        }
+
+        const bEl = document.getElementById('bunker-preferred-club-select');
+        const bCur = (typeof window.getBunkerPreferredClub === 'function') ? window.getBunkerPreferredClub() : 'SW';
+        if (bEl) {
+          bEl.innerHTML = clubOpts.map(nm => `<option value="${nm}" ${nm === bCur ? 'selected' : ''}>${nm}</option>`).join('');
+          if (!clubOpts.includes(bCur)) {
+            const opt = document.createElement('option');
+            opt.value = bCur;
+            opt.innerText = bCur;
+            opt.selected = true;
+            bEl.appendChild(opt);
+          }
+        }
+
+        const mainApprEl = document.getElementById('club-modal-main-approach');
+        if (mainApprEl) {
+          const curMain = (rules[0] && rules[0].club) || 'AW';
+          mainApprEl.innerHTML = clubOpts.map(nm => `<option value="${nm}" ${nm === curMain ? 'selected' : ''}>${nm}</option>`).join('');
+        }
+
+        const orderListEl = document.getElementById('preferred-club-kind-order-list');
+        if (orderListEl) {
+          const order = (typeof window.getPreferredClubKindOrder === 'function') ? window.getPreferredClubKindOrder() : ['WOOD', 'HYBRID', 'IRON'];
+          orderListEl.innerHTML = order.map((k, idx) => {
+            const m = KIND_META[k] || { label: k, icon: '⛳' };
+            return `<div class="flex items-center justify-between bg-white border border-sky-200 rounded-lg px-1.5 py-1.5 shadow-2xs">
+              <span class="text-[10px] font-black text-sky-950 truncate">${idx + 1}.${m.icon}${m.label}</span>
+              <div class="flex gap-0.5 shrink-0">
+                <button type="button" onclick="movePreferredClubKind(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="px-1 py-0.5 rounded bg-slate-100 hover:bg-sky-100 disabled:opacity-30 text-[9px] font-black">◀</button>
+                <button type="button" onclick="movePreferredClubKind(${idx}, 1)" ${idx === order.length - 1 ? 'disabled' : ''} class="px-1 py-0.5 rounded bg-slate-100 hover:bg-sky-100 disabled:opacity-30 text-[9px] font-black">▶</button>
+              </div>
+            </div>`;
+          }).join('');
+        }
+      };
+
+      window.saveApproachAndBunkerSettings = function() {
+        const nextRules = [0, 1, 2].map(i => {
+          const dVal = parseFloat(document.getElementById(`appr-rule-dist-${i}`)?.value);
+          const cVal = document.getElementById(`appr-rule-club-${i}`)?.value || 'AW';
+          return {
+            maxDist: (!isNaN(dVal) && dVal > 0) ? dVal : (window.DEFAULT_APPROACH_RULES?.[i]?.maxDist || 50),
+            club: cVal
+          };
+        }).sort((a, b) => a.maxDist - b.maxDist);
+        localStorage.setItem('vibe_golf_approach_rules', JSON.stringify(nextRules));
+
+        const bClub = document.getElementById('bunker-preferred-club-select')?.value;
+        if (bClub) localStorage.setItem('vibe_golf_bunker_club', bClub);
+
+        const badge = document.getElementById('approach-rules-save-badge');
+        if (badge) {
+          badge.innerText = '저장됨 ✓';
+          setTimeout(() => { if (badge) badge.innerText = '자동 반영'; }, 1200);
+        }
+        window.renderApproachAndClubSettingsUI();
+      };
+
+      window.syncMainApproachFromClubModal = function(clubVal) {
+        if (!clubVal) return;
+        const rules = (typeof window.getApproachRules === 'function') ? window.getApproachRules() : [
+          { maxDist: 70, club: 'AW' }, { maxDist: 50, club: 'AW' }, { maxDist: 30, club: 'SW' }
+        ];
+        if (rules[0]) rules[0].club = clubVal;
+        if (rules[1]) rules[1].club = clubVal;
+        localStorage.setItem('vibe_golf_approach_rules', JSON.stringify(rules));
+        window.renderApproachAndClubSettingsUI();
+      };
+
+      window.movePreferredClubKind = function(idx, delta) {
+        const order = (typeof window.getPreferredClubKindOrder === 'function') ? [...window.getPreferredClubKindOrder()] : ['WOOD', 'HYBRID', 'IRON'];
+        const targetIdx = idx + delta;
+        if (targetIdx < 0 || targetIdx >= order.length) return;
+        const tmp = order[idx];
+        order[idx] = order[targetIdx];
+        order[targetIdx] = tmp;
+        localStorage.setItem('vibe_golf_preferred_club_order', JSON.stringify(order));
+        window.renderApproachAndClubSettingsUI();
+      };
+
+      document.addEventListener('DOMContentLoaded', function() {
+        window.renderApproachAndClubSettingsUI();
+      });
+      setTimeout(function() {
+        if (typeof window.renderApproachAndClubSettingsUI === 'function') {
+          window.renderApproachAndClubSettingsUI();
+        }
+      }, 150);
+    })();
   </script>
 </body>
 </html>
