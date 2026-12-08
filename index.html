@@ -146,7 +146,7 @@
       }
       #stats-row-1 {
         display: grid !important;
-        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.35fr) minmax(0, 1.15fr) minmax(0, 1fr) !important;
+        grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.25fr) minmax(0, 0.9fr) minmax(0, 1.35fr) !important;
         gap: 0.5rem !important;
         align-items: stretch !important;
         width: 100% !important;
@@ -163,14 +163,23 @@
         align-items: stretch !important;
         width: 100% !important;
       }
+      /* 가로 모드에서는 옆에 최근 스코어 추이가 별도로 있으므로 dynamic-metrics-container 내 col-span-4 스코어 추이 카드는 숨기고 4개 지표 버튼만 2x2 배치 */
+      #stats-row-2 #dynamic-metrics-container > .col-span-4 {
+        display: none !important;
+      }
       #stats-row-2 #dynamic-metrics-container {
         display: grid !important;
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 0.35rem !important;
+        grid-auto-rows: minmax(0, 1fr) !important;
+        gap: 0.4rem !important;
       }
       #stats-row-2 #dynamic-metrics-container > * {
         min-width: 0 !important;
         padding: 0.35rem !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
       }
       #shared-trend-layer.hidden {
         display: none !important;
@@ -350,15 +359,14 @@
             </div>
           </div>
 
-          <div id="stats-jinx-container" class="p-2.5 rounded-xl border shadow-sm flex flex-col justify-between transition-colors bg-amber-50 border-amber-200 min-w-0">
-            <div class="flex justify-between items-start gap-1 min-w-0">
-              <h4 id="stats-jinx-title" class="text-[11px] font-black text-amber-800 truncate">🚨 징크스</h4>
-              <span id="stats-jinx-label" class="text-[8px] font-bold text-gray-500 bg-white px-1.5 py-0.5 rounded border border-amber-100 shrink-0">빠지면 평균</span>
+          <div id="stats-jinx-container" class="p-2.5 rounded-xl border shadow-sm flex justify-between items-center gap-2 transition-colors bg-amber-50 border-amber-200 min-w-0">
+            <div class="min-w-0 flex-1">
+              <h4 id="stats-jinx-title" class="text-[11.5px] font-black text-amber-800 truncate">🚨 나의 벙커 징크스</h4>
+              <p id="stats-jinx-desc" class="text-[8.5px] font-semibold mt-0.5 tracking-tight text-amber-700 leading-snug break-keep">벙커 진입 홀 vs 미진입 홀 스코어 차이</p>
             </div>
-            <p id="stats-jinx-desc" class="text-[8.5px] font-semibold mt-0.5 tracking-tight text-amber-700 truncate">벙커 진입 홀 vs 미진입 홀</p>
-            <div id="stats-jinx-val-box" class="mt-1 bg-white px-2 py-1 rounded shadow-sm border border-amber-100 flex items-center justify-between">
-              <span class="text-[8.5px] font-bold text-gray-400">차이</span>
-              <span id="stats-jinx-value" class="text-xs font-black text-red-600 leading-none">-- 타</span>
+            <div id="stats-jinx-val-box" class="text-right bg-white px-2 py-1.5 rounded-lg shadow-sm border border-amber-100 shrink-0">
+              <span id="stats-jinx-label" class="text-[8.5px] font-bold text-gray-500 block leading-tight whitespace-nowrap">빠지면 평균</span>
+              <span id="stats-jinx-value" class="text-sm font-black text-red-600 leading-none whitespace-nowrap">-- 타</span>
             </div>
           </div>
         </div>
