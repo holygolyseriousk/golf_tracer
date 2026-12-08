@@ -145,7 +145,9 @@
         grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
       }
 
-      /* 2) 정밀분석 탭 가로 모드: SG(좌상) / 타수절감 시뮬레이션(우상) / 디케이드 탄착군(좌하) / 타이거5(우하) */
+      /* 2) 정밀분석 탭 가로 모드:
+           [1행] 클럽별 타수 득실(좌) / 디케이드 탄착군(우)
+           [2행] 타수 절감 시뮬레이션(좌) / 타이거 5(우) */
       #precision-dashboard-content {
         display: grid !important;
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -156,21 +158,21 @@
         grid-column: 1 !important;
         grid-row: 1 !important;
       }
-      #precision-dashboard-content > #stats-saving-sim-card {
-        grid-column: 2 !important;
-        grid-row: 1 !important;
-      }
       #precision-dashboard-content > #stats-decade-card {
         display: contents !important;
       }
       #decade-dispersion-pane {
-        grid-column: 1 !important;
-        grid-row: 2 !important;
+        grid-column: 2 !important;
+        grid-row: 1 !important;
         background: #ffffff !important;
         padding: 0.75rem !important;
         border-radius: 0.75rem !important;
         border: 1px solid #e5e7eb !important;
         box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+      }
+      #precision-dashboard-content > #stats-saving-sim-card {
+        grid-column: 1 !important;
+        grid-row: 2 !important;
       }
       #tiger5-landscape-pane {
         grid-column: 2 !important;
@@ -265,21 +267,21 @@
         grid-column: 1 !important;
         grid-row: 1 !important;
       }
-      #precision-dashboard-content > #stats-saving-sim-card {
-        grid-column: 2 !important;
-        grid-row: 1 !important;
-      }
       #precision-dashboard-content > #stats-decade-card {
         display: contents !important;
       }
       #decade-dispersion-pane {
-        grid-column: 1 !important;
-        grid-row: 2 !important;
+        grid-column: 2 !important;
+        grid-row: 1 !important;
         background: #ffffff !important;
         padding: 0.85rem !important;
         border-radius: 0.75rem !important;
         border: 1px solid #e5e7eb !important;
         box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+      }
+      #precision-dashboard-content > #stats-saving-sim-card {
+        grid-column: 1 !important;
+        grid-row: 2 !important;
       }
       #tiger5-landscape-pane {
         grid-column: 2 !important;
