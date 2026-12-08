@@ -1103,25 +1103,96 @@
         </div>
       </div>
 
-      <div id="tab-settings" class="tab-content hidden space-y-4 w-full">
+      <div id="tab-settings" class="tab-content hidden space-y-3.5 w-full">
         <div class="flex justify-between items-center px-1 gap-1">
           <h2 class="text-sm font-black text-gray-700 tracking-wide flex items-center gap-1">⚙️ 앱 및 골프 설정</h2>
           <span id="settings-db-status-badge" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">💾 IndexedDB 확인중...</span>
         </div>
-        
-        <div class="grid grid-cols-2 gap-3 w-full px-1">
-          <button onclick="openSettingModal('modal-backup')" class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 flex flex-col items-center justify-center gap-2 hover:bg-emerald-50 hover:border-emerald-400 transition-all">
-            <span class="text-2xl">💾</span><span class="text-[10px] font-black text-gray-700 mt-1">스코어데이터 백업/복원</span>
+
+        <!-- 최상단 세그먼트 스위치: 일반 모드 | 이지 모드 -->
+        <div class="px-1 w-full">
+          <div class="bg-white p-3 rounded-xl shadow-sm border border-gray-200 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-black text-gray-800 flex items-center gap-1">🎛️ 화면 · 입력 모드</div>
+              <div id="easy-mode-desc" class="text-[9.5px] text-gray-500 font-semibold leading-tight mt-0.5 break-keep">현재 일반 모드 (큰 글씨·편안한 입력을 원할 때 이지 모드)</div>
+            </div>
+            <div role="group" aria-label="모드 선택" class="relative grid grid-cols-2 bg-slate-100 p-1 rounded-full border border-slate-200 shrink-0 w-[138px]">
+              <button type="button" id="seg-mode-normal" onclick="setEasyModeState(false)" class="py-1.5 px-2 rounded-full text-[10.5px] font-black transition-all bg-emerald-600 text-white shadow-sm">
+                일반
+              </button>
+              <button type="button" id="seg-mode-easy" onclick="setEasyModeState(true)" class="py-1.5 px-2 rounded-full text-[10.5px] font-black transition-all text-slate-600 hover:text-slate-900">
+                이지
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 상단 3열 아이콘: 스코어 백업/복원 · 골프장 백업/복원 · 골프장 등록 관리 -->
+        <div class="grid grid-cols-3 gap-2.5 w-full px-1">
+          <button type="button" onclick="openSettingModal('modal-backup')" class="bg-white py-3.5 px-2 rounded-xl shadow-sm border border-gray-200 flex flex-col items-center justify-center gap-1.5 hover:bg-emerald-50 hover:border-emerald-400 active:scale-95 transition-all">
+            <span class="text-2xl leading-none">💾</span>
+            <span class="text-[10px] font-black text-gray-700 text-center leading-tight break-keep">스코어<br>백업/복원</span>
           </button>
-          <button onclick="openSettingModal('modal-course-json')" class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 flex flex-col items-center justify-center gap-2 hover:bg-emerald-50 hover:border-emerald-400 transition-all">
-            <span class="text-2xl">🗺️</span><span class="text-[10px] font-black text-gray-700 mt-1">골프장 데이터 백업/복원</span>
+          <button type="button" onclick="openSettingModal('modal-course-json')" class="bg-white py-3.5 px-2 rounded-xl shadow-sm border border-gray-200 flex flex-col items-center justify-center gap-1.5 hover:bg-emerald-50 hover:border-emerald-400 active:scale-95 transition-all">
+            <span class="text-2xl leading-none">🗺️</span>
+            <span class="text-[10px] font-black text-gray-700 text-center leading-tight break-keep">골프장<br>백업/복원</span>
           </button>
-          <button onclick="openCourseManageModal()" class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 flex flex-col items-center justify-center gap-2 hover:bg-emerald-50 hover:border-emerald-400 transition-all">
-            <span class="text-2xl">⛳</span><span class="text-[10px] font-black text-gray-700 mt-1">골프장 등록 관리</span>
+          <button type="button" onclick="openCourseManageModal()" class="bg-white py-3.5 px-2 rounded-xl shadow-sm border border-gray-200 flex flex-col items-center justify-center gap-1.5 hover:bg-emerald-50 hover:border-emerald-400 active:scale-95 transition-all">
+            <span class="text-2xl leading-none">⛳</span>
+            <span class="text-[10px] font-black text-gray-700 text-center leading-tight break-keep">골프장<br>등록 관리</span>
           </button>
-          <button onclick="openSettingModal('modal-club'); if(window.renderApproachAndClubSettingsUI) renderApproachAndClubSettingsUI();" class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 flex flex-col items-center justify-center gap-2 hover:bg-emerald-50 hover:border-emerald-400 transition-all">
-            <span class="text-2xl">🏌️‍♂️</span><span class="text-[10px] font-black text-gray-700 mt-1">클럽 세팅</span>
-          </button>
+        </div>
+
+        <!-- 🏌️ 플레이어 세팅 카드 (1행: 스탠스/단위/기본티위치 · 2행: 내 클럽세팅 / 어프로치·벙커 / 선호클럽 모달 버튼) -->
+        <div class="px-1 w-full">
+          <div class="bg-white p-3.5 rounded-xl shadow-sm border border-gray-200 space-y-3">
+            <div>
+              <h3 class="text-xs font-black text-gray-700 flex items-center gap-1">🏌️ 플레이어 세팅</h3>
+              <p class="text-[9px] text-gray-400 leading-tight break-keep mt-0.5">기본 플레이 정보와 클럽·어프로치·선호 클럽군을 설정합니다.</p>
+            </div>
+
+            <!-- 1행: 스탠스 · 단위 · 기본 티위치 -->
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[9.5px] font-bold text-gray-400 mb-1">스탠스</label>
+                <select id="setting-stance" onchange="changeStance(this.value)" class="w-full p-2 border border-blue-200 rounded-lg text-xs bg-blue-50 font-black text-blue-800 outline-none">
+                  <option value="Left">좌타</option>
+                  <option value="Right">우타</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[9.5px] font-bold text-gray-400 mb-1">단위</label>
+                <select id="setting-unit" onchange="changePlayerUnit(this.value)" class="w-full p-2 border border-emerald-200 rounded-lg text-xs bg-emerald-50 font-black text-emerald-800 outline-none">
+                  <option value="m">m (미터)</option>
+                  <option value="yd">yd / ft</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[9.5px] font-bold text-gray-400 mb-1">기본 티위치</label>
+                <select id="setting-default-tee" onchange="changeDefaultTee(this.value)" class="w-full p-2 border border-slate-300 rounded-lg text-xs bg-slate-100 font-black text-slate-800 outline-none">
+                  <option value="Black">⚫ 백티</option>
+                  <option value="White" selected>⚪ 레귤러</option>
+                  <option value="Red">🔴 프론트</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 2행: 내 클럽세팅 · 어프로치·벙커 · 선호클럽 모달 버튼 3열 -->
+            <div class="grid grid-cols-3 gap-2 pt-1 border-t border-gray-100">
+              <button type="button" onclick="openSettingModal('modal-club'); if(window.renderApproachAndClubSettingsUI) renderApproachAndClubSettingsUI();" class="bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 active:scale-95 py-2.5 px-1.5 rounded-xl flex flex-col items-center justify-center gap-1 transition-all">
+                <span class="text-lg leading-none">🏌️‍♂️</span>
+                <span class="text-[10px] font-black text-slate-800 text-center leading-tight break-keep">내 클럽세팅</span>
+              </button>
+              <button type="button" onclick="openApproachBunkerModal()" class="bg-emerald-50/70 hover:bg-emerald-100/80 border border-emerald-200 hover:border-emerald-400 active:scale-95 py-2.5 px-1.5 rounded-xl flex flex-col items-center justify-center gap-1 transition-all">
+                <span class="text-lg leading-none">🎯</span>
+                <span class="text-[10px] font-black text-emerald-950 text-center leading-tight break-keep">어프로치·벙커</span>
+              </button>
+              <button type="button" onclick="openPreferredKindModal()" class="bg-sky-50/70 hover:bg-sky-100/80 border border-sky-200 hover:border-sky-400 active:scale-95 py-2.5 px-1.5 rounded-xl flex flex-col items-center justify-center gap-1 transition-all">
+                <span class="text-lg leading-none">🧭</span>
+                <span class="text-[10px] font-black text-sky-950 text-center leading-tight break-keep">선호 클럽군</span>
+              </button>
+            </div>
+          </div>
         </div>
 
         <!-- 🏌️‍♂️ 연습모드 섹션 -->
@@ -1171,92 +1242,7 @@
           </div>
         </div>
 
-        <div class="px-1 w-full mt-4">
-            <div class="bg-white p-3.5 rounded-xl shadow-sm border border-gray-200 space-y-2.5">
-                <div class="flex justify-between items-start gap-2">
-                    <div>
-                        <h3 class="text-[11px] font-black text-gray-700 flex items-center gap-1">🏌️ 플레이어 세팅</h3>
-                        <p class="text-[9px] text-gray-500 leading-tight break-keep mt-0.5">스탠스·거리 단위·기본 티위치 및 큰 글씨(시니어) 모드를 설정합니다.</p>
-                    </div>
-                </div>
-                <div class="flex items-center justify-between gap-2 bg-amber-50/80 border border-amber-200 rounded-xl px-3 py-2">
-                    <div class="min-w-0">
-                        <div class="text-[11px] font-black text-amber-950 flex items-center gap-1">👓 큰 글씨 (시니어) 모드</div>
-                        <div class="text-[9px] text-amber-800/90 leading-tight break-keep">분석 내용은 그대로 유지하고 입력 버튼과 전체 글씨를 크게 키웁니다.</div>
-                    </div>
-                    <button type="button" id="btn-toggle-senior-mode" onclick="toggleSeniorMode()" class="px-3 py-1.5 rounded-lg text-[10.5px] font-black border transition-all shrink-0 bg-white text-gray-600 border-gray-300">
-                        OFF
-                    </button>
-                </div>
-
-                <!-- 🎯 어프로치 거리별(3단계) · 벙커 클럽 · 선호 클럽군 설정 -->
-                <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-2.5 space-y-2">
-                    <div class="flex justify-between items-center">
-                        <span class="text-[10.5px] font-black text-emerald-950">🎯 어프로치 거리별 & 벙커 클럽 세팅</span>
-                        <span id="approach-rules-save-badge" class="text-[8.5px] font-bold text-emerald-700 bg-white border border-emerald-200 px-1.5 py-0.5 rounded-full">자동 반영</span>
-                    </div>
-                    <div class="space-y-1">
-                        <div class="grid grid-cols-3 gap-1.5 text-[10px]">
-                            <div class="flex items-center gap-1 bg-white border border-emerald-200 rounded-lg px-1.5 py-1">
-                                <input type="number" id="appr-rule-dist-0" min="1" max="150" onchange="saveApproachAndBunkerSettings()" class="w-11 text-center font-black text-emerald-800 bg-transparent outline-none">
-                                <span class="text-[9px] text-gray-400 font-bold">m↓</span>
-                                <select id="appr-rule-club-0" onchange="saveApproachAndBunkerSettings()" class="flex-1 min-w-0 font-black text-emerald-900 bg-transparent outline-none text-[10px]"></select>
-                            </div>
-                            <div class="flex items-center gap-1 bg-white border border-emerald-200 rounded-lg px-1.5 py-1">
-                                <input type="number" id="appr-rule-dist-1" min="1" max="150" onchange="saveApproachAndBunkerSettings()" class="w-11 text-center font-black text-emerald-800 bg-transparent outline-none">
-                                <span class="text-[9px] text-gray-400 font-bold">m↓</span>
-                                <select id="appr-rule-club-1" onchange="saveApproachAndBunkerSettings()" class="flex-1 min-w-0 font-black text-emerald-900 bg-transparent outline-none text-[10px]"></select>
-                            </div>
-                            <div class="flex items-center gap-1 bg-white border border-emerald-200 rounded-lg px-1.5 py-1">
-                                <input type="number" id="appr-rule-dist-2" min="1" max="150" onchange="saveApproachAndBunkerSettings()" class="w-11 text-center font-black text-emerald-800 bg-transparent outline-none">
-                                <span class="text-[9px] text-gray-400 font-bold">m↓</span>
-                                <select id="appr-rule-club-2" onchange="saveApproachAndBunkerSettings()" class="flex-1 min-w-0 font-black text-emerald-900 bg-transparent outline-none text-[10px]"></select>
-                            </div>
-                        </div>
-                        <div class="flex items-center justify-between gap-2 pt-1">
-                            <span class="text-[10px] font-black text-amber-900">🏖️ 벙커 우선 클럽</span>
-                            <select id="bunker-preferred-club-select" onchange="saveApproachAndBunkerSettings()" class="px-2.5 py-1 bg-white border border-amber-300 rounded-lg text-[10.5px] font-black text-amber-950 outline-none"></select>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 🧭 추천 선호 클럽 종류 순서 (우드 / 유틸 / 아이언) -->
-                <div class="bg-sky-50/70 border border-sky-200 rounded-xl p-2.5 space-y-1.5">
-                    <div class="flex justify-between items-center">
-                        <span class="text-[10.5px] font-black text-sky-950">🧭 추천 선호 클럽군 순서</span>
-                        <span class="text-[8.5px] font-semibold text-sky-700">비거리 비슷할 때 우선순위</span>
-                    </div>
-                    <div id="preferred-club-kind-order-list" class="grid grid-cols-3 gap-1.5"></div>
-                </div>
-
-                <div class="grid grid-cols-3 gap-2">
-                    <div>
-                        <label class="block text-[9.5px] font-bold text-gray-400 mb-1">스탠스</label>
-                        <select id="setting-stance" onchange="changeStance(this.value)" class="w-full p-2 border border-blue-200 rounded-lg text-xs bg-blue-50 font-black text-blue-800 outline-none">
-                            <option value="Left">좌타</option>
-                            <option value="Right">우타</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-[9.5px] font-bold text-gray-400 mb-1">단위</label>
-                        <select id="setting-unit" onchange="changePlayerUnit(this.value)" class="w-full p-2 border border-emerald-200 rounded-lg text-xs bg-emerald-50 font-black text-emerald-800 outline-none">
-                            <option value="m">m (미터)</option>
-                            <option value="yd">yd / ft</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-[9.5px] font-bold text-gray-400 mb-1">티위치</label>
-                        <select id="setting-default-tee" onchange="changeDefaultTee(this.value)" class="w-full p-2 border border-slate-300 rounded-lg text-xs bg-slate-100 font-black text-slate-800 outline-none">
-                            <option value="Black">⚫ 백티</option>
-                            <option value="White" selected>⚪ 레귤러</option>
-                            <option value="Red">🔴 프론트</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="p-4 mt-4 w-full">
+        <div class="p-4 mt-2 w-full">
           <button onclick="resetApp()" class="w-full bg-red-50 border border-red-200 text-red-500 font-bold py-3 rounded-xl shadow-sm active:bg-red-100 transition-colors">
             🚨 모든 데이터 초기화 (복구 불가)
           </button>
@@ -2022,32 +2008,71 @@
   <script src="./js/analytics.js?v=8.0"></script>
   <script src="./js/app.js?v=8.0"></script>
   <script>
-    window.isSeniorMode = localStorage.getItem('vibe_golf_senior_mode') === '1';
-    window.applySeniorMode = function(enabled) {
-      window.isSeniorMode = !!enabled;
+    window.isEasyMode = localStorage.getItem('vibe_golf_easy_mode') === '1';
+    window.isSeniorMode = window.isEasyMode;
+
+    window.applyEasyMode = function(enabled) {
+      window.isEasyMode = !!enabled;
+      window.isSeniorMode = window.isEasyMode;
       if (document.body) {
-        document.body.classList.toggle('senior-mode', window.isSeniorMode);
+        document.body.classList.toggle('senior-mode', window.isEasyMode);
+        document.body.classList.toggle('easy-mode', window.isEasyMode);
       }
-      const btn = document.getElementById('btn-toggle-senior-mode');
-      if (btn) {
-        if (window.isSeniorMode) {
-          btn.innerText = 'ON (켜짐)';
-          btn.className = 'px-3 py-1.5 rounded-lg text-[10.5px] font-black border transition-all shrink-0 bg-emerald-600 text-white border-emerald-700 shadow-sm';
+      const btnNormal = document.getElementById('seg-mode-normal');
+      const btnEasy = document.getElementById('seg-mode-easy');
+      const descEl = document.getElementById('easy-mode-desc');
+      if (btnNormal && btnEasy) {
+        if (window.isEasyMode) {
+          btnNormal.className = 'py-1.5 px-2 rounded-full text-[10.5px] font-black transition-all text-slate-600 hover:text-slate-900';
+          btnEasy.className = 'py-1.5 px-2 rounded-full text-[10.5px] font-black transition-all bg-emerald-600 text-white shadow-sm';
         } else {
-          btn.innerText = 'OFF';
-          btn.className = 'px-3 py-1.5 rounded-lg text-[10.5px] font-black border transition-all shrink-0 bg-white text-gray-600 border-gray-300';
+          btnNormal.className = 'py-1.5 px-2 rounded-full text-[10.5px] font-black transition-all bg-emerald-600 text-white shadow-sm';
+          btnEasy.className = 'py-1.5 px-2 rounded-full text-[10.5px] font-black transition-all text-slate-600 hover:text-slate-900';
         }
       }
+      if (descEl) {
+        descEl.innerText = window.isEasyMode
+          ? '이지 모드 켜짐 · 큰 글씨와 큼직한 터치 버튼 적용 중'
+          : '현재 일반 모드 · 큰 글씨·편안한 터치를 원할 때 이지 선택';
+      }
     };
+
+    window.setEasyModeState = function(enabled) {
+      localStorage.setItem('vibe_golf_easy_mode', enabled ? '1' : '0');
+      window.applyEasyMode(enabled);
+    };
+
+    window.applySeniorMode = window.applyEasyMode;
     window.toggleSeniorMode = function() {
-      const next = !window.isSeniorMode;
-      localStorage.setItem('vibe_golf_senior_mode', next ? '1' : '0');
-      window.applySeniorMode(next);
+      window.setEasyModeState(!window.isEasyMode);
     };
+
+    window.openApproachBunkerModal = function() {
+      if (typeof window.renderApproachAndClubSettingsUI === 'function') {
+        window.renderApproachAndClubSettingsUI();
+      }
+      if (typeof openSettingModal === 'function') {
+        openSettingModal('modal-approach-bunker');
+      } else {
+        document.getElementById('modal-approach-bunker')?.classList.remove('hidden');
+      }
+    };
+
+    window.openPreferredKindModal = function() {
+      if (typeof window.renderApproachAndClubSettingsUI === 'function') {
+        window.renderApproachAndClubSettingsUI();
+      }
+      if (typeof openSettingModal === 'function') {
+        openSettingModal('modal-preferred-kind');
+      } else {
+        document.getElementById('modal-preferred-kind')?.classList.remove('hidden');
+      }
+    };
+
     document.addEventListener('DOMContentLoaded', function() {
-      window.applySeniorMode(window.isSeniorMode);
+      window.applyEasyMode(window.isEasyMode);
     });
-    window.applySeniorMode(window.isSeniorMode);
+    window.applyEasyMode(window.isEasyMode);
   </script>
   <script>
     (function() {
@@ -2066,7 +2091,6 @@
             }
           });
         }
-        // 등록된 클럽이 하나도 없을 때만 최소 기본값 표시
         if (names.length === 0) {
           ['AW', 'SW', 'PW'].forEach(d => names.push(d));
         }
@@ -2122,11 +2146,14 @@
           const order = (typeof window.getPreferredClubKindOrder === 'function') ? window.getPreferredClubKindOrder() : ['WOOD', 'HYBRID', 'IRON'];
           orderListEl.innerHTML = order.map((k, idx) => {
             const m = KIND_META[k] || { label: k, icon: '⛳' };
-            return `<div class="flex items-center justify-between bg-white border border-sky-200 rounded-lg px-1.5 py-1.5 shadow-2xs">
-              <span class="text-[10px] font-black text-sky-950 truncate">${idx + 1}.${m.icon}${m.label}</span>
-              <div class="flex gap-0.5 shrink-0">
-                <button type="button" onclick="movePreferredClubKind(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="px-1 py-0.5 rounded bg-slate-100 hover:bg-sky-100 disabled:opacity-30 text-[9px] font-black">◀</button>
-                <button type="button" onclick="movePreferredClubKind(${idx}, 1)" ${idx === order.length - 1 ? 'disabled' : ''} class="px-1 py-0.5 rounded bg-slate-100 hover:bg-sky-100 disabled:opacity-30 text-[9px] font-black">▶</button>
+            return `<div class="flex items-center justify-between bg-sky-50/70 border border-sky-200 rounded-xl px-3 py-2.5">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="px-2 py-0.5 rounded-full bg-sky-600 text-white text-[10px] font-black shrink-0">${idx + 1}순위</span>
+                <span class="text-xs font-black text-sky-950 truncate">${m.icon} ${m.label}</span>
+              </div>
+              <div class="flex gap-1.5 shrink-0">
+                <button type="button" onclick="movePreferredClubKind(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg bg-white border border-sky-200 hover:bg-sky-100 disabled:opacity-30 text-xs font-black text-sky-900">▲</button>
+                <button type="button" onclick="movePreferredClubKind(${idx}, 1)" ${idx === order.length - 1 ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg bg-white border border-sky-200 hover:bg-sky-100 disabled:opacity-30 text-xs font-black text-sky-900">▼</button>
               </div>
             </div>`;
           }).join('');
@@ -2187,5 +2214,76 @@
       }, 150);
     })();
   </script>
+
+    <!-- 🎯 어프로치 거리별(3단계) & 벙커 클럽 설정 모달 -->
+    <div id="modal-approach-bunker" class="hidden fixed inset-0 bg-black/60 z-[105] flex items-center justify-center p-4">
+      <div class="bg-white p-5 rounded-2xl shadow-2xl w-full max-w-md space-y-4 relative">
+        <button type="button" onclick="closeSettingModal('modal-approach-bunker')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 text-2xl font-black leading-none">&times;</button>
+        <div class="border-b pb-2 pr-6">
+          <h3 class="text-sm font-black text-gray-800 flex items-center gap-1">🎯 어프로치 거리별 & 벙커 클럽 설정</h3>
+          <p class="text-[10px] text-gray-400 font-semibold mt-0.5">해당 거리·벙커 상황에서 우선 세팅할 내 클럽을 지정합니다.</p>
+        </div>
+
+        <div class="space-y-2.5">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-black text-emerald-900">어프로치 거리 3단계</span>
+            <span id="approach-rules-save-badge" class="text-[9.5px] font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">자동 반영</span>
+          </div>
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2 bg-emerald-50/70 border border-emerald-200 rounded-xl px-3 py-2">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10.5px] font-black text-emerald-800">1단계</span>
+                <input type="number" id="appr-rule-dist-0" min="1" max="150" onchange="saveApproachAndBunkerSettings()" class="w-16 px-2 py-1 bg-white border border-emerald-300 rounded-lg text-center text-xs font-black text-emerald-900 outline-none">
+                <span class="text-xs font-bold text-gray-500">m 이하</span>
+              </div>
+              <select id="appr-rule-club-0" onchange="saveApproachAndBunkerSettings()" class="px-3 py-1.5 bg-white border border-emerald-300 rounded-lg text-xs font-black text-emerald-950 outline-none min-w-[96px]"></select>
+            </div>
+            <div class="flex items-center justify-between gap-2 bg-emerald-50/70 border border-emerald-200 rounded-xl px-3 py-2">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10.5px] font-black text-emerald-800">2단계</span>
+                <input type="number" id="appr-rule-dist-1" min="1" max="150" onchange="saveApproachAndBunkerSettings()" class="w-16 px-2 py-1 bg-white border border-emerald-300 rounded-lg text-center text-xs font-black text-emerald-900 outline-none">
+                <span class="text-xs font-bold text-gray-500">m 이하</span>
+              </div>
+              <select id="appr-rule-club-1" onchange="saveApproachAndBunkerSettings()" class="px-3 py-1.5 bg-white border border-emerald-300 rounded-lg text-xs font-black text-emerald-950 outline-none min-w-[96px]"></select>
+            </div>
+            <div class="flex items-center justify-between gap-2 bg-emerald-50/70 border border-emerald-200 rounded-xl px-3 py-2">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10.5px] font-black text-emerald-800">3단계</span>
+                <input type="number" id="appr-rule-dist-2" min="1" max="150" onchange="saveApproachAndBunkerSettings()" class="w-16 px-2 py-1 bg-white border border-emerald-300 rounded-lg text-center text-xs font-black text-emerald-900 outline-none">
+                <span class="text-xs font-bold text-gray-500">m 이하</span>
+              </div>
+              <select id="appr-rule-club-2" onchange="saveApproachAndBunkerSettings()" class="px-3 py-1.5 bg-white border border-emerald-300 rounded-lg text-xs font-black text-emerald-950 outline-none min-w-[96px]"></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-gray-100 flex items-center justify-between gap-2 bg-amber-50/80 border border-amber-200 rounded-xl px-3 py-2.5">
+          <span class="text-xs font-black text-amber-950">🏖️ 벙커 우선 클럽</span>
+          <select id="bunker-preferred-club-select" onchange="saveApproachAndBunkerSettings()" class="px-3 py-1.5 bg-white border border-amber-300 rounded-lg text-xs font-black text-amber-950 outline-none min-w-[96px]"></select>
+        </div>
+
+        <button type="button" onclick="saveApproachAndBunkerSettings(); closeSettingModal('modal-approach-bunker');" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black py-2.5 rounded-xl text-xs shadow-sm transition-colors">
+          ✅ 확인
+        </button>
+      </div>
+    </div>
+
+    <!-- 🧭 추천 선호 클럽군 순서 설정 모달 -->
+    <div id="modal-preferred-kind" class="hidden fixed inset-0 bg-black/60 z-[105] flex items-center justify-center p-4">
+      <div class="bg-white p-5 rounded-2xl shadow-2xl w-full max-w-md space-y-4 relative">
+        <button type="button" onclick="closeSettingModal('modal-preferred-kind')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 text-2xl font-black leading-none">&times;</button>
+        <div class="border-b pb-2 pr-6">
+          <h3 class="text-sm font-black text-gray-800 flex items-center gap-1">🧭 추천 선호 클럽군 순서</h3>
+          <p class="text-[10px] text-gray-400 font-semibold mt-0.5">설정 비거리가 비슷할 때 먼저 추천할 클럽군 순서를 정합니다.</p>
+        </div>
+
+        <div id="preferred-club-kind-order-list" class="space-y-2"></div>
+
+        <button type="button" onclick="closeSettingModal('modal-preferred-kind')" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-black py-2.5 rounded-xl text-xs shadow-sm transition-colors">
+          ✅ 확인
+        </button>
+      </div>
+    </div>
+
 </body>
 </html>
