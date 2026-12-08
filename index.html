@@ -317,6 +317,12 @@
         flex-direction: column !important;
         justify-content: space-between !important;
       }
+      #precision-dashboard-content > #stats-deep-analysis-card,
+      #precision-dashboard-content > #stats-putt-miss-card,
+      #precision-dashboard-content > #stats-practice-drill-card {
+        grid-column: 1 / -1 !important;
+        width: 100% !important;
+      }
 
       /* 3) 경기분석 탭 가로 2열 */
       #analysis-dashboard-view > .space-y-4 {
@@ -739,7 +745,7 @@
           </div>
 
           <!-- 5. 퍼터분석 (퍼팅 미스 원인 분석 - 하단 배치) -->
-          <div class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm">
+          <div id="stats-putt-miss-card" class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm">
             <div class="flex justify-between items-center mb-2 gap-2">
               <h4 class="text-[11px] font-black text-gray-700 uppercase flex items-center gap-1">🎯 퍼팅 미스 원인 분석</h4>
               <select id="stat-miss-dist-filter" onchange="renderPuttMissMatrix()" class="text-[9px] border border-gray-200 rounded p-1 text-emerald-700 font-bold bg-emerald-50 outline-none cursor-pointer shadow-sm">
