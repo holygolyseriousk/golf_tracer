@@ -100,7 +100,7 @@
     }
   </style>
   <style id="responsive-landscape-styles">
-    /* 📱 넓은 화면(태블릿/데스크톱) 및 스마트폰 가로 모드(landscape) 자동 반응형 레이아웃 */
+    /* 📱 넓은 화면 및 가로 모드(landscape) 자동 반응형 레이아웃 */
     @media (min-width: 640px) {
       #shot-input-modal .max-w-md,
       #concede-putt-result-modal .max-w-xs,
@@ -113,15 +113,19 @@
       #modal-club-data-analysis .max-w-md,
       #modal-approach-bunker .max-w-md,
       #modal-preferred-kind .max-w-md {
-        max-width: 46rem !important;
+        max-width: 48rem !important;
       }
     }
 
-    /* 스마트폰·기기 가로 모드 (화면이 가로로 넓을 때: 차트·표·카드 2열 배치 및 모달 좌우 2단 활용) */
-    @media (orientation: landscape) and (max-height: 620px) {
+    /* 가로 모드(orientation: landscape) 전용 2열·좌우 분할 배치 */
+    @media (orientation: landscape) {
+      body {
+        display: block !important;
+      }
       .main-wrapper {
         max-width: 100% !important;
         width: 100% !important;
+        margin: 0 auto !important;
         box-shadow: none !important;
       }
       #app-bottom-nav {
@@ -131,7 +135,7 @@
         right: 0 !important;
       }
 
-      /* 1) 전체통계 탭 가로 2열 활용 */
+      /* 1) 전체통계 탭 가로 2열 */
       #tab-statistics > .flex.gap-2 {
         display: grid !important;
         grid-template-columns: 1fr 1.6fr !important;
@@ -141,29 +145,29 @@
       #tab-statistics > .flex.gap-2 > .w-2\/3 {
         width: 100% !important;
       }
-      #tab-statistics #dynamic-metrics-container {
-        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-      }
 
       /* 2) 정밀분석 탭 가로 모드:
-           [1행] 클럽별 타수 득실(좌) / 디케이드 탄착군(우)
-           [2행] 타수 절감 시뮬레이션(좌) / 타이거 5(우) */
+           1행: 클럽별 타수 득실(좌) / 디케이드 탄착군(우)
+           2행: 타수 절감 시뮬레이션(좌) / 타이거 5(우) */
       #precision-dashboard-content {
         display: grid !important;
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
         gap: 0.75rem !important;
-        align-items: start;
+        align-items: start !important;
+      }
+      #precision-dashboard-content > * {
+        margin-top: 0 !important;
       }
       #precision-dashboard-content > #stats-sg-card {
-        grid-column: 1 !important;
-        grid-row: 1 !important;
+        grid-column: 1 / 2 !important;
+        grid-row: 1 / 2 !important;
       }
       #precision-dashboard-content > #stats-decade-card {
         display: contents !important;
       }
       #decade-dispersion-pane {
-        grid-column: 2 !important;
-        grid-row: 1 !important;
+        grid-column: 2 / 3 !important;
+        grid-row: 1 / 2 !important;
         background: #ffffff !important;
         padding: 0.75rem !important;
         border-radius: 0.75rem !important;
@@ -171,12 +175,12 @@
         box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
       }
       #precision-dashboard-content > #stats-saving-sim-card {
-        grid-column: 1 !important;
-        grid-row: 2 !important;
+        grid-column: 1 / 2 !important;
+        grid-row: 2 / 3 !important;
       }
       #tiger5-landscape-pane {
-        grid-column: 2 !important;
-        grid-row: 2 !important;
+        grid-column: 2 / 3 !important;
+        grid-row: 2 / 3 !important;
         background: #ffffff !important;
         padding: 0.75rem !important;
         border-radius: 0.75rem !important;
@@ -189,27 +193,31 @@
       #precision-dashboard-content > #stats-practice-drill-card {
         grid-column: 1 / -1 !important;
       }
-      /* 퍼팅미스 원인 분석 가로 모드: 좌측 50% 매트릭스 + 우측 50% 분석 정보 */
+
+      /* 퍼팅미스 원인 분석 가로 모드: 좌 50% 매트릭스 + 우 50% 분석 정보 */
       #putt-miss-inner-box {
         display: grid !important;
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
         gap: 0.75rem !important;
-        align-items: start;
-        space-y: 0 !important;
+        align-items: start !important;
       }
+      #putt-miss-inner-box > * {
+        margin-top: 0 !important;
+      }
+
       #stats-deep-analysis-card .deep-tab-panel:not(.hidden) {
         display: grid !important;
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
         gap: 0.75rem !important;
-        align-items: start;
+        align-items: start !important;
       }
 
-      /* 3) 경기분석 탭 가로 2열 활용 (스코어킬러 / 롱게임 / 그린적중 / 숏게임 / 퍼트 등 섹션 2열 배치) */
+      /* 3) 경기분석 탭 가로 2열 */
       #analysis-dashboard-view > .space-y-4 {
         display: grid !important;
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
         gap: 0.75rem !important;
-        align-items: start;
+        align-items: start !important;
       }
       #analysis-dashboard-view > .space-y-4 > .space-y-1.5:has(#an-score-this),
       #analysis-dashboard-view > .space-y-4 > .bg-indigo-50,
@@ -217,21 +225,19 @@
         grid-column: 1 / -1 !important;
       }
 
-      /* 4) 스코어 입력 탭 가로 모드: 스코어카드 + 샷 트래커 좌우 2단 배치 */
+      /* 4) 스코어 입력 탭 가로 2단 */
       #tab-input:has(#shot-tracker-box:not(.hidden)) {
         display: grid !important;
         grid-template-columns: minmax(280px, 1.05fr) minmax(320px, 1.25fr) !important;
         gap: 0.75rem !important;
-        align-items: start;
+        align-items: start !important;
       }
-      #tab-input:has(#shot-tracker-box:not(.hidden)) > #round-info-summary-bar {
-        grid-column: 1 / -1 !important;
-      }
+      #tab-input:has(#shot-tracker-box:not(.hidden)) > #round-info-summary-bar,
       #tab-input:has(#shot-tracker-box:not(.hidden)) > .w-full.bg-gray-200 {
         grid-column: 1 / -1 !important;
       }
 
-      /* 5) 샷 입력 모달 가로 모드: 화면 중앙·넓은 폭 + 세로 높이 확보 */
+      /* 5) 샷 입력 모달 가로 모드 */
       #shot-input-modal {
         align-items: center !important;
         padding: 0.35rem 0.75rem !important;
@@ -246,73 +252,11 @@
         display: grid !important;
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
         gap: 0.5rem 0.75rem !important;
-        align-items: start;
+        align-items: start !important;
       }
       #shot-input-modal #modal-prev-result-card,
       #shot-input-modal #modal-current-setup-divider,
       #shot-input-modal #modal-current-result-section {
-        grid-column: 1 / -1 !important;
-      }
-    }
-
-    /* 태블릿/넓은 데스크톱 가로폭(md 이상)에서도 분석 카드·표 2열 활용 */
-    @media (min-width: 768px) and (orientation: landscape) {
-      #precision-dashboard-content {
-        display: grid !important;
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 1rem !important;
-        align-items: start;
-      }
-      #precision-dashboard-content > #stats-sg-card {
-        grid-column: 1 !important;
-        grid-row: 1 !important;
-      }
-      #precision-dashboard-content > #stats-decade-card {
-        display: contents !important;
-      }
-      #decade-dispersion-pane {
-        grid-column: 2 !important;
-        grid-row: 1 !important;
-        background: #ffffff !important;
-        padding: 0.85rem !important;
-        border-radius: 0.75rem !important;
-        border: 1px solid #e5e7eb !important;
-        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
-      }
-      #precision-dashboard-content > #stats-saving-sim-card {
-        grid-column: 1 !important;
-        grid-row: 2 !important;
-      }
-      #tiger5-landscape-pane {
-        grid-column: 2 !important;
-        grid-row: 2 !important;
-        background: #ffffff !important;
-        padding: 0.85rem !important;
-        border-radius: 0.75rem !important;
-        border: 1px solid #e5e7eb !important;
-        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
-        border-top: 1px solid #e5e7eb !important;
-      }
-      #precision-dashboard-content > #stats-deep-analysis-card,
-      #precision-dashboard-content > .bg-white:has(#putt-miss-inner-box),
-      #precision-dashboard-content > #stats-practice-drill-card {
-        grid-column: 1 / -1 !important;
-      }
-      #putt-miss-inner-box {
-        display: grid !important;
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 1rem !important;
-        align-items: start;
-      }
-      #analysis-dashboard-view > .space-y-4 {
-        display: grid !important;
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 1rem !important;
-        align-items: start;
-      }
-      #analysis-dashboard-view > .space-y-4 > .space-y-1.5:has(#an-score-this),
-      #analysis-dashboard-view > .space-y-4 > .bg-indigo-50,
-      #analysis-dashboard-view > .space-y-4 > .w-full.bg-gray-200 {
         grid-column: 1 / -1 !important;
       }
     }
