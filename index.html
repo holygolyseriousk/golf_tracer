@@ -135,58 +135,32 @@
         right: 0 !important;
       }
 
-      /* 1) 전체통계 탭 가로 모드 맞춤형 배치:
-           - 1행: 가장 최근 라운딩 요약 + 징크스 2열
-           - 2행: 플레이어 정보 + 평균스코어/핸디캡/라운드횟수 + 종합능력치 3열
-           - 3행: 추이/스코어 영역 절반 폭 + 4개 지표 아이콘 2x2 배열 */
-      #stats-top-pair-row {
+      /* 1) 전체통계 탭 가로 모드:
+           - 1행: 가장 최근 라운딩 | 징크스 | 플레이어정보 | 평균스코어/핸디캡/라운드횟수
+           - 2행: 종합능력치(25%) | 최근 10경기 스코어(50%) | 버튼 4개(25%)
+           - 3행: 버튼 누를 때만 아래에 최근 5경기 추이(#shared-trend-layer) 표시 */
+      #stats-row-1 {
         display: grid !important;
-        grid-template-columns: 1.45fr 1fr !important;
-        gap: 0.75rem !important;
+        grid-template-columns: 1.35fr 1fr 0.85fr 1.1fr !important;
+        gap: 0.65rem !important;
         align-items: stretch !important;
-        space-y: 0 !important;
       }
-      #stats-top-pair-row > * {
+      #stats-row-1 > *,
+      #stats-row-2 > * {
         margin-top: 0 !important;
       }
-      #stats-mid-triple-row {
+      #stats-row-2 {
         display: grid !important;
-        grid-template-columns: 1.35fr 1fr !important;
-        gap: 0.75rem !important;
-        align-items: stretch !important;
-        space-y: 0 !important;
-      }
-      #stats-mid-triple-row > .flex.gap-2 {
-        display: grid !important;
-        grid-template-columns: 0.85fr 1.15fr !important;
-        gap: 0.5rem !important;
+        grid-template-columns: 1fr 2fr 1fr !important;
+        gap: 0.65rem !important;
         align-items: stretch !important;
       }
-      #stats-mid-triple-row > .flex.gap-2 > .w-1\/3,
-      #stats-mid-triple-row > .flex.gap-2 > .w-2\/3 {
-        width: 100% !important;
-      }
-      #stats-radar-card .h-52 {
-        height: 9.5rem !important;
-      }
-      #stats-metrics-trend-split {
-        display: grid !important;
-        grid-template-columns: 1fr 1fr !important;
-        gap: 0.75rem !important;
-        align-items: start !important;
-        space-y: 0 !important;
-      }
-      #stats-metrics-trend-split > #dynamic-metrics-container {
-        grid-column: 2 !important;
-        grid-row: 1 !important;
+      #stats-row-2 #dynamic-metrics-container {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 0.5rem !important;
+        gap: 0.4rem !important;
       }
-      #stats-metrics-trend-split > #shared-trend-layer {
-        grid-column: 1 !important;
-        grid-row: 1 !important;
-        margin-top: 0 !important;
-        display: block !important;
+      #shared-trend-layer.hidden {
+        display: none !important;
       }
 
       /* 2) 정밀분석 탭 가로 모드:
@@ -327,78 +301,86 @@
     <main class="flex-1 p-4 flex flex-col space-y-4 safe-bottom w-full overflow-x-hidden">
       
       <div id="tab-statistics" class="tab-content hidden space-y-4">
-        <div id="stats-top-pair-row" class="space-y-4">
-          <div id="stats-last-round-card" onclick="goToAnalysisFromStats()" class="bg-gradient-to-br from-slate-800 to-slate-900 text-white p-4 rounded-xl shadow-md border border-slate-700 cursor-pointer hover:opacity-95 transition-opacity">
-            <div class="flex justify-between items-center mb-2">
-              <span class="text-[11px] uppercase tracking-wider text-emerald-400 font-bold">📍 가장 최근 라운딩 요약 <span class="text-[9px] text-gray-400 ml-1">터치하여 분석 보기 ❯</span></span>
-              <span id="stats-last-score" class="text-lg font-black text-white bg-emerald-600 px-2.5 py-0.5 rounded shadow">-- 타</span>
+        <!-- 1행: 가장 최근 라운딩 · 징크스 · 플레이어정보 · 평균스코어/핸디캡/라운드횟수 -->
+        <div id="stats-row-1" class="space-y-3">
+          <div id="stats-last-round-card" onclick="goToAnalysisFromStats()" class="bg-gradient-to-br from-slate-800 to-slate-900 text-white p-3.5 rounded-xl shadow-md border border-slate-700 cursor-pointer hover:opacity-95 transition-opacity flex flex-col justify-between">
+            <div class="flex justify-between items-center mb-1.5 gap-1">
+              <span class="text-[10.5px] uppercase tracking-wider text-emerald-400 font-bold truncate">📍 가장 최근 라운딩 요약</span>
+              <span id="stats-last-score" class="text-base font-black text-white bg-emerald-600 px-2 py-0.5 rounded shadow shrink-0">-- 타</span>
             </div>
-            <h3 class="text-base font-black tracking-tight text-white mb-1">
+            <h3 class="text-sm font-black tracking-tight text-white mb-1 truncate">
               <span id="stats-last-course">저장된 코스 데이터 없음</span>
-              <span id="stats-course-count" class="text-[10px] text-amber-400 font-bold ml-1.5 bg-slate-700 px-1.5 py-0.5 rounded"></span>
+              <span id="stats-course-count" class="text-[9.5px] text-amber-400 font-bold ml-1 bg-slate-700 px-1.5 py-0.5 rounded"></span>
             </h3>
-            <div class="text-xs text-slate-400 font-medium flex gap-2" id="stats-last-time-box">
+            <div class="text-[11px] text-slate-400 font-medium flex gap-2 truncate" id="stats-last-time-box">
               <span id="stats-last-date">📅 --</span><span>|</span><span id="stats-last-time">⏰ --</span>
             </div>
           </div>
 
-          <div id="stats-jinx-container" class="p-3 rounded-xl border shadow-sm mt-2 flex justify-between items-center transition-colors bg-amber-50 border-amber-200">
-              <div>
-                <h4 id="stats-jinx-title" class="text-[12px] font-black text-amber-800">🚨 나의 벙커 징크스</h4>
-                <p id="stats-jinx-desc" class="text-[9px] font-semibold mt-0.5 tracking-tight text-amber-700">벙커 진입 홀 vs 미진입 홀 스코어 차이</p>
-              </div>
-              <div id="stats-jinx-val-box" class="text-right bg-white px-2 py-1 rounded shadow-sm border border-amber-100">
-                <span id="stats-jinx-label" class="text-[9px] font-bold text-gray-500 block leading-tight">빠지면 평균</span>
-                <span id="stats-jinx-value" class="text-base font-black text-red-600 leading-none">-- 타</span>
-              </div>
+          <div id="stats-jinx-container" class="p-3 rounded-xl border shadow-sm flex justify-between items-center transition-colors bg-amber-50 border-amber-200">
+            <div class="min-w-0 pr-1">
+              <h4 id="stats-jinx-title" class="text-[11.5px] font-black text-amber-800 truncate">🚨 나의 벙커 징크스</h4>
+              <p id="stats-jinx-desc" class="text-[9px] font-semibold mt-0.5 tracking-tight text-amber-700 line-clamp-2">벙커 진입 홀 vs 미진입 홀 스코어 차이</p>
+            </div>
+            <div id="stats-jinx-val-box" class="text-right bg-white px-2 py-1 rounded shadow-sm border border-amber-100 shrink-0">
+              <span id="stats-jinx-label" class="text-[8.5px] font-bold text-gray-500 block leading-tight">빠지면 평균</span>
+              <span id="stats-jinx-value" class="text-sm font-black text-red-600 leading-none">-- 타</span>
+            </div>
+          </div>
+
+          <div id="stats-player-info-card" class="bg-white border border-gray-200 rounded-xl shadow-sm flex flex-col items-center justify-center p-2.5 text-center relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-1 bg-emerald-500"></div>
+            <div id="player-stance-icon" class="text-2xl transition-transform duration-500 mb-0.5" style="display:inline-block;">🏌️‍♂️</div>
+            <span id="player-stance-text" class="text-[9px] font-bold text-emerald-600 mb-1">좌타 플레이어</span>
+            <span id="player-tier-badge" class="text-xs font-black px-2 py-1 bg-emerald-100 text-emerald-800 rounded shadow-sm border border-emerald-200 leading-tight">계산중</span>
+            <span class="text-[9px] font-bold text-gray-500 mt-1 leading-tight break-keep">수준입니다</span>
+          </div>
+
+          <div id="stats-summary-kpis-card" class="flex flex-col gap-1.5 justify-between">
+            <div class="bg-white border border-gray-200 rounded-lg shadow-sm px-2.5 py-1.5 flex justify-between items-center flex-1">
+              <span class="text-[10px] font-bold text-gray-400 truncate">평균스코어</span><span id="stats-avg-score" class="text-xs font-black text-amber-600 shrink-0">--</span>
+            </div>
+            <div class="bg-white border border-gray-200 rounded-lg shadow-sm px-2.5 py-1.5 flex justify-between items-center flex-1">
+              <span class="text-[10px] font-bold text-gray-400 truncate">핸디캡</span><span id="stats-handicap" class="text-xs font-black text-blue-600 shrink-0">--</span>
+            </div>
+            <div class="bg-white border border-gray-200 rounded-lg shadow-sm px-2.5 py-1.5 flex justify-between items-center flex-1">
+              <span class="text-[10px] font-bold text-gray-400 truncate">라운드(올해/전체)</span><span id="stats-rounds" class="text-xs font-black text-gray-800 shrink-0">-- / --</span>
+            </div>
           </div>
         </div>
 
-        <div id="stats-mid-triple-row" class="space-y-4">
-          <div class="flex gap-2">
-            <div id="stats-player-info-card" class="w-1/3 bg-white border border-gray-200 rounded-xl shadow-sm flex flex-col items-center justify-center p-2 text-center relative overflow-hidden">
-              <div class="absolute top-0 left-0 w-full h-1 bg-emerald-500"></div>
-              <div id="player-stance-icon" class="text-2xl transition-transform duration-500 mb-0.5 mt-0.5" style="display:inline-block;">🏌️‍♂️</div>
-              <span id="player-stance-text" class="text-[9px] font-bold text-emerald-600 mb-1">좌타 플레이어</span>
-              <span id="player-tier-badge" class="text-[13px] font-black px-2 py-1 bg-emerald-100 text-emerald-800 rounded shadow-sm border border-emerald-200 leading-tight">계산중</span>
-              <span class="text-[9px] font-bold text-gray-500 mt-1 leading-tight break-keep">수준입니다</span>
-            </div>
-            
-            <div id="stats-summary-kpis-card" class="w-2/3 flex flex-col gap-1.5">
-              <div class="bg-white border border-gray-200 rounded-lg shadow-sm px-3 py-1.5 flex justify-between items-center h-1/3">
-                <span class="text-[10px] font-bold text-gray-400">평균스코어</span><span id="stats-avg-score" class="text-[13px] font-black text-amber-600">--</span>
-              </div>
-              <div class="bg-white border border-gray-200 rounded-lg shadow-sm px-3 py-1.5 flex justify-between items-center h-1/3">
-                <span class="text-[10px] font-bold text-gray-400">핸디캡</span><span id="stats-handicap" class="text-[13px] font-black text-blue-600">--</span>
-              </div>
-              <div class="bg-white border border-gray-200 rounded-lg shadow-sm px-3 py-1.5 flex justify-between items-center h-1/3">
-                <span class="text-[10px] font-bold text-gray-400">라운드(올해/전체)</span><span id="stats-rounds" class="text-[13px] font-black text-gray-800">-- / --</span>
-              </div>
-            </div>
-          </div>
-
+        <!-- 2행: 종합능력치(25%) · 최근 10경기 스코어(50%) · 버튼 4개(25%) -->
+        <div id="stats-row-2" class="space-y-3">
           <div id="stats-radar-card" class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm relative">
-            <h4 class="text-[11px] font-bold text-gray-500 uppercase absolute top-3 left-3 z-10">🌟 종합 능력치</h4>
-            <div class="w-full h-52 mt-4 relative flex justify-center items-center"><canvas id="radar-chart"></canvas></div>
+            <h4 class="text-[11px] font-bold text-gray-500 uppercase mb-1">🌟 종합 능력치</h4>
+            <div class="w-full h-48 relative flex justify-center items-center"><canvas id="radar-chart"></canvas></div>
           </div>
-        </div>
 
-        <div id="stats-bottom-analysis-section" class="space-y-4 pt-4 border-t border-gray-200 mt-4">
-          <div class="flex justify-between items-end mb-2">
-            <h3 class="text-sm font-black text-gray-700 tracking-wide flex items-center gap-1 px-1">🔍 플레이어 경기 분석</h3>
-            <span class="text-[9px] text-gray-400 font-bold px-1.5">터치시 가로 추이 제공</span>
-          </div>
-          <div id="stats-metrics-trend-split" class="space-y-3">
-            <div id="dynamic-metrics-container" class="grid grid-cols-4 gap-2"></div>
-
-            <div id="shared-trend-layer" class="hidden mt-3 border border-emerald-200 bg-white rounded-xl shadow-md p-3 relative w-full transition-all">
-              <button onclick="document.getElementById('shared-trend-layer').classList.add('hidden'); window.currentOpenTrendId = null;" class="absolute top-2 right-3 text-gray-400 font-bold text-lg hover:text-red-500">×</button>
-              <h5 id="trend-layer-title" class="text-[11px] font-black text-emerald-800 mb-2">📊 지표 최근 5경기 추이</h5>
-              <div class="w-full h-32"><canvas id="shared-trend-canvas"></canvas></div>
+          <div id="stats-ten-round-card" class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm flex flex-col justify-between">
+            <div class="flex justify-between items-center mb-1.5 gap-1">
+              <h4 class="text-[11px] font-black text-gray-700 flex items-center gap-1">📈 최근 10경기 스코어</h4>
+              <span id="stats-ten-round-avg" class="text-[9.5px] font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">평균 --타</span>
             </div>
+            <div id="stats-ten-round-bars" class="w-full h-44 flex items-end justify-between gap-1 px-1 pt-4 pb-1 bg-slate-50/70 rounded-lg border border-slate-100"></div>
+          </div>
+
+          <div id="stats-metrics-buttons-pane" class="bg-white p-2.5 rounded-xl border border-gray-200 shadow-sm flex flex-col justify-between">
+            <div class="flex justify-between items-center mb-1.5 px-0.5">
+              <span class="text-[10px] font-black text-gray-600">🔍 경기 지표 (4종)</span>
+              <span class="text-[8.5px] text-gray-400 font-bold">터치시 추이</span>
+            </div>
+            <div id="dynamic-metrics-container" class="grid grid-cols-2 gap-1.5 flex-1"></div>
           </div>
         </div>
-	<div class="w-full bg-gray-200 rounded-xl flex items-center justify-center text-gray-400 font-bold text-xs shadow-inner mt-4" style="height: 60px;"></div>
+
+        <!-- 버튼 클릭 시에만 그 아래에 나타나는 최근 5경기 추이 영역 -->
+        <div id="shared-trend-layer" class="hidden border border-emerald-200 bg-white rounded-xl shadow-md p-3 relative w-full transition-all">
+          <button type="button" onclick="document.getElementById('shared-trend-layer').classList.add('hidden'); window.currentOpenTrendId = null;" class="absolute top-2 right-3 text-gray-400 font-bold text-lg hover:text-red-500">×</button>
+          <h5 id="trend-layer-title" class="text-[11px] font-black text-emerald-800 mb-2">📊 지표 최근 5경기 추이</h5>
+          <div class="w-full h-36"><canvas id="shared-trend-canvas"></canvas></div>
+        </div>
+
+        <div class="w-full bg-gray-200 rounded-xl flex items-center justify-center text-gray-400 font-bold text-xs shadow-inner mt-4" style="height: 60px;"></div>
       </div>
 
       <div id="tab-precision" class="tab-content hidden space-y-4">
@@ -2774,6 +2756,73 @@
         _hookAnalyticsRefresh();
         window.updateLandscapePuttDetails();
       }, 250);
+    })();
+  </script>
+  <script>
+    (function() {
+      window.renderTenRoundScoreBar = function() {
+        const wrap = document.getElementById('stats-ten-round-bars');
+        const avgBadge = document.getElementById('stats-ten-round-avg');
+        if (!wrap) return;
+
+        let rounds = [];
+        try {
+          if (typeof syncLocalDatabase === 'function') syncLocalDatabase();
+          rounds = Array.isArray(roundHistoryDatabase) ? [...roundHistoryDatabase] : [];
+        } catch (e) {
+          rounds = [];
+        }
+
+        rounds.sort((a, b) => new Date(a?.date || 0) - new Date(b?.date || 0));
+        const last10 = rounds.slice(-10).filter(r => r && typeof r.totalScore === 'number' && r.totalScore > 0);
+
+        if (last10.length === 0) {
+          if (avgBadge) avgBadge.innerText = '평균 --타';
+          wrap.innerHTML = '<div class="w-full h-full flex items-center justify-center text-[10px] font-bold text-slate-400">최근 10경기 기록이 없습니다.</div>';
+          return;
+        }
+
+        const sum = last10.reduce((acc, r) => acc + r.totalScore, 0);
+        const avg = (sum / last10.length).toFixed(1);
+        if (avgBadge) avgBadge.innerText = `평균 ${avg}타 (${last10.length}G)`;
+
+        const minVal = Math.min(...last10.map(r => r.totalScore));
+        const maxVal = Math.max(...last10.map(r => r.totalScore));
+        const span = Math.max(8, maxVal - minVal + 6);
+
+        wrap.innerHTML = last10.map(r => {
+          const pct = Math.max(18, Math.min(92, Math.round(((r.totalScore - (minVal - 3)) / span) * 85) + 15));
+          const dtLabel = String(r.date || '').slice(5) || '-';
+          const isBest = r.totalScore === minVal;
+          const barCls = isBest ? 'bg-emerald-500' : (r.totalScore <= Math.round(Number(avg)) ? 'bg-sky-500' : 'bg-amber-400');
+          return `<div class="flex-1 h-full flex flex-col items-center justify-end gap-0.5 min-w-0" title="${r.courseName || ''} (${r.date || ''}): ${r.totalScore}타">
+            <span class="text-[8.5px] font-black text-slate-700 leading-none">${r.totalScore}</span>
+            <div class="w-full max-w-[24px] rounded-t ${barCls} transition-all" style="height:${pct}%"></div>
+            <span class="text-[7.5px] font-bold text-slate-400 truncate w-full text-center leading-none">${dtLabel}</span>
+          </div>`;
+        }).join('');
+      };
+
+      const _origSwitchTab = window.switchTab;
+      if (typeof _origSwitchTab === 'function' && !_origSwitchTab._v22Hooked) {
+        window.switchTab = function(tabNum) {
+          const res = _origSwitchTab.apply(this, arguments);
+          if (tabNum === 1 && typeof window.renderTenRoundScoreBar === 'function') {
+            setTimeout(window.renderTenRoundScoreBar, 50);
+          }
+          return res;
+        };
+        window.switchTab._v22Hooked = true;
+      }
+
+      document.addEventListener('DOMContentLoaded', function() {
+        window.renderTenRoundScoreBar();
+      });
+      setTimeout(function() {
+        if (typeof window.renderTenRoundScoreBar === 'function') {
+          window.renderTenRoundScoreBar();
+        }
+      }, 200);
     })();
   </script>
 </body>
