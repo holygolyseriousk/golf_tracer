@@ -2554,18 +2554,14 @@
         const isNextPutt = !!(nextShot && typeof isPutter === 'function' && isPutter(nextShot.club));
         const isMiss = !isHoleInShot && (Boolean(pr) || isConcedeShot || isNextPutt);
 
+        // 컨시드(OK)는 기본 1.0m 고정값이 들어가므로 실측 남은거리 평균 왜곡 방지를 위해 제외
         let remDist = null;
-        if (isMiss && nextShot) {
-          if (isConcedeShot) {
-            remDist = parseFloat(nextShot.distance);
-            if (isNaN(remDist) || remDist <= 0) remDist = 1.0;
-          } else if (isNextPutt) {
-            remDist = parseFloat(nextShot.distance);
-            if (isNaN(remDist) || remDist < 0) remDist = null;
-          }
+        if (isMiss && nextShot && !isConcedeShot && isNextPutt) {
+          remDist = parseFloat(nextShot.distance);
+          if (isNaN(remDist) || remDist < 0) remDist = null;
         }
 
-        return { line, isMiss, isHoleIn: isHoleInShot, remDist, distCodes, causeCounts };
+        return { line, isMiss, isHoleIn: isHoleInShot, isConcede: isConcedeShot, remDist, distCodes, causeCounts };
       }
 
       window.updateLandscapePuttDetails = function() {
@@ -2595,13 +2591,13 @@
         }
 
         if (remScope) {
-          remScope.innerText = maxDist < 999 ? `${maxDist}m↓ · 첫펏 미스` : '전체거리 · 첫펏 미스';
+          remScope.innerText = maxDist < 999 ? `${maxDist}m↓ · OK제외` : '실측잔여 · OK제외';
         }
 
         const statsByLine = {
-          SL: { attempts: 0, misses: 0, holeIn: 0, remSum: 0, remCnt: 0, okCnt: 0, sht: 0, lng: 0, cause: { LINE: 0, SWING: 0, SPEED: 0 } },
-          ST: { attempts: 0, misses: 0, holeIn: 0, remSum: 0, remCnt: 0, okCnt: 0, sht: 0, lng: 0, cause: { LINE: 0, SWING: 0, SPEED: 0 } },
-          HK: { attempts: 0, misses: 0, holeIn: 0, remSum: 0, remCnt: 0, okCnt: 0, sht: 0, lng: 0, cause: { LINE: 0, SWING: 0, SPEED: 0 } }
+          SL: { attempts: 0, misses: 0, holeIn: 0, concedeCnt: 0, remSum: 0, remCnt: 0, okCnt: 0, sht: 0, lng: 0, cause: { LINE: 0, SWING: 0, SPEED: 0 } },
+          ST: { attempts: 0, misses: 0, holeIn: 0, concedeCnt: 0, remSum: 0, remCnt: 0, okCnt: 0, sht: 0, lng: 0, cause: { LINE: 0, SWING: 0, SPEED: 0 } },
+          HK: { attempts: 0, misses: 0, holeIn: 0, concedeCnt: 0, remSum: 0, remCnt: 0, okCnt: 0, sht: 0, lng: 0, cause: { LINE: 0, SWING: 0, SPEED: 0 } }
         };
 
         rounds.forEach(r => {
@@ -2623,6 +2619,7 @@
 
               bucket.attempts++;
               if (info.isHoleIn) bucket.holeIn++;
+              if (info.isConcede) bucket.concedeCnt++;
               if (info.isMiss) {
                 bucket.misses++;
                 if (info.remDist !== null && !isNaN(info.remDist)) {
@@ -2643,15 +2640,20 @@
           });
         });
 
-        // 1) 라인별 첫 펏 후 남은 거리 렌더링
+        // 1) 라인별 첫 펏 후 남은 거리(OK 제외 평균) + 컨시드(OK) 개수 렌더링
+        const totalConcedeCnt = LINE_DEFS.reduce((acc, ld) => acc + (statsByLine[ld.key]?.concedeCnt || 0), 0);
+        if (remScope) {
+          const baseScopeTxt = maxDist < 999 ? `${maxDist}m↓·OK제외` : '실측잔여·OK제외';
+          remScope.innerText = `${baseScopeTxt} · OK ${totalConcedeCnt}개`;
+        }
         remGrid.innerHTML = LINE_DEFS.map(ld => {
           const st = statsByLine[ld.key];
           const avgRemTxt = st.remCnt > 0 ? `${(st.remSum / st.remCnt).toFixed(1)}m` : '--m';
-          const okRateTxt = st.remCnt > 0 ? `1m내 ${Math.round((st.okCnt / st.remCnt) * 100)}%` : `기록 ${st.attempts}회`;
+          const subInfoTxt = `OK ${st.concedeCnt}개${st.remCnt > 0 ? ` · 1m내${Math.round((st.okCnt / st.remCnt) * 100)}%` : ''}`;
           return `<div class="bg-slate-900/90 border border-slate-700/90 rounded-md px-1.5 py-1.5 flex flex-col items-center justify-center">
             <span class="text-[8.5px] font-black ${ld.badgeCls}">${ld.label}</span>
             <span class="text-xs font-black text-white mt-0.5 leading-tight">${avgRemTxt}</span>
-            <span class="text-[7.5px] text-slate-400 font-semibold mt-0.5 leading-none">${okRateTxt}</span>
+            <span class="text-[7.5px] text-emerald-300/90 font-semibold mt-0.5 leading-none">${subInfoTxt}</span>
           </div>`;
         }).join('');
 
