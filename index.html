@@ -301,7 +301,12 @@
         height: 100% !important;
         display: flex !important;
         flex-direction: column !important;
-        justify-content: space-between !important;
+        justify-content: flex-start !important;
+        gap: 0.6rem !important;
+      }
+      #precision-dashboard-content > #stats-saving-sim-card > #coach-sim-box {
+        margin-top: auto !important;
+        margin-bottom: auto !important;
       }
       #tiger5-landscape-pane {
         grid-column: 2 / 3 !important;
@@ -316,6 +321,21 @@
         display: flex !important;
         flex-direction: column !important;
         justify-content: space-between !important;
+        gap: 0.45rem !important;
+      }
+      #tiger5-landscape-pane #tiger5-grid {
+        display: grid !important;
+        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+        gap: 0.35rem !important;
+        align-items: stretch !important;
+      }
+      #tiger5-landscape-pane #tiger5-grid > * {
+        min-width: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        padding: 0.35rem 0.2rem !important;
       }
       #precision-dashboard-content > #stats-deep-analysis-card,
       #precision-dashboard-content > #stats-putt-miss-card,
@@ -3119,3 +3139,4 @@
     })();
   </script>
 </body>
+</html>
