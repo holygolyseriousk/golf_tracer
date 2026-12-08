@@ -145,17 +145,55 @@
         grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
       }
 
-      /* 2) 정밀분석 탭 가로 2열 활용 (SG 차트 + 타수절감 시뮬레이션 / 디케이드 + 타이거5) */
+      /* 2) 정밀분석 탭 가로 모드: SG(좌상) / 타수절감 시뮬레이션(우상) / 디케이드 탄착군(좌하) / 타이거5(우하) */
       #precision-dashboard-content {
         display: grid !important;
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
         gap: 0.75rem !important;
         align-items: start;
       }
+      #precision-dashboard-content > #stats-sg-card {
+        grid-column: 1 !important;
+        grid-row: 1 !important;
+      }
+      #precision-dashboard-content > #stats-saving-sim-card {
+        grid-column: 2 !important;
+        grid-row: 1 !important;
+      }
+      #precision-dashboard-content > #stats-decade-card {
+        display: contents !important;
+      }
+      #decade-dispersion-pane {
+        grid-column: 1 !important;
+        grid-row: 2 !important;
+        background: #ffffff !important;
+        padding: 0.75rem !important;
+        border-radius: 0.75rem !important;
+        border: 1px solid #e5e7eb !important;
+        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+      }
+      #tiger5-landscape-pane {
+        grid-column: 2 !important;
+        grid-row: 2 !important;
+        background: #ffffff !important;
+        padding: 0.75rem !important;
+        border-radius: 0.75rem !important;
+        border: 1px solid #e5e7eb !important;
+        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+        border-top: 1px solid #e5e7eb !important;
+      }
       #precision-dashboard-content > #stats-deep-analysis-card,
-      #precision-dashboard-content > .bg-white:has(#stat-miss-heatmap-grid),
+      #precision-dashboard-content > .bg-white:has(#putt-miss-inner-box),
       #precision-dashboard-content > #stats-practice-drill-card {
         grid-column: 1 / -1 !important;
+      }
+      /* 퍼팅미스 원인 분석 가로 모드: 좌측 50% 매트릭스 + 우측 50% 분석 정보 */
+      #putt-miss-inner-box {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 0.75rem !important;
+        align-items: start;
+        space-y: 0 !important;
       }
       #stats-deep-analysis-card .deep-tab-panel:not(.hidden) {
         display: grid !important;
@@ -223,10 +261,46 @@
         gap: 1rem !important;
         align-items: start;
       }
+      #precision-dashboard-content > #stats-sg-card {
+        grid-column: 1 !important;
+        grid-row: 1 !important;
+      }
+      #precision-dashboard-content > #stats-saving-sim-card {
+        grid-column: 2 !important;
+        grid-row: 1 !important;
+      }
+      #precision-dashboard-content > #stats-decade-card {
+        display: contents !important;
+      }
+      #decade-dispersion-pane {
+        grid-column: 1 !important;
+        grid-row: 2 !important;
+        background: #ffffff !important;
+        padding: 0.85rem !important;
+        border-radius: 0.75rem !important;
+        border: 1px solid #e5e7eb !important;
+        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+      }
+      #tiger5-landscape-pane {
+        grid-column: 2 !important;
+        grid-row: 2 !important;
+        background: #ffffff !important;
+        padding: 0.85rem !important;
+        border-radius: 0.75rem !important;
+        border: 1px solid #e5e7eb !important;
+        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+        border-top: 1px solid #e5e7eb !important;
+      }
       #precision-dashboard-content > #stats-deep-analysis-card,
-      #precision-dashboard-content > .bg-white:has(#stat-miss-heatmap-grid),
+      #precision-dashboard-content > .bg-white:has(#putt-miss-inner-box),
       #precision-dashboard-content > #stats-practice-drill-card {
         grid-column: 1 / -1 !important;
+      }
+      #putt-miss-inner-box {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 1rem !important;
+        align-items: start;
       }
       #analysis-dashboard-view > .space-y-4 {
         display: grid !important;
@@ -337,7 +411,7 @@
 
         <div id="precision-dashboard-content" class="space-y-4">
           <!-- 1. 타수득실 (SG) -->
-          <div class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm">
+          <div id="stats-sg-card" class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm">
             <div class="flex justify-between items-center mb-2 gap-1">
               <h4 class="text-[11px] font-black text-gray-700 uppercase flex items-center gap-1">📈 클럽별 타수 득실 (SG)</h4>
               <select id="stats-sg-benchmark" onchange="changeSGBenchmark(this.value)" class="text-[9px] border border-gray-200 rounded p-1 text-emerald-700 font-bold bg-emerald-50 outline-none cursor-pointer shadow-sm">
@@ -364,30 +438,32 @@
 
           <!-- 3. 디케이드(DECADE) 탄착군 & 타이거 5 -->
           <div id="stats-decade-card" class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm space-y-3">
-            <div class="flex justify-between items-center gap-1">
-              <div>
-                <h4 class="text-[11px] font-black text-gray-700 uppercase flex items-center gap-1">🎯 디케이드 탄착군 & 타이거 5</h4>
-                <p class="text-[8.5px] text-gray-400 font-semibold">거리 표준편차(±m) · 3×3 미스 히트맵 · 치명적 실수</p>
+            <div id="decade-dispersion-pane" class="space-y-3">
+              <div class="flex justify-between items-center gap-1">
+                <div>
+                  <h4 class="text-[11px] font-black text-gray-700 uppercase flex items-center gap-1">🎯 디케이드 탄착군</h4>
+                  <p class="text-[8.5px] text-gray-400 font-semibold">거리 표준편차(±m) · 3×3 미스 히트맵</p>
+                </div>
+                <select id="decade-club-filter" onchange="renderDecadeDispersion()" class="text-[9px] border border-emerald-200 rounded p-1 text-emerald-700 font-bold bg-emerald-50 outline-none cursor-pointer shadow-sm max-w-[125px]">
+                  <option value="APPROACH_ALL" selected>전체 어프로치</option>
+                  <option value="DIST_100M">100m 이하</option>
+                  <option value="DIST_100_150">100~150m</option>
+                  <option value="DIST_150P">150m 초과</option>
+                  <option value="TEE_DR">티샷 (DR)</option>
+                </select>
               </div>
-              <select id="decade-club-filter" onchange="renderDecadeDispersion()" class="text-[9px] border border-emerald-200 rounded p-1 text-emerald-700 font-bold bg-emerald-50 outline-none cursor-pointer shadow-sm max-w-[125px]">
-                <option value="APPROACH_ALL" selected>전체 어프로치</option>
-                <option value="DIST_100M">100m 이하</option>
-                <option value="DIST_100_150">100~150m</option>
-                <option value="DIST_150P">150m 초과</option>
-                <option value="TEE_DR">티샷 (DR)</option>
-              </select>
+
+              <!-- 거리 탄착군 (종방향 분산) 3단 요약 -->
+              <div id="decade-dist-dispersion-grid" class="grid grid-cols-3 gap-1.5 text-center"></div>
+
+              <!-- 3x3 그린 탄착 히트맵 / 티샷 5방향 분포 -->
+              <div id="decade-heatmap-wrap"></div>
+
+              <p id="decade-aim-insight" class="text-[9.5px] text-emerald-800 font-bold bg-emerald-50 border border-emerald-200 p-2 rounded-lg text-center break-keep leading-snug"></p>
             </div>
 
-            <!-- 거리 탄착군 (종방향 분산) 3단 요약 -->
-            <div id="decade-dist-dispersion-grid" class="grid grid-cols-3 gap-1.5 text-center"></div>
-
-            <!-- 3x3 그린 탄착 히트맵 / 티샷 5방향 분포 -->
-            <div id="decade-heatmap-wrap"></div>
-
-            <p id="decade-aim-insight" class="text-[9.5px] text-emerald-800 font-bold bg-emerald-50 border border-emerald-200 p-2 rounded-lg text-center break-keep leading-snug"></p>
-
             <!-- 🐯 타이거 5 (Tiger 5) 치명적 실수 트래커 -->
-            <div class="pt-2.5 border-t border-gray-100 space-y-1.5">
+            <div id="tiger5-landscape-pane" class="pt-2.5 border-t border-gray-100 space-y-1.5">
               <div class="flex justify-between items-center">
                 <span class="text-[10px] font-black text-gray-700">🐯 타이거 5 (치명적 5대 실수)</span>
                 <span id="tiger5-per-round-badge" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">--개 / R</span>
@@ -591,38 +667,41 @@
             </div>
 
             <div class="w-full overflow-x-auto">
-              <div class="min-w-[270px] bg-slate-900 rounded-xl p-2 text-slate-200 border border-slate-800 space-y-2">
-                <div class="grid grid-cols-[44px_1fr_1fr_1fr] items-center text-center text-[9.5px] font-extrabold text-slate-200 leading-tight">
-                  <div class="text-[8px] text-slate-400">경사\라인</div>
-                  <div id="stat-miss-col-left">슬라이스<br><span class="text-[8px] font-bold text-sky-300">(좌←우)</span></div>
-                  <div id="stat-miss-col-center">똑바로<br><span class="text-[8px] font-bold text-slate-400">(직진)</span></div>
-                  <div id="stat-miss-col-right">훅<br><span class="text-[8px] font-bold text-amber-300">(좌→우)</span></div>
-                </div>
-
-                <div id="stat-miss-heatmap-grid" class="border border-slate-600/80 rounded-lg overflow-hidden">
-                  <!-- JS에서 3행(오르막/평지/내리막) × 3열(좌/직진/우) 무여백 캔버스 셀 렌더링 -->
-                </div>
-
-                <div id="stat-miss-axis-banner" class="hidden px-2.5 py-1.5 rounded-lg bg-indigo-950/80 border border-indigo-500/40 text-[9.5px] font-semibold text-slate-100"></div>
-
-                <div class="px-1">
-                  <div class="flex justify-between items-center text-[8.5px] font-bold text-slate-300 mb-1">
-                    <span class="text-blue-400">꼴찌 · 적음 (파랑)</span>
-                    <span class="text-slate-400">라인별 미스 비중 · 중앙 숫자=성공률</span>
-                    <span class="text-rose-400">1위 · 많음 (빨강)</span>
+              <div id="putt-miss-inner-box" class="min-w-[270px] bg-slate-900 rounded-xl p-2 text-slate-200 border border-slate-800 space-y-2">
+                <div id="putt-miss-matrix-pane" class="space-y-2">
+                  <div class="grid grid-cols-[44px_1fr_1fr_1fr] items-center text-center text-[9.5px] font-extrabold text-slate-200 leading-tight">
+                    <div class="text-[8px] text-slate-400">경사\라인</div>
+                    <div id="stat-miss-col-left">슬라이스<br><span class="text-[8px] font-bold text-sky-300">(좌←우)</span></div>
+                    <div id="stat-miss-col-center">똑바로<br><span class="text-[8px] font-bold text-slate-400">(직진)</span></div>
+                    <div id="stat-miss-col-right">훅<br><span class="text-[8px] font-bold text-amber-300">(좌→우)</span></div>
                   </div>
-                  <div class="h-2 w-full rounded-full" style="background: linear-gradient(90deg, #2563eb 0%, #06b6d4 28%, #22c55e 52%, #eab308 76%, #ef4444 100%);"></div>
+
+                  <div id="stat-miss-heatmap-grid" class="border border-slate-600/80 rounded-lg overflow-hidden">
+                    <!-- JS에서 3행(오르막/평지/내리막) × 3열(좌/직진/우) 무여백 캔버스 셀 렌더링 -->
+                  </div>
+
+                  <div class="px-1">
+                    <div class="flex justify-between items-center text-[8.5px] font-bold text-slate-300 mb-1">
+                      <span class="text-blue-400">꼴찌 · 적음 (파랑)</span>
+                      <span class="text-slate-400">라인별 미스 비중 · 중앙 숫자=성공률</span>
+                      <span class="text-rose-400">1위 · 많음 (빨강)</span>
+                    </div>
+                    <div class="h-2 w-full rounded-full" style="background: linear-gradient(90deg, #2563eb 0%, #06b6d4 28%, #22c55e 52%, #eab308 76%, #ef4444 100%);"></div>
+                  </div>
                 </div>
 
-                <div id="stat-miss-cell-detail" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 border border-slate-700 text-[9.5px] font-bold text-slate-200 flex flex-wrap items-center justify-between gap-1">
-                  <span>셀을 터치하면 상위 미스 3가지가 표시됩니다.</span>
-                </div>
+                <div id="putt-miss-info-pane" class="space-y-2">
+                  <div id="stat-miss-axis-banner" class="hidden px-2.5 py-1.5 rounded-lg bg-indigo-950/80 border border-indigo-500/40 text-[9.5px] font-semibold text-slate-100"></div>
 
-                <div id="stat-miss-coord-card" class="px-2.5 py-2 rounded-lg bg-slate-800/95 border border-indigo-500/35">
-                  <div class="text-[9.5px] font-black text-indigo-300 mb-0.5">9방위 좌표분석</div>
-                  <div class="text-[9.5px] text-slate-300">데이터를 수집 중입니다.</div>
-                </div>
+                  <div id="stat-miss-cell-detail" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 border border-slate-700 text-[9.5px] font-bold text-slate-200 flex flex-wrap items-center justify-between gap-1">
+                    <span>셀을 터치하면 상위 미스 3가지가 표시됩니다.</span>
+                  </div>
 
+                  <div id="stat-miss-coord-card" class="px-2.5 py-2 rounded-lg bg-slate-800/95 border border-indigo-500/35">
+                    <div class="text-[9.5px] font-black text-indigo-300 mb-0.5">9방위 좌표분석</div>
+                    <div class="text-[9.5px] text-slate-300">데이터를 수집 중입니다.</div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
