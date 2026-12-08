@@ -249,17 +249,17 @@
         align-items: center !important;
         justify-content: center !important;
       }
-      #shared-trend-layer.hidden {
+      #shared-trend-layer {
         display: none !important;
       }
 
       /* 2) 정밀분석 탭 가로 모드 (세로 모드 미변경):
-           - 1행: 클럽별 타수 득실(좌) / 디케이드 탄착군(우) — 3x3 히트맵 기준 높이 균형 맞춤
-           - 2행: 타수 절감 시뮬레이션(좌) / 타이거 5(우) — 시작 높이 및 카드 높이 정렬 */
+           - 1행: 클럽별 타수 득실(좌) / 디케이드 탄착군(우) — 외곽 카드 높이 일치
+           - 2행: 타수 절감 시뮬레이션(좌) / 타이거 5(우) — 시작 높이 및 카드 높이 일치 */
       #precision-dashboard-content {
         display: grid !important;
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        grid-template-rows: auto auto !important;
+        grid-template-rows: minmax(19rem, auto) minmax(9.5rem, auto) !important;
         gap: 0.75rem !important;
         align-items: stretch !important;
       }
@@ -276,8 +276,8 @@
       }
       #precision-dashboard-content > #stats-sg-card > div:nth-of-type(2) {
         flex: 1 1 auto !important;
-        height: auto !important;
-        min-height: 15rem !important;
+        height: 100% !important;
+        min-height: 14rem !important;
       }
       #precision-dashboard-content > #stats-decade-card {
         display: contents !important;
@@ -295,19 +295,13 @@
         justify-content: space-between !important;
         height: 100% !important;
       }
-      #decade-dispersion-pane #decade-heatmap-wrap {
-        flex: 1 1 auto !important;
-        display: flex !important;
-        flex-direction: column !important;
-        justify-content: center !important;
-      }
       #precision-dashboard-content > #stats-saving-sim-card {
         grid-column: 1 / 2 !important;
         grid-row: 2 / 3 !important;
         height: 100% !important;
         display: flex !important;
         flex-direction: column !important;
-        justify-content: flex-start !important;
+        justify-content: space-between !important;
       }
       #tiger5-landscape-pane {
         grid-column: 2 / 3 !important;
@@ -321,30 +315,7 @@
         height: 100% !important;
         display: flex !important;
         flex-direction: column !important;
-        justify-content: flex-start !important;
-      }
-      #precision-dashboard-content > #stats-deep-analysis-card,
-      #precision-dashboard-content > .bg-white:has(#putt-miss-inner-box),
-      #precision-dashboard-content > #stats-practice-drill-card {
-        grid-column: 1 / -1 !important;
-      }
-
-      /* 퍼팅미스 원인 분석 가로 모드: 좌 50% 매트릭스 + 우 50% 분석 정보 */
-      #putt-miss-inner-box {
-        display: grid !important;
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 0.75rem !important;
-        align-items: start !important;
-      }
-      #putt-miss-inner-box > * {
-        margin-top: 0 !important;
-      }
-
-      #stats-deep-analysis-card .deep-tab-panel:not(.hidden) {
-        display: grid !important;
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 0.75rem !important;
-        align-items: start !important;
+        justify-content: space-between !important;
       }
 
       /* 3) 경기분석 탭 가로 2열 */
@@ -479,8 +450,11 @@
           <!-- 가로 모드 전용: 최근 스코어 꺾은선그래프 (2행 중앙 50%) -->
           <div id="stats-ten-round-card" class="hidden bg-white p-2.5 rounded-xl border border-gray-200 shadow-sm flex-col justify-between min-w-0">
             <div class="flex justify-between items-center mb-1 gap-1 min-w-0">
-              <h4 class="text-[10.5px] font-black text-gray-700 flex items-center gap-1 truncate">📈 최근 스코어 추이</h4>
-              <span id="stats-ten-round-avg" class="text-[9px] font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full shrink-0">평균 --타</span>
+              <h4 id="stats-ten-round-title" class="text-[10.5px] font-black text-gray-700 flex items-center gap-1 truncate">📈 최근 스코어 추이</h4>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" id="btn-reset-ten-score-trend" onclick="window.resetLandscapeCenterTrendToScore && window.resetLandscapeCenterTrendToScore()" class="hidden text-[8.5px] font-black text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-1.5 py-0.5 rounded-full whitespace-nowrap">스코어 복귀 ↺</button>
+                <span id="stats-ten-round-avg" class="text-[9px] font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full whitespace-nowrap">평균 --타</span>
+              </div>
             </div>
             <div class="w-full h-44 relative">
               <canvas id="stats-ten-round-line-canvas"></canvas>
@@ -2885,11 +2859,135 @@
   <script>
     (function() {
       let _tenScoreLineChart = null;
+      let _overrideMetricMode = false;
+
+      function _isLandscape() {
+        return window.innerWidth > window.innerHeight;
+      }
+
+      window.resetLandscapeCenterTrendToScore = function() {
+        _overrideMetricMode = false;
+        const resetBtn = document.getElementById('btn-reset-ten-score-trend');
+        if (resetBtn) resetBtn.classList.add('hidden');
+        window.renderTenRoundScoreBar();
+      };
+
+      function _renderMetricTrendInCenterCard() {
+        if (!_isLandscape()) return;
+        const titleEl = document.getElementById('stats-ten-round-title');
+        const layerTitleEl = document.getElementById('trend-layer-title');
+        const avgBadge = document.getElementById('stats-ten-round-avg');
+        const resetBtn = document.getElementById('btn-reset-ten-score-trend');
+        const srcCanvas = document.getElementById('shared-trend-canvas');
+        const dstCanvas = document.getElementById('stats-ten-round-line-canvas');
+        if (!dstCanvas || typeof Chart === 'undefined') return;
+
+        const rawTitle = (layerTitleEl && layerTitleEl.textContent) ? layerTitleEl.textContent.trim() : '지표 최근 5경기 추이';
+        _overrideMetricMode = true;
+        if (titleEl) titleEl.textContent = rawTitle.startsWith('📊') ? rawTitle : `📊 ${rawTitle}`;
+        if (resetBtn) resetBtn.classList.remove('hidden');
+
+        let labels = ['1G', '2G', '3G', '4G', '5G'];
+        let values = [];
+        let unitSuffix = '';
+
+        try {
+          if (srcCanvas && typeof Chart.getChart === 'function') {
+            const existing = Chart.getChart(srcCanvas);
+            if (existing && existing.data) {
+              if (Array.isArray(existing.data.labels) && existing.data.labels.length > 0) {
+                labels = existing.data.labels;
+              }
+              const ds = existing.data.datasets && existing.data.datasets[0];
+              if (ds && Array.isArray(ds.data)) {
+                values = ds.data.map(v => (typeof v === 'number' ? v : parseFloat(v))).filter(n => !isNaN(n));
+              }
+            }
+          }
+        } catch (e) {}
+
+        if (rawTitle.includes('FIR') || rawTitle.includes('비율') || rawTitle.includes('%')) unitSuffix = '%';
+        else if (rawTitle.includes('페널티')) unitSuffix = '개';
+        else if (rawTitle.includes('펏')) unitSuffix = '%';
+
+        if (avgBadge) {
+          if (values.length > 0) {
+            const avgVal = (values.reduce((a, b) => a + b, 0) / values.length).toFixed(1);
+            avgBadge.innerText = `5G 평균 ${avgVal}${unitSuffix}`;
+          } else {
+            avgBadge.innerText = '5G 추이';
+          }
+        }
+
+        if (_tenScoreLineChart) {
+          _tenScoreLineChart.destroy();
+          _tenScoreLineChart = null;
+        }
+
+        const ctx = dstCanvas.getContext('2d');
+        _tenScoreLineChart = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: labels,
+            datasets: [{
+              label: rawTitle,
+              data: values,
+              borderColor: '#0284c7',
+              backgroundColor: 'rgba(2, 132, 199, 0.14)',
+              borderWidth: 2,
+              tension: 0.25,
+              fill: true,
+              pointRadius: 3.5,
+              pointHoverRadius: 4.5,
+              pointBackgroundColor: '#0284c7',
+              pointBorderColor: '#ffffff',
+              pointBorderWidth: 1.5
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: function(item) { return `${item.parsed.y}${unitSuffix}`; }
+                }
+              }
+            },
+            scales: {
+              x: {
+                grid: { display: false },
+                ticks: { font: { size: 8.5 }, color: '#64748b', maxRotation: 0 }
+              },
+              y: {
+                grid: { color: 'rgba(148, 163, 184, 0.18)' },
+                ticks: {
+                  font: { size: 8.5 },
+                  color: '#64748b',
+                  callback: function(val) { return `${val}${unitSuffix}`; }
+                }
+              }
+            }
+          }
+        });
+      }
 
       window.renderTenRoundScoreBar = function() {
         const canvas = document.getElementById('stats-ten-round-line-canvas');
+        const titleEl = document.getElementById('stats-ten-round-title');
         const avgBadge = document.getElementById('stats-ten-round-avg');
+        const resetBtn = document.getElementById('btn-reset-ten-score-trend');
         if (!canvas || typeof Chart === 'undefined') return;
+
+        if (_overrideMetricMode && _isLandscape()) {
+          _renderMetricTrendInCenterCard();
+          return;
+        }
+
+        _overrideMetricMode = false;
+        if (titleEl) titleEl.innerHTML = '📈 최근 스코어 추이';
+        if (resetBtn) resetBtn.classList.add('hidden');
 
         let rounds = [];
         try {
@@ -2973,26 +3071,45 @@
         });
       };
 
-      const _origSwitchTab23 = window.switchTab;
-      if (typeof _origSwitchTab23 === 'function' && !_origSwitchTab23._v23Hooked) {
+      function _observeTrendLayer() {
+        const trendLayer = document.getElementById('shared-trend-layer');
+        if (!trendLayer || trendLayer._obsAttached) return;
+        const obs = new MutationObserver(function() {
+          if (!_isLandscape()) return;
+          if (!trendLayer.classList.contains('hidden')) {
+            setTimeout(_renderMetricTrendInCenterCard, 40);
+          }
+        });
+        obs.observe(trendLayer, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true });
+        trendLayer._obsAttached = true;
+      }
+
+      const _origSwitchTab24 = window.switchTab;
+      if (typeof _origSwitchTab24 === 'function' && !_origSwitchTab24._v24Hooked) {
         window.switchTab = function(tabNum) {
-          const res = _origSwitchTab23.apply(this, arguments);
+          const res = _origSwitchTab24.apply(this, arguments);
           if (tabNum === 1 && typeof window.renderTenRoundScoreBar === 'function') {
             setTimeout(window.renderTenRoundScoreBar, 60);
           }
           return res;
         };
-        window.switchTab._v23Hooked = true;
+        window.switchTab._v24Hooked = true;
       }
 
+      window.addEventListener('orientationchange', function() {
+        setTimeout(window.renderTenRoundScoreBar, 140);
+      });
+
       document.addEventListener('DOMContentLoaded', function() {
+        _observeTrendLayer();
         window.renderTenRoundScoreBar();
       });
       setTimeout(function() {
+        _observeTrendLayer();
         if (typeof window.renderTenRoundScoreBar === 'function') {
           window.renderTenRoundScoreBar();
         }
-      }, 220);
+      }, 240);
     })();
   </script>
 </body>
