@@ -261,6 +261,16 @@
       }
     }
   </style>
+  <style id="landscape-putt-detail-css">
+    .landscape-only-putt-detail {
+      display: none !important;
+    }
+    @media (orientation: landscape) {
+      .landscape-only-putt-detail {
+        display: block !important;
+      }
+    }
+  </style>
 </head>
 <body class="font-sans antialiased flex justify-center">
 
@@ -646,6 +656,24 @@
                   <div id="stat-miss-coord-card" class="px-2.5 py-2 rounded-lg bg-slate-800/95 border border-indigo-500/35">
                     <div class="text-[9.5px] font-black text-indigo-300 mb-0.5">9방위 좌표분석</div>
                     <div class="text-[9.5px] text-slate-300">데이터를 수집 중입니다.</div>
+                  </div>
+
+                  <!-- 가로 모드 전용 1: 라인별 첫 펏 후 남은 거리 -->
+                  <div id="landscape-putt-line-rem-card" class="landscape-only-putt-detail px-2.5 py-2 rounded-lg bg-slate-800/95 border border-emerald-500/35 space-y-1.5">
+                    <div class="flex justify-between items-center">
+                      <span class="text-[9.5px] font-black text-emerald-300">📏 라인별 첫 펏 후 남은 거리</span>
+                      <span id="landscape-putt-rem-scope" class="text-[8px] text-slate-400 font-semibold">미스 샷 기준</span>
+                    </div>
+                    <div id="landscape-putt-line-rem-grid" class="grid grid-cols-3 gap-1.5 text-center"></div>
+                  </div>
+
+                  <!-- 가로 모드 전용 2: 라인별 거리 미스(짧음/길음) & 미스 원인 비중 -->
+                  <div id="landscape-putt-dist-cause-card" class="landscape-only-putt-detail px-2.5 py-2 rounded-lg bg-slate-800/95 border border-amber-500/35 space-y-1.5">
+                    <div class="flex justify-between items-center">
+                      <span class="text-[9.5px] font-black text-amber-300">⚡ 라인별 거리 미스 & 미스 원인 비중</span>
+                      <span class="text-[8px] text-slate-400 font-semibold">짧음/길음 · 원인 %</span>
+                    </div>
+                    <div id="landscape-putt-dist-cause-list" class="space-y-1"></div>
                   </div>
                 </div>
               </div>
@@ -2469,6 +2497,232 @@
       }
       window.addEventListener('orientationchange', _handleOrientationResize);
       window.addEventListener('resize', _handleOrientationResize);
+    })();
+  </script>
+  <script>
+    (function() {
+      const LINE_DEFS = [
+        { key: 'SL', label: '슬라이스', short: 'SL(좌←우)', badgeCls: 'text-sky-300' },
+        { key: 'ST', label: '똑바로',   short: 'ST(직진)',  badgeCls: 'text-emerald-300' },
+        { key: 'HK', label: '훅',       short: 'HK(좌→우)', badgeCls: 'text-amber-300' }
+      ];
+
+      function _parseLineFromTraj(traj) {
+        if (!traj) return 'ST';
+        const s = String(traj).toUpperCase();
+        if (s.startsWith('SL')) return 'SL';
+        if (s.startsWith('HK')) return 'HK';
+        return 'ST';
+      }
+
+      function _extractPuttCodeAndCause(shot, nextShot, stance) {
+        const pr = String(shot?.puttResult || '').trim().toUpperCase();
+        const line = _parseLineFromTraj(shot?.trajectory);
+        const st = stance || window.playerStance || 'Left';
+        const distCodes = [];
+        const causeCounts = { LINE: 0, SWING: 0, SPEED: 0 };
+
+        const addCause = (rawCause, inferredType) => {
+          const c = String(rawCause || '').trim().toUpperCase();
+          if (c.includes('LINE') || c.includes('에임') || c.includes('라인')) causeCounts.LINE++;
+          else if (c.includes('SWING') || c.includes('스윙') || c.includes('밀') || c.includes('당')) causeCounts.SWING++;
+          else if (c.includes('SPEED') || c.includes('스피드') || c.includes('거리')) causeCounts.SPEED++;
+          else if (inferredType) causeCounts[inferredType]++;
+        };
+
+        if (pr) {
+          if (pr === 'LNG' || pr.startsWith('O')) {
+            distCodes.push('LNG');
+            addCause(shot?.puttCause, 'SPEED');
+          } else if (pr === 'SHT' || pr.startsWith('S')) {
+            distCodes.push('SHT');
+            addCause(shot?.puttCause, 'SPEED');
+          }
+          if (pr.endsWith('L') || pr.endsWith('R') || ['PRO', 'AMA', 'PUL', 'PSH'].includes(pr)) {
+            if (pr === 'PUL' || pr === 'PSH') addCause(shot?.puttCause, 'SWING');
+            else addCause(shot?.puttCause, 'LINE');
+          } else if (shot?.puttCause) {
+            addCause(shot?.puttCause, null);
+          }
+        } else if (shot?.puttCause) {
+          addCause(shot?.puttCause, null);
+        }
+
+        // 다음 샷이 홀인(HOLE)이 아니고 컨시드(OK) 또는 퍼터면 미스 샷으로 간주
+        const isHoleInShot = !!(nextShot && typeof isHoleIn === 'function' && isHoleIn(nextShot.club));
+        const isConcedeShot = !!(nextShot && typeof isConcede === 'function' && isConcede(nextShot.club));
+        const isNextPutt = !!(nextShot && typeof isPutter === 'function' && isPutter(nextShot.club));
+        const isMiss = !isHoleInShot && (Boolean(pr) || isConcedeShot || isNextPutt);
+
+        let remDist = null;
+        if (isMiss && nextShot) {
+          if (isConcedeShot) {
+            remDist = parseFloat(nextShot.distance);
+            if (isNaN(remDist) || remDist <= 0) remDist = 1.0;
+          } else if (isNextPutt) {
+            remDist = parseFloat(nextShot.distance);
+            if (isNaN(remDist) || remDist < 0) remDist = null;
+          }
+        }
+
+        return { line, isMiss, isHoleIn: isHoleInShot, remDist, distCodes, causeCounts };
+      }
+
+      window.updateLandscapePuttDetails = function() {
+        const remGrid = document.getElementById('landscape-putt-line-rem-grid');
+        const remScope = document.getElementById('landscape-putt-rem-scope');
+        const causeList = document.getElementById('landscape-putt-dist-cause-list');
+        if (!remGrid || !causeList) return;
+
+        // 가로 모드가 아니면 불필요한 DOM 업데이트 최소화
+        if (window.innerWidth <= window.innerHeight) return;
+
+        const scopeSel = document.getElementById('stats-deep-scope')?.value || 'ALL';
+        const distFilterVal = parseFloat(document.getElementById('stat-miss-dist-filter')?.value || '999');
+        const maxDist = isNaN(distFilterVal) ? 999 : distFilterVal;
+
+        let rounds = [];
+        try {
+          if (typeof syncLocalDatabase === 'function') syncLocalDatabase();
+          rounds = Array.isArray(roundHistoryDatabase) ? [...roundHistoryDatabase] : [];
+        } catch (e) {
+          rounds = [];
+        }
+
+        rounds.sort((a, b) => new Date(b?.date || 0) - new Date(a?.date || 0));
+        if (scopeSel === 'LAST10') {
+          rounds = rounds.slice(0, 10);
+        }
+
+        if (remScope) {
+          remScope.innerText = maxDist < 999 ? `${maxDist}m↓ · 첫펏 미스` : '전체거리 · 첫펏 미스';
+        }
+
+        const statsByLine = {
+          SL: { attempts: 0, misses: 0, holeIn: 0, remSum: 0, remCnt: 0, okCnt: 0, sht: 0, lng: 0, cause: { LINE: 0, SWING: 0, SPEED: 0 } },
+          ST: { attempts: 0, misses: 0, holeIn: 0, remSum: 0, remCnt: 0, okCnt: 0, sht: 0, lng: 0, cause: { LINE: 0, SWING: 0, SPEED: 0 } },
+          HK: { attempts: 0, misses: 0, holeIn: 0, remSum: 0, remCnt: 0, okCnt: 0, sht: 0, lng: 0, cause: { LINE: 0, SWING: 0, SPEED: 0 } }
+        };
+
+        rounds.forEach(r => {
+          if (!r || !r.shotDetails) return;
+          Object.values(r.shotDetails).forEach(rawShots => {
+            const valid = (rawShots || []).filter(sh => sh && !sh.isMulligan);
+            let puttSeqInHole = 0;
+            for (let i = 0; i < valid.length; i++) {
+              const sh = valid[i];
+              const isPt = (typeof isPutter === 'function') ? isPutter(sh.club) : (sh.club === 'PT' || String(sh.club || '').includes('퍼터'));
+              if (!isPt) continue;
+              puttSeqInHole++;
+              const pDist = parseFloat(sh.distance) || 0;
+              if (maxDist < 999 && pDist > maxDist) continue;
+
+              const nxt = valid[i + 1] || null;
+              const info = _extractPuttCodeAndCause(sh, nxt, r.stance || window.playerStance);
+              const bucket = statsByLine[info.line] || statsByLine.ST;
+
+              bucket.attempts++;
+              if (info.isHoleIn) bucket.holeIn++;
+              if (info.isMiss) {
+                bucket.misses++;
+                if (info.remDist !== null && !isNaN(info.remDist)) {
+                  bucket.remSum += info.remDist;
+                  bucket.remCnt++;
+                  if (info.remDist <= 1.2) bucket.okCnt++;
+                }
+              }
+              info.distCodes.forEach(dc => {
+                if (dc === 'SHT') bucket.sht++;
+                else if (dc === 'LNG') bucket.lng++;
+              });
+              bucket.cause.LINE += info.causeCounts.LINE;
+              bucket.cause.SWING += info.causeCounts.SWING;
+              bucket.cause.SPEED += info.causeCounts.SPEED;
+              void puttSeqInHole;
+            }
+          });
+        });
+
+        // 1) 라인별 첫 펏 후 남은 거리 렌더링
+        remGrid.innerHTML = LINE_DEFS.map(ld => {
+          const st = statsByLine[ld.key];
+          const avgRemTxt = st.remCnt > 0 ? `${(st.remSum / st.remCnt).toFixed(1)}m` : '--m';
+          const okRateTxt = st.remCnt > 0 ? `1m내 ${Math.round((st.okCnt / st.remCnt) * 100)}%` : `기록 ${st.attempts}회`;
+          return `<div class="bg-slate-900/90 border border-slate-700/90 rounded-md px-1.5 py-1.5 flex flex-col items-center justify-center">
+            <span class="text-[8.5px] font-black ${ld.badgeCls}">${ld.label}</span>
+            <span class="text-xs font-black text-white mt-0.5 leading-tight">${avgRemTxt}</span>
+            <span class="text-[7.5px] text-slate-400 font-semibold mt-0.5 leading-none">${okRateTxt}</span>
+          </div>`;
+        }).join('');
+
+        // 2) 라인별 거리 미스(짧음/길음) & 미스 원인 비중 렌더링
+        const causeLabels = { LINE: '라인/에임', SWING: '스윙/밀당', SPEED: '스피드/거리' };
+        causeList.innerHTML = LINE_DEFS.map(ld => {
+          const st = statsByLine[ld.key];
+          const distMissTot = st.sht + st.lng;
+          const shtPct = distMissTot > 0 ? Math.round((st.sht / distMissTot) * 100) : 0;
+          const lngPct = distMissTot > 0 ? (100 - shtPct) : 0;
+          const distSummary = distMissTot > 0
+            ? `<span class="text-blue-300">짧음 ${shtPct}%</span> · <span class="text-rose-300">길음 ${lngPct}%</span>`
+            : `<span class="text-slate-400">거리미스 없음</span>`;
+
+          const cTot = st.cause.LINE + st.cause.SWING + st.cause.SPEED;
+          let causeSummary = `<span class="text-slate-400">원인미기록</span>`;
+          if (cTot > 0) {
+            const sortedC = Object.entries(st.cause).sort((a, b) => b[1] - a[1]);
+            causeSummary = sortedC
+              .filter(([, cnt]) => cnt > 0)
+              .slice(0, 2)
+              .map(([k, cnt]) => `${causeLabels[k]} ${Math.round((cnt / cTot) * 100)}%`)
+              .join(' · ');
+          }
+
+          return `<div class="bg-slate-900/90 border border-slate-700/90 rounded-md px-2 py-1 flex items-center justify-between gap-1.5 text-[8.5px]">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="font-black ${ld.badgeCls} shrink-0">${ld.label}</span>
+              <span class="font-bold truncate">${distSummary}</span>
+            </div>
+            <span class="text-indigo-200 font-bold shrink-0 text-right">${causeSummary}</span>
+          </div>`;
+        }).join('');
+      };
+
+      // Hook into renderPuttMissMatrix & renderPrecisionDashboard if available
+      function _hookAnalyticsRefresh() {
+        if (typeof window.renderPuttMissMatrix === 'function' && !window.renderPuttMissMatrix._landscapeHooked) {
+          const origMiss = window.renderPuttMissMatrix;
+          window.renderPuttMissMatrix = function() {
+            const ret = origMiss.apply(this, arguments);
+            window.updateLandscapePuttDetails();
+            return ret;
+          };
+          window.renderPuttMissMatrix._landscapeHooked = true;
+        }
+        if (typeof window.renderPrecisionDashboard === 'function' && !window.renderPrecisionDashboard._landscapeHooked) {
+          const origPrec = window.renderPrecisionDashboard;
+          window.renderPrecisionDashboard = function() {
+            const ret = origPrec.apply(this, arguments);
+            window.updateLandscapePuttDetails();
+            return ret;
+          };
+          window.renderPrecisionDashboard._landscapeHooked = true;
+        }
+      }
+
+      window.addEventListener('orientationchange', function() {
+        setTimeout(window.updateLandscapePuttDetails, 140);
+      });
+      window.addEventListener('resize', function() {
+        setTimeout(window.updateLandscapePuttDetails, 140);
+      });
+      document.addEventListener('DOMContentLoaded', function() {
+        _hookAnalyticsRefresh();
+        window.updateLandscapePuttDetails();
+      });
+      setTimeout(function() {
+        _hookAnalyticsRefresh();
+        window.updateLandscapePuttDetails();
+      }, 250);
     })();
   </script>
 </body>
