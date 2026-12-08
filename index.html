@@ -253,14 +253,15 @@
         display: none !important;
       }
 
-      /* 2) 정밀분석 탭 가로 모드:
-           1행: 클럽별 타수 득실(좌) / 디케이드 탄착군(우)
-           2행: 타수 절감 시뮬레이션(좌) / 타이거 5(우) */
+      /* 2) 정밀분석 탭 가로 모드 (세로 모드 미변경):
+           - 1행: 클럽별 타수 득실(좌) / 디케이드 탄착군(우) — 3x3 히트맵 기준 높이 균형 맞춤
+           - 2행: 타수 절감 시뮬레이션(좌) / 타이거 5(우) — 시작 높이 및 카드 높이 정렬 */
       #precision-dashboard-content {
         display: grid !important;
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        grid-template-rows: auto auto !important;
         gap: 0.75rem !important;
-        align-items: start !important;
+        align-items: stretch !important;
       }
       #precision-dashboard-content > * {
         margin-top: 0 !important;
@@ -268,6 +269,15 @@
       #precision-dashboard-content > #stats-sg-card {
         grid-column: 1 / 2 !important;
         grid-row: 1 / 2 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        height: 100% !important;
+      }
+      #precision-dashboard-content > #stats-sg-card > div:nth-of-type(2) {
+        flex: 1 1 auto !important;
+        height: auto !important;
+        min-height: 15rem !important;
       }
       #precision-dashboard-content > #stats-decade-card {
         display: contents !important;
@@ -280,20 +290,38 @@
         border-radius: 0.75rem !important;
         border: 1px solid #e5e7eb !important;
         box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        height: 100% !important;
+      }
+      #decade-dispersion-pane #decade-heatmap-wrap {
+        flex: 1 1 auto !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: center !important;
       }
       #precision-dashboard-content > #stats-saving-sim-card {
         grid-column: 1 / 2 !important;
         grid-row: 2 / 3 !important;
+        height: 100% !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: flex-start !important;
       }
       #tiger5-landscape-pane {
         grid-column: 2 / 3 !important;
         grid-row: 2 / 3 !important;
         background: #ffffff !important;
-        padding: 0.75rem !important;
+        padding: 0.875rem !important;
         border-radius: 0.75rem !important;
         border: 1px solid #e5e7eb !important;
         box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
         border-top: 1px solid #e5e7eb !important;
+        height: 100% !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: flex-start !important;
       }
       #precision-dashboard-content > #stats-deep-analysis-card,
       #precision-dashboard-content > .bg-white:has(#putt-miss-inner-box),
