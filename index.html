@@ -6,11 +6,17 @@
   <title>CHANG Golf Shot Tracker Pro v8.0</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <link rel="manifest" href="./manifest.json">
-  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
-  <link rel="apple-touch-icon" href="./icons/icon.svg">
+  <link rel="manifest" href="data:application/manifest+json;charset=utf-8,{"name": "Chang Golf Tracker", "short_name": "Golf Tracker", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "any", "background_color": "%23059669", "theme_color": "%23059669", "icons": [{"src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmdHcmFkIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMxMGI5ODEiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMDQ3ODU3Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJmbGFnR3JhZCIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZmJiZjI0Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI2Y5NzMxNiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJ4PSIxMTYiIGZpbGw9InVybCgjYmdHcmFkKSIvPgogIDxjaXJjbGUgY3g9IjI1NiIgY3k9IjI1NiIgcj0iMTk2IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS1vcGFjaXR5PSIwLjE0IiBzdHJva2Utd2lkdGg9IjYiLz4KICA8IS0tIEdvbGYgcGluIC8gZmxhZyAtLT4KICA8bGluZSB4MT0iMjI0IiB5MT0iMTA0IiB4Mj0iMjI0IiB5Mj0iMzM4IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMTgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0yMzMgMTEyIEwzODYgMTY0IEwyMzMgMjI0IFoiIGZpbGw9InVybCgjZmxhZ0dyYWQpIi8+CiAgPGNpcmNsZSBjeD0iMjI0IiBjeT0iMTA0IiByPSIxNCIgZmlsbD0iI2ZmZmZmZiIvPgogIDwhLS0gUHV0dGluZyBjdXAgJiBnb2xmIGJhbGwgLS0+CiAgPGVsbGlwc2UgY3g9IjI1NiIgY3k9IjM1MCIgcng9IjExMiIgcnk9IjMwIiBmaWxsPSIjMDY0ZTNiIiBzdHJva2U9IiNhN2YzZDAiIHN0cm9rZS1vcGFjaXR5PSIwLjQ1IiBzdHJva2Utd2lkdGg9IjQiLz4KICA8ZWxsaXBzZSBjeD0iMjU2IiBjeT0iMzUwIiByeD0iNTYiIHJ5PSIxNCIgZmlsbD0iIzAyMmMyMiIvPgogIDxjaXJjbGUgY3g9IjMxNiIgY3k9IjMzNiIgcj0iMjQiIGZpbGw9IiNmZmZmZmYiIHN0cm9rZT0iI2NiZDVlMSIgc3Ryb2tlLXdpZHRoPSIzIi8+CiAgPCEtLSBEaW1wbGUgYWNjZW50cyAtLT4KICA8Y2lyY2xlIGN4PSIzMTAiIGN5PSIzMjkiIHI9IjIuNiIgZmlsbD0iIzk0YTNiOCIvPgogIDxjaXJjbGUgY3g9IjMyMSIgY3k9IjMyOCIgcj0iMi42IiBmaWxsPSIjOTRhM2I4Ii8+CiAgPGNpcmNsZSBjeD0iMzE1IiBjeT0iMzM4IiByPSIyLjYiIGZpbGw9IiM5NGEzYjgiLz4KICA8Y2lyY2xlIGN4PSIzMjUiIGN5PSIzMzkiIHI9IjIuNiIgZmlsbD0iIzk0YTNiOCIvPgo8L3N2Zz4=", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}, {"src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]}">
+  <link id="favicon-svg" rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmdHcmFkIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMxMGI5ODEiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMDQ3ODU3Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJmbGFnR3JhZCIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZmJiZjI0Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI2Y5NzMxNiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJ4PSIxMTYiIGZpbGw9InVybCgjYmdHcmFkKSIvPgogIDxjaXJjbGUgY3g9IjI1NiIgY3k9IjI1NiIgcj0iMTk2IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS1vcGFjaXR5PSIwLjE0IiBzdHJva2Utd2lkdGg9IjYiLz4KICA8IS0tIEdvbGYgcGluIC8gZmxhZyAtLT4KICA8bGluZSB4MT0iMjI0IiB5MT0iMTA0IiB4Mj0iMjI0IiB5Mj0iMzM4IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMTgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0yMzMgMTEyIEwzODYgMTY0IEwyMzMgMjI0IFoiIGZpbGw9InVybCgjZmxhZ0dyYWQpIi8+CiAgPGNpcmNsZSBjeD0iMjI0IiBjeT0iMTA0IiByPSIxNCIgZmlsbD0iI2ZmZmZmZiIvPgogIDwhLS0gUHV0dGluZyBjdXAgJiBnb2xmIGJhbGwgLS0+CiAgPGVsbGlwc2UgY3g9IjI1NiIgY3k9IjM1MCIgcng9IjExMiIgcnk9IjMwIiBmaWxsPSIjMDY0ZTNiIiBzdHJva2U9IiNhN2YzZDAiIHN0cm9rZS1vcGFjaXR5PSIwLjQ1IiBzdHJva2Utd2lkdGg9IjQiLz4KICA8ZWxsaXBzZSBjeD0iMjU2IiBjeT0iMzUwIiByeD0iNTYiIHJ5PSIxNCIgZmlsbD0iIzAyMmMyMiIvPgogIDxjaXJjbGUgY3g9IjMxNiIgY3k9IjMzNiIgcj0iMjQiIGZpbGw9IiNmZmZmZmYiIHN0cm9rZT0iI2NiZDVlMSIgc3Ryb2tlLXdpZHRoPSIzIi8+CiAgPCEtLSBEaW1wbGUgYWNjZW50cyAtLT4KICA8Y2lyY2xlIGN4PSIzMTAiIGN5PSIzMjkiIHI9IjIuNiIgZmlsbD0iIzk0YTNiOCIvPgogIDxjaXJjbGUgY3g9IjMyMSIgY3k9IjMyOCIgcj0iMi42IiBmaWxsPSIjOTRhM2I4Ii8+CiAgPGNpcmNsZSBjeD0iMzE1IiBjeT0iMzM4IiByPSIyLjYiIGZpbGw9IiM5NGEzYjgiLz4KICA8Y2lyY2xlIGN4PSIzMjUiIGN5PSIzMzkiIHI9IjIuNiIgZmlsbD0iIzk0YTNiOCIvPgo8L3N2Zz4=">
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmdHcmFkIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMxMGI5ODEiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMDQ3ODU3Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJmbGFnR3JhZCIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZmJiZjI0Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI2Y5NzMxNiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJ4PSIxMTYiIGZpbGw9InVybCgjYmdHcmFkKSIvPgogIDxjaXJjbGUgY3g9IjI1NiIgY3k9IjI1NiIgcj0iMTk2IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS1vcGFjaXR5PSIwLjE0IiBzdHJva2Utd2lkdGg9IjYiLz4KICA8IS0tIEdvbGYgcGluIC8gZmxhZyAtLT4KICA8bGluZSB4MT0iMjI0IiB5MT0iMTA0IiB4Mj0iMjI0IiB5Mj0iMzM4IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMTgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0yMzMgMTEyIEwzODYgMTY0IEwyMzMgMjI0IFoiIGZpbGw9InVybCgjZmxhZ0dyYWQpIi8+CiAgPGNpcmNsZSBjeD0iMjI0IiBjeT0iMTA0IiByPSIxNCIgZmlsbD0iI2ZmZmZmZiIvPgogIDwhLS0gUHV0dGluZyBjdXAgJiBnb2xmIGJhbGwgLS0+CiAgPGVsbGlwc2UgY3g9IjI1NiIgY3k9IjM1MCIgcng9IjExMiIgcnk9IjMwIiBmaWxsPSIjMDY0ZTNiIiBzdHJva2U9IiNhN2YzZDAiIHN0cm9rZS1vcGFjaXR5PSIwLjQ1IiBzdHJva2Utd2lkdGg9IjQiLz4KICA8ZWxsaXBzZSBjeD0iMjU2IiBjeT0iMzUwIiByeD0iNTYiIHJ5PSIxNCIgZmlsbD0iIzAyMmMyMiIvPgogIDxjaXJjbGUgY3g9IjMxNiIgY3k9IjMzNiIgcj0iMjQiIGZpbGw9IiNmZmZmZmYiIHN0cm9rZT0iI2NiZDVlMSIgc3Ryb2tlLXdpZHRoPSIzIi8+CiAgPCEtLSBEaW1wbGUgYWNjZW50cyAtLT4KICA8Y2lyY2xlIGN4PSIzMTAiIGN5PSIzMjkiIHI9IjIuNiIgZmlsbD0iIzk0YTNiOCIvPgogIDxjaXJjbGUgY3g9IjMyMSIgY3k9IjMyOCIgcj0iMi42IiBmaWxsPSIjOTRhM2I4Ii8+CiAgPGNpcmNsZSBjeD0iMzE1IiBjeT0iMzM4IiByPSIyLjYiIGZpbGw9IiM5NGEzYjgiLz4KICA8Y2lyY2xlIGN4PSIzMjUiIGN5PSIzMzkiIHI9IjIuNiIgZmlsbD0iIzk0YTNiOCIvPgo8L3N2Zz4=">
+  <link rel="apple-touch-icon-precomposed" sizes="180x180" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmdHcmFkIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMxMGI5ODEiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMDQ3ODU3Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJmbGFnR3JhZCIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZmJiZjI0Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI2Y5NzMxNiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJ4PSIxMTYiIGZpbGw9InVybCgjYmdHcmFkKSIvPgogIDxjaXJjbGUgY3g9IjI1NiIgY3k9IjI1NiIgcj0iMTk2IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS1vcGFjaXR5PSIwLjE0IiBzdHJva2Utd2lkdGg9IjYiLz4KICA8IS0tIEdvbGYgcGluIC8gZmxhZyAtLT4KICA8bGluZSB4MT0iMjI0IiB5MT0iMTA0IiB4Mj0iMjI0IiB5Mj0iMzM4IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMTgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0yMzMgMTEyIEwzODYgMTY0IEwyMzMgMjI0IFoiIGZpbGw9InVybCgjZmxhZ0dyYWQpIi8+CiAgPGNpcmNsZSBjeD0iMjI0IiBjeT0iMTA0IiByPSIxNCIgZmlsbD0iI2ZmZmZmZiIvPgogIDwhLS0gUHV0dGluZyBjdXAgJiBnb2xmIGJhbGwgLS0+CiAgPGVsbGlwc2UgY3g9IjI1NiIgY3k9IjM1MCIgcng9IjExMiIgcnk9IjMwIiBmaWxsPSIjMDY0ZTNiIiBzdHJva2U9IiNhN2YzZDAiIHN0cm9rZS1vcGFjaXR5PSIwLjQ1IiBzdHJva2Utd2lkdGg9IjQiLz4KICA8ZWxsaXBzZSBjeD0iMjU2IiBjeT0iMzUwIiByeD0iNTYiIHJ5PSIxNCIgZmlsbD0iIzAyMmMyMiIvPgogIDxjaXJjbGUgY3g9IjMxNiIgY3k9IjMzNiIgcj0iMjQiIGZpbGw9IiNmZmZmZmYiIHN0cm9rZT0iI2NiZDVlMSIgc3Ryb2tlLXdpZHRoPSIzIi8+CiAgPCEtLSBEaW1wbGUgYWNjZW50cyAtLT4KICA8Y2lyY2xlIGN4PSIzMTAiIGN5PSIzMjkiIHI9IjIuNiIgZmlsbD0iIzk0YTNiOCIvPgogIDxjaXJjbGUgY3g9IjMyMSIgY3k9IjMyOCIgcj0iMi42IiBmaWxsPSIjOTRhM2I4Ii8+CiAgPGNpcmNsZSBjeD0iMzE1IiBjeT0iMzM4IiByPSIyLjYiIGZpbGw9IiM5NGEzYjgiLz4KICA8Y2lyY2xlIGN4PSIzMjUiIGN5PSIzMzkiIHI9IjIuNiIgZmlsbD0iIzk0YTNiOCIvPgo8L3N2Zz4=">
+  <meta name="apple-mobile-web-app-title" content="Golf Tracker">
+  <meta name="application-name" content="Golf Tracker">
+  <meta name="msapplication-TileColor" content="#059669">
+  <meta name="msapplication-TileImage" content="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmdHcmFkIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMxMGI5ODEiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMDQ3ODU3Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJmbGFnR3JhZCIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZmJiZjI0Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI2Y5NzMxNiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJ4PSIxMTYiIGZpbGw9InVybCgjYmdHcmFkKSIvPgogIDxjaXJjbGUgY3g9IjI1NiIgY3k9IjI1NiIgcj0iMTk2IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS1vcGFjaXR5PSIwLjE0IiBzdHJva2Utd2lkdGg9IjYiLz4KICA8IS0tIEdvbGYgcGluIC8gZmxhZyAtLT4KICA8bGluZSB4MT0iMjI0IiB5MT0iMTA0IiB4Mj0iMjI0IiB5Mj0iMzM4IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMTgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0yMzMgMTEyIEwzODYgMTY0IEwyMzMgMjI0IFoiIGZpbGw9InVybCgjZmxhZ0dyYWQpIi8+CiAgPGNpcmNsZSBjeD0iMjI0IiBjeT0iMTA0IiByPSIxNCIgZmlsbD0iI2ZmZmZmZiIvPgogIDwhLS0gUHV0dGluZyBjdXAgJiBnb2xmIGJhbGwgLS0+CiAgPGVsbGlwc2UgY3g9IjI1NiIgY3k9IjM1MCIgcng9IjExMiIgcnk9IjMwIiBmaWxsPSIjMDY0ZTNiIiBzdHJva2U9IiNhN2YzZDAiIHN0cm9rZS1vcGFjaXR5PSIwLjQ1IiBzdHJva2Utd2lkdGg9IjQiLz4KICA8ZWxsaXBzZSBjeD0iMjU2IiBjeT0iMzUwIiByeD0iNTYiIHJ5PSIxNCIgZmlsbD0iIzAyMmMyMiIvPgogIDxjaXJjbGUgY3g9IjMxNiIgY3k9IjMzNiIgcj0iMjQiIGZpbGw9IiNmZmZmZmYiIHN0cm9rZT0iI2NiZDVlMSIgc3Ryb2tlLXdpZHRoPSIzIi8+CiAgPCEtLSBEaW1wbGUgYWNjZW50cyAtLT4KICA8Y2lyY2xlIGN4PSIzMTAiIGN5PSIzMjkiIHI9IjIuNiIgZmlsbD0iIzk0YTNiOCIvPgogIDxjaXJjbGUgY3g9IjMyMSIgY3k9IjMyOCIgcj0iMi42IiBmaWxsPSIjOTRhM2I4Ii8+CiAgPGNpcmNsZSBjeD0iMzE1IiBjeT0iMzM4IiByPSIyLjYiIGZpbGw9IiM5NGEzYjgiLz4KICA8Y2lyY2xlIGN4PSIzMjUiIGN5PSIzMzkiIHI9IjIuNiIgZmlsbD0iIzk0YTNiOCIvPgo8L3N2Zz4=">
   <meta name="theme-color" content="#059669">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="./css/style.css?v=8.0">
   <style id="senior-mode-styles">
     /* 👓 큰 글씨(시니어) 모드: 분석 내용은 그대로 유지하면서 전체 폰트·입력 버튼·터치 영역 확대 */
@@ -3136,6 +3142,130 @@
           window.renderTenRoundScoreBar();
         }
       }, 240);
+    })();
+  </script>
+  <script id="shortcut-icon-bootstrap">
+    (function() {
+      const svgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+        <defs>
+          <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#10b981"/>
+            <stop offset="100%" stop-color="#047857"/>
+          </linearGradient>
+          <linearGradient id="flagGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fbbf24"/>
+            <stop offset="100%" stop-color="#f97316"/>
+          </linearGradient>
+        </defs>
+        <rect width="512" height="512" rx="116" fill="url(#bgGrad)"/>
+        <circle cx="256" cy="256" r="196" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="6"/>
+        <line x1="224" y1="104" x2="224" y2="338" stroke="#ffffff" stroke-width="18" stroke-linecap="round"/>
+        <path d="M233 112 L386 164 L233 224 Z" fill="url(#flagGrad)"/>
+        <circle cx="224" cy="104" r="14" fill="#ffffff"/>
+        <ellipse cx="256" cy="350" rx="112" ry="30" fill="#064e3b" stroke="#a7f3d0" stroke-opacity="0.45" stroke-width="4"/>
+        <ellipse cx="256" cy="350" rx="56" ry="14" fill="#022c22"/>
+        <circle cx="316" cy="336" r="24" fill="#ffffff" stroke="#cbd5e1" stroke-width="3"/>
+        <circle cx="310" cy="329" r="2.6" fill="#94a3b8"/>
+        <circle cx="321" cy="328" r="2.6" fill="#94a3b8"/>
+        <circle cx="315" cy="338" r="2.6" fill="#94a3b8"/>
+        <circle cx="325" cy="339" r="2.6" fill="#94a3b8"/>
+      </svg>`;
+
+      function buildPngIconDataUrl(size) {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return null;
+
+          const grad = ctx.createLinearGradient(0, 0, size, size);
+          grad.addColorStop(0, '#10b981');
+          grad.addColorStop(1, '#047857');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.roundRect(0, 0, size, size, size * 0.22);
+          ctx.fill();
+
+          // Flag pole
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = Math.max(4, size * 0.036);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(size * 0.4375, size * 0.203);
+          ctx.lineTo(size * 0.4375, size * 0.66);
+          ctx.stroke();
+
+          // Flag pennant
+          const fGrad = ctx.createLinearGradient(size * 0.45, size * 0.22, size * 0.75, size * 0.44);
+          fGrad.addColorStop(0, '#fbbf24');
+          fGrad.addColorStop(1, '#f97316');
+          ctx.fillStyle = fGrad;
+          ctx.beginPath();
+          ctx.moveTo(size * 0.455, size * 0.218);
+          ctx.lineTo(size * 0.754, size * 0.32);
+          ctx.lineTo(size * 0.455, size * 0.438);
+          ctx.closePath();
+          ctx.fill();
+
+          // Cup & golf ball
+          ctx.fillStyle = '#064e3b';
+          ctx.beginPath();
+          ctx.ellipse(size * 0.5, size * 0.684, size * 0.218, size * 0.058, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(size * 0.617, size * 0.656, size * 0.047, 0, Math.PI * 2);
+          ctx.fill();
+
+          return canvas.toDataURL('image/png');
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function applyShortcutIcons() {
+        const png192 = buildPngIconDataUrl(192);
+        const png512 = buildPngIconDataUrl(512);
+        const fallbackSvg = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarkup);
+        const iconUrl = png192 || fallbackSvg;
+
+        const appleLink = document.getElementById('apple-touch-icon-link');
+        if (appleLink) appleLink.href = iconUrl;
+
+        const favLink = document.getElementById('favicon-svg');
+        if (favLink) {
+          favLink.type = png192 ? 'image/png' : 'image/svg+xml';
+          favLink.href = iconUrl;
+        }
+
+        const manifestLink = document.querySelector('link[rel="manifest"]');
+        if (manifestLink && (png192 || png512)) {
+          const icons = [];
+          if (png192) icons.push({ src: png192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' });
+          if (png512) icons.push({ src: png512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' });
+          icons.push({ src: fallbackSvg, sizes: 'any', type: 'image/svg+xml', purpose: 'any' });
+          const manifestJson = JSON.stringify({
+            name: 'Chang Golf Tracker',
+            short_name: 'Golf Tracker',
+            start_url: './',
+            scope: './',
+            display: 'standalone',
+            orientation: 'any',
+            background_color: '#059669',
+            theme_color: '#059669',
+            icons: icons
+          });
+          manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(manifestJson);
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', applyShortcutIcons);
+      } else {
+        applyShortcutIcons();
+      }
     })();
   </script>
 </body>
