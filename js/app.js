@@ -137,7 +137,7 @@
         }).catch((err) => console.warn('[GolfDB] init error:', err));
     }
 
-    window.APP_VERSION = '8.2';
+    window.APP_VERSION = '8.3';
 
     // 오프라인 PWA Service Worker 자동 업데이트 (패치 배포 시 자동 감지 → 캐시 교체 → 자동 새로고침)
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
