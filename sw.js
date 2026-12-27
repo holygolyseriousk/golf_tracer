@@ -1,18 +1,18 @@
-// CHANG Golf Shot Tracker Pro v8.4 — Auto-Updating Offline-First PWA Service Worker
-const CACHE_NAME = 'golf-tracker-v8.4';
+// CHANG Golf Shot Tracker Pro v8.5 — Auto-Updating Offline-First PWA Service Worker
+const CACHE_NAME = 'golf-tracker-v8.5';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/style.css?v=8.4',
-  './data/courses.js?v=8.4',
-  './js/db.js?v=8.4',
-  './js/storage.js?v=8.4',
-  './js/gps-weather.js?v=8.4',
-  './js/practice.js?v=8.4',
-  './js/tracker.js?v=8.4',
-  './js/analytics.js?v=8.4',
-  './js/app.js?v=8.4'
+  './css/style.css?v=8.5',
+  './data/courses.js?v=8.5',
+  './js/db.js?v=8.5',
+  './js/storage.js?v=8.5',
+  './js/gps-weather.js?v=8.5',
+  './js/practice.js?v=8.5',
+  './js/tracker.js?v=8.5',
+  './js/analytics.js?v=8.5',
+  './js/app.js?v=8.5'
 ];
 
 self.addEventListener('install', (event) => {
