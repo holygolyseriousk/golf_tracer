@@ -4912,11 +4912,8 @@ window.toggleGIRLayer = function() {
             badList.push(`다음 라운드가 등록되면 직전 경기 대비 상승·하락 항목이 자동으로 비교됩니다.`);
         }
 
-        const nextAction = worstArea === '퍼팅'
-            ? `다음 라운드 전 2m 숏펏과 10m 거리감(1m 이내 붙이기) 루틴에 15분 집중해 3퍼트를 줄이세요.`
-            : (worstArea === '롱게임'
-                ? `다음 라운드에서는 좁은 홀·도그렉에서 무리한 드라이버 대신 페어웨이 키핑 위주 티샷으로 벌타를 차단하세요.`
-                : `100m 이내 웨지 거리감과 그린 미스 시 안전한 중앙 공략으로 보기를 막는 데 집중하세요.`);
+        const shortTermGoal = computeLocalShortTermGoal(cur, worstArea);
+        const nextAction = shortTermGoal.tip;
 
         return {
             source: 'local',
@@ -4927,7 +4924,94 @@ window.toggleGIRLayer = function() {
             putting: { grade: _gradeTagFromSG(puttSG), points: puttPoints },
             compareGood: goodList.slice(0, 3),
             compareBad: badList.slice(0, 3),
+            shortTermGoal,
             nextAction
+        };
+    }
+
+    function computeLocalShortTermGoal(cur, worstArea) {
+        const score = Number(cur.totalScore) || 0;
+        const candidates = [];
+
+        if (cur.teePenalties >= 1) {
+            const saved = Math.min(5, Math.max(1, Math.round(cur.teePenalties * 1.3)));
+            candidates.push({
+                priority: saved + 0.3,
+                title: '티샷 페널티 0개 도전',
+                reason: `이번 경기 티샷 벌타 ${cur.teePenalties}회 발생`,
+                savedStrokes: saved,
+                expectedScore: Math.max(65, score - saved),
+                tip: '좁은 홀·도그렉에서 무리한 드라이버 대신 우드·아이언 티샷으로 인플레이만 지켜도 바로 타수가 줄어듭니다.'
+            });
+        }
+        if (cur.putting.threePutts >= 1) {
+            const saved = Math.min(5, cur.putting.threePutts);
+            candidates.push({
+                priority: saved + 0.25,
+                title: '쓰리펏 제로(0회) 도전',
+                reason: `이번 경기 3퍼트 ${cur.putting.threePutts}회 발생`,
+                savedStrokes: saved,
+                expectedScore: Math.max(65, score - saved),
+                tip: '첫 퍼트에서 홀인 욕심 대신 1m 원 안에 붙이는 거리감(스피드)에 집중하면 쓰리펏을 바로 지울 수 있습니다.'
+            });
+        }
+        if (cur.tpDfCnt >= 2) {
+            const saved = Math.min(4, Math.max(1, Math.round((cur.tpDfCnt - 1) * 0.85)));
+            candidates.push({
+                priority: saved + 0.1,
+                title: '탑핑·뒷땅 1회 이하 도전',
+                reason: `이번 경기 탑핑/뒷땅 ${cur.tpDfCnt}회 발생`,
+                savedStrokes: saved,
+                expectedScore: Math.max(65, score - saved),
+                tip: '경사지·러프에서 풀스윙 욕심을 줄이고 3/4 컴팩트 스윙으로 정타 컨택부터 챙겨보세요.'
+            });
+        }
+        if (cur.doublePlus >= 2) {
+            const targetCnt = cur.doublePlus <= 2 ? 0 : 1;
+            const saved = Math.min(5, Math.max(1, cur.doublePlus - targetCnt));
+            candidates.push({
+                priority: saved,
+                title: targetCnt === 0 ? '노더블(더블보기↑ 0개) 도전' : '더블보기↑ 1개 이하로 막기',
+                reason: `이번 경기 더블보기 이상 ${cur.doublePlus}홀 발생`,
+                savedStrokes: saved,
+                expectedScore: Math.max(65, score - saved),
+                tip: '트러블 홀에서 파 세이브 욕심을 버리고 페어웨이 복귀 후 보기로 끊어내는 것이 핵심입니다.'
+            });
+        }
+        if (cur.shortGame.sc100Try >= 2 && cur.shortGame.sc100Pct !== null && cur.shortGame.sc100Pct < 70) {
+            const missCnt = Math.max(1, Math.round(cur.shortGame.sc100Try * (1 - cur.shortGame.sc100Pct / 100)));
+            const saved = Math.min(3, Math.max(1, Math.ceil(missCnt * 0.6)));
+            candidates.push({
+                priority: saved + 0.05,
+                title: '100m 이내 원온 성공률 70%+ 도전',
+                reason: `이번 경기 100m↓ 적중률 ${cur.shortGame.sc100Pct}%(${cur.shortGame.sc100Try}회 시도)`,
+                savedStrokes: saved,
+                expectedScore: Math.max(65, score - saved),
+                tip: '핀을 직접 겨냥하기보다 그린 중앙 안전 구역을 노려 웨지 온그린 확률을 높여보세요.'
+            });
+        }
+
+        if (candidates.length > 0) {
+            candidates.sort((a, b) => b.priority - a.priority);
+            const best = candidates[0];
+            return {
+                title: best.title,
+                reason: best.reason,
+                savedStrokes: best.savedStrokes,
+                expectedScore: best.expectedScore,
+                tip: best.tip
+            };
+        }
+
+        const fallbackTip = worstArea === '퍼팅'
+            ? '현재의 안정적인 흐름을 유지하며 2~3m 퍼트 성공률만 1개 더 높여보세요.'
+            : '노벌타·노쓰리펏 리듬을 지키면서 파5·짧은 파4에서 버디 찬스 1개를 더 만들어보세요.';
+        return {
+            title: '노벌타 · 노쓰리펏 안정 라운드 유지',
+            reason: '치명적 실수가 적은 탄탄한 경기 운영',
+            savedStrokes: 1,
+            expectedScore: Math.max(65, score - 1),
+            tip: fallbackTip
         };
     }
 
@@ -5021,8 +5105,25 @@ window.toggleGIRLayer = function() {
         setList('ai-compare-good-list', report.compareGood, '✅');
         setList('ai-compare-bad-list', report.compareBad, '🔻');
 
+        const goal = (report.shortTermGoal && report.shortTermGoal.title)
+            ? report.shortTermGoal
+            : computeLocalShortTermGoal(cur, '');
+        const savedNum = Math.max(1, Math.round(Number(goal.savedStrokes) || 1));
+        const expScore = Number(goal.expectedScore) > 0
+            ? Math.round(Number(goal.expectedScore))
+            : Math.max(65, (Number(cur.totalScore) || 0) - savedNum);
+
+        const titleEl = document.getElementById('ai-goal-title');
+        const reasonEl = document.getElementById('ai-goal-reason');
+        const projEl = document.getElementById('ai-goal-score-proj');
+        const saveBadgeEl = document.getElementById('ai-goal-save-badge');
         const actEl = document.getElementById('ai-round-action-text');
-        if (actEl) actEl.innerText = report.nextAction || '';
+
+        if (titleEl) titleEl.innerText = goal.title || '다음 경기 단기 목표';
+        if (reasonEl) reasonEl.innerText = goal.reason || '이번 경기 핵심 손실 영역 기반';
+        if (projEl) projEl.innerHTML = `${cur.totalScore}타 → <span class="text-emerald-300">${expScore}타</span>`;
+        if (saveBadgeEl) saveBadgeEl.innerText = `-${savedNum}타 절감 기대`;
+        if (actEl) actEl.innerText = goal.tip || report.nextAction || '';
     }
 
     async function callGeminiForRoundAnalysis(apiKey, curSnap, prevSnap) {
@@ -5035,6 +5136,7 @@ window.toggleGIRLayer = function() {
 2. 각 포인트는 태블릿 화면 카드에서 한눈에 읽히도록 1~2문장 이내로 명확하게 쓰세요.
 3. longGame.points, shortGame.points, putting.points는 각각 2~3개 항목, compareGood과 compareBad는 각각 2~3개 항목으로 작성하세요.
 4. 직전 라운드가 null이면 compareGood에는 이번 경기의 강점 2가지를, compareBad에는 보완점 2가지를 작성하세요.
+5. shortTermGoal에는 다음 경기에서 스코어를 가장 확실하게 줄일 수 있는 '단 하나의 작은 실천 목표'(예: '티샷 페널티 0개 도전', '쓰리펏 제로(0회) 도전', '더블보기↑ 1개 이하로 막기' 등)와 근거(reason), 달성 시 예상 절감 타수(savedStrokes, 정수 1~5), 예상 스코어(expectedScore = 이번 totalScore - savedStrokes), 실행 팁(tip, 1문장)을 반드시 포함하세요.
 
 [이번 라운드 데이터]
 ${JSON.stringify(curSnap)}
@@ -5050,6 +5152,13 @@ ${prevSnap ? JSON.stringify(prevSnap) : 'null (직전 경기 없음)'}
   "putting": { "grade": "예: 강점 A / 보통 B / 주의 C", "points": ["포인트1", "포인트2", "포인트3"] },
   "compareGood": ["직전 경기 대비 잘한 점 1", "잘한 점 2"],
   "compareBad": ["직전 경기 대비 아쉬운 점 1", "아쉬운 점 2"],
+  "shortTermGoal": {
+    "title": "예: 쓰리펏 제로(0회) 도전",
+    "reason": "예: 이번 경기 3퍼트 3회 발생",
+    "savedStrokes": 3,
+    "expectedScore": 84,
+    "tip": "목표 달성을 위한 구체적 실행 팁 1문장"
+  },
   "nextAction": "다음 라운드에서 바로 적용할 핵심 공략/연습 액션 1문장"
 }`;
 
@@ -5176,6 +5285,7 @@ ${prevSnap ? JSON.stringify(prevSnap) : 'null (직전 경기 없음)'}
                 putting: parsed.putting || { grade: '--', points: [] },
                 compareGood: Array.isArray(parsed.compareGood) ? parsed.compareGood : [],
                 compareBad: Array.isArray(parsed.compareBad) ? parsed.compareBad : [],
+                shortTermGoal: (parsed.shortTermGoal && parsed.shortTermGoal.title) ? parsed.shortTermGoal : null,
                 nextAction: parsed.nextAction || ''
             };
             const cache = _loadReportCache();
