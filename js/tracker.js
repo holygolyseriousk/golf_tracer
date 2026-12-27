@@ -563,6 +563,13 @@ window.handleHoleDistanceChange = function() {
          if (shot.shortSide) {
             subTags.push(`<span class="text-red-600 font-black">숏</span>`);
          }
+         if (shot.shotElev !== null && shot.shotElev !== undefined && !isNaN(shot.shotElev) && parseInt(shot.shotElev, 10) !== 0) {
+            const se = parseInt(shot.shotElev, 10);
+            subTags.push(`<span class="text-blue-600 font-bold">${se > 0 ? '+' : ''}${se}m</span>`);
+         }
+         if (Array.isArray(shot.terrainTags) && shot.terrainTags.length > 0) {
+            subTags.push(`<span class="text-emerald-700 font-bold">${shot.terrainTags.join('·')}</span>`);
+         }
          if (subTags.length > 0) {
             lieColHtml += `<br><span class="text-[8px] font-bold tracking-tighter">${subTags.join('·')}</span>`;
          }
@@ -900,7 +907,7 @@ window.handleHoleDistanceChange = function() {
         }).join('');
     }
 
-    window.modalShotState = { club: '', distance: 0, trajectory: '', landing: '', windDir: '무', inheritedWindDir: '무', windTouched: false, undulation: '평지', shotElev: null, targetMiss: '', shortSide: false, puttResult: '', puttCause: '', isFirst: false, isStrictFirst: false, shotOrder: 0 };
+    window.modalShotState = { club: '', distance: 0, trajectory: '', landing: '', windDir: '무', inheritedWindDir: '무', windTouched: false, undulation: '평지', shotElev: null, terrainTags: [], targetMiss: '', shortSide: false, puttResult: '', puttCause: '', isFirst: false, isStrictFirst: false, shotOrder: 0 };
     window.modalPrevShotState = { prevIdx: -1, club: '', orderTag: '', gpsDistance: 0, isPutter: false, isTeeMode: false, trajectory: 'ST', targetMiss: '', shortSide: false, puttResult: '', puttCause: '' };
     window.modalEditingIdx = -1;
 
@@ -960,6 +967,7 @@ window.handleHoleDistanceChange = function() {
             window.modalShotState.windDir = isFieldClub ? (s.windDir !== undefined ? s.windDir : inheritedWind) : '무';
             window.modalShotState.undulation = wasLegacyTrouble ? '평지' : (s.undulation || '평지');
             window.modalShotState.shotElev = (s.shotElev !== undefined && s.shotElev !== null && s.shotElev !== '') ? parseInt(s.shotElev, 10) : null;
+            window.modalShotState.terrainTags = Array.isArray(s.terrainTags) ? [...s.terrainTags] : [];
             window.modalShotState.targetMiss = s.targetMiss || '';
             window.modalShotState.shortSide = !!s.shortSide;
             window.modalShotState.puttResult = s.puttResult || '';
@@ -1033,6 +1041,7 @@ window.handleHoleDistanceChange = function() {
             window.modalShotState.windDir = isDefFieldClub ? defaultWindOverride : '무';
             window.modalShotState.undulation = defaultUndulOverride;
             window.modalShotState.shotElev = null;
+            window.modalShotState.terrainTags = [];
             window.modalShotState.targetMiss = '';
             window.modalShotState.shortSide = false;
             window.modalShotState.trajectory = "";
@@ -1309,9 +1318,11 @@ window.handleHoleDistanceChange = function() {
             valEl.className = 'text-[12.5px] font-black text-sky-700 whitespace-nowrap';
             bar.className = 'bg-sky-50 border border-sky-200 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2';
         }
-        detEl.innerHTML = parts.length > 0
-            ? `${parts.join(' · ')} <button type="button" onclick="event.stopPropagation(); if(window.openQuickTerrainModal) window.openQuickTerrainModal(event);" class="ml-1 underline decoration-dotted font-black text-current opacity-85 hover:opacity-100">조정 ▾</button>`
-            : '정거리 <button type="button" onclick="event.stopPropagation(); if(window.openQuickTerrainModal) window.openQuickTerrainModal(event);" class="ml-1 underline decoration-dotted font-black text-current opacity-85 hover:opacity-100">고저차 ▾</button>';
+        const tTags = Array.isArray(st.terrainTags) ? st.terrainTags : [];
+        const tTagStr = tTags.length > 0 ? ` · <span class="text-emerald-700">${tTags.join(',')}</span>` : '';
+        detEl.innerHTML = (parts.length > 0 || tTags.length > 0)
+            ? `${parts.length > 0 ? parts.join(' · ') : '정거리'}${tTagStr} <button type="button" onclick="event.stopPropagation(); if(window.openQuickTerrainModal) window.openQuickTerrainModal(event);" class="ml-1 underline decoration-dotted font-black text-current opacity-85 hover:opacity-100">조정 ▾</button>`
+            : '정거리 <button type="button" onclick="event.stopPropagation(); if(window.openQuickTerrainModal) window.openQuickTerrainModal(event);" class="ml-1 underline decoration-dotted font-black text-current opacity-85 hover:opacity-100">고저·지형 ▾</button>';
     };
 
     window.onModalDistInputChanged = function(val) {
@@ -2453,6 +2464,7 @@ window.handleHoleDistanceChange = function() {
             club: s.club, distance: s.distance, trajectory: s.trajectory, landing: s.landing,
             windDir: s.windDir || '무', undulation: s.undulation || '평지',
             shotElev: (s.shotElev !== null && s.shotElev !== undefined && !isNaN(s.shotElev)) ? parseInt(s.shotElev, 10) : null,
+            terrainTags: Array.isArray(s.terrainTags) ? [...s.terrainTags] : [],
             targetMiss: s.targetMiss || '', shortSide: !!s.shortSide,
             puttResult: s.puttResult, puttCause: s.puttResult ? (s.puttCause || '') : '', isMulligan: false
         };
