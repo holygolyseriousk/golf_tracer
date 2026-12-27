@@ -1,18 +1,18 @@
-// CHANG Golf Shot Tracker Pro v8.1 — Offline-First PWA Service Worker
-const CACHE_NAME = 'golf-tracker-v8.1';
+// CHANG Golf Shot Tracker Pro v8.2 — Auto-Updating Offline-First PWA Service Worker
+const CACHE_NAME = 'golf-tracker-v8.2';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/style.css?v=8.1',
-  './data/courses.js?v=8.1',
-  './js/db.js?v=8.1',
-  './js/storage.js?v=8.1',
-  './js/gps-weather.js?v=8.1',
-  './js/practice.js?v=8.1',
-  './js/tracker.js?v=8.1',
-  './js/analytics.js?v=8.1',
-  './js/app.js?v=8.1'
+  './css/style.css?v=8.2',
+  './data/courses.js?v=8.2',
+  './js/db.js?v=8.2',
+  './js/storage.js?v=8.2',
+  './js/gps-weather.js?v=8.2',
+  './js/practice.js?v=8.2',
+  './js/tracker.js?v=8.2',
+  './js/analytics.js?v=8.2',
+  './js/app.js?v=8.2'
 ];
 
 self.addEventListener('install', (event) => {
@@ -20,7 +20,7 @@ self.addEventListener('install', (event) => {
     caches.open(CACHE_NAME)
       .then((cache) => Promise.all(
         CORE_ASSETS.map((url) =>
-          fetch(new Request(url, { cache: 'no-cache' }))
+          fetch(new Request(url, { cache: 'no-store' }))
             .then((resp) => (resp && resp.ok ? cache.put(url, resp) : null))
             .catch(() => null)
         )
@@ -71,12 +71,13 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Same-origin app files: Network-First (bypass HTTP cache) with Cache fallback when offline
+  // Same-origin app files: Network-First (bypass HTTP cache) with offline fallback
   if (url.origin === self.location.origin) {
     event.respondWith(
       (async () => {
         try {
-          const freshReq = new Request(req, { cache: 'no-cache' });
+          const isNav = req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('.html');
+          const freshReq = new Request(req, { cache: isNav ? 'no-store' : 'no-cache' });
           const resp = await fetch(freshReq);
           if (resp && resp.ok) {
             const copy = resp.clone();

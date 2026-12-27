@@ -137,9 +137,9 @@
         }).catch((err) => console.warn('[GolfDB] init error:', err));
     }
 
-    window.APP_VERSION = '8.1';
+    window.APP_VERSION = '8.2';
 
-    // 오프라인 PWA Service Worker 등록 (updateViaCache: 'none' + 새 버전 자동 리로드)
+    // 오프라인 PWA Service Worker 자동 업데이트 (패치 배포 시 자동 감지 → 캐시 교체 → 자동 새로고침)
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
         window.addEventListener('load', () => {
             let swRefreshing = false;
@@ -148,35 +148,33 @@
                 swRefreshing = true;
                 window.location.reload();
             });
-            navigator.serviceWorker.register('./sw.js?v=' + window.APP_VERSION, { updateViaCache: 'none' })
+
+            navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
                 .then((reg) => {
-                    if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
+                    if (!reg) return;
+                    if (reg.waiting) {
+                        reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+                    }
+                    reg.addEventListener('updatefound', () => {
+                        const newWorker = reg.installing;
+                        if (!newWorker) return;
+                        newWorker.addEventListener('statechange', () => {
+                            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                                newWorker.postMessage({ type: 'SKIP_WAITING' });
+                            }
+                        });
+                    });
+                    // 앱을 열 때 & 백그라운드에서 다시 돌아올 때마다 백그라운드 업데이트 자동 확인
+                    reg.update().catch(() => {});
+                    document.addEventListener('visibilitychange', () => {
+                        if (document.visibilityState === 'visible') {
+                            reg.update().catch(() => {});
+                        }
+                    });
                 })
                 .catch((err) => console.warn('[SW] register failed:', err));
         });
     }
-
-    // 🔄 원터치 캐시 강제 갱신 (라운드 기록·클럽·코스·API키는 100% 유지)
-    window.forceRefreshAppCache = async function() {
-        if (!confirm('앱 캐시를 비우고 최신 버전으로 새로고침할까요?\n(저장된 라운드 기록·골프장·클럽 데이터는 그대로 유지됩니다.)')) {
-            return;
-        }
-        try {
-            if ('serviceWorker' in navigator) {
-                const regs = await navigator.serviceWorker.getRegistrations();
-                await Promise.all(regs.map((r) => r.unregister()));
-            }
-            if ('caches' in window) {
-                const keys = await caches.keys();
-                await Promise.all(keys.map((k) => caches.delete(k)));
-            }
-        } catch (err) {
-            console.warn('[CacheRefresh] cleanup warning:', err);
-        }
-        const nextUrl = new URL(window.location.href);
-        nextUrl.searchParams.set('_refresh', String(Date.now()));
-        window.location.replace(nextUrl.toString());
-    };
 
 window.resetApp = function() {
     if (confirm("정말 모든 라운드 기록과 클럽 세팅을 삭제하시겠습니까?\n이 작업은 절대 복구할 수 없습니다.")) {
