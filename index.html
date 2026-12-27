@@ -3325,8 +3325,14 @@
       window.openQuickTerrainModal = function(e) {
         if (e) e.stopPropagation();
         ensureElevModal();
-        const elevSel = document.getElementById('hole-elevation');
-        const cur = parseInt(elevSel?.value, 10) || 0;
+        const st = window.modalShotState || {};
+        const isTeeNow = st.isFirst || (typeof isTee === 'function' && isTee(st.landing));
+        let cur = 0;
+        if (st.shotElev !== null && st.shotElev !== undefined && !isNaN(st.shotElev)) {
+          cur = parseInt(st.shotElev, 10) || 0;
+        } else if (isTeeNow) {
+          cur = parseInt(document.getElementById('hole-elevation')?.value, 10) || 0;
+        }
         const inp = document.getElementById('qe-elev-input');
         if (inp) inp.value = cur;
         renderPresets(cur);
@@ -3339,18 +3345,25 @@
 
       function applyElevModal() {
         const val = parseInt(document.getElementById('qe-elev-input')?.value, 10) || 0;
-        const elevSel = document.getElementById('hole-elevation');
-        if (elevSel) {
-          const strVal = String(val);
-          const exists = Array.from(elevSel.options).some(o => o.value === strVal);
-          if (!exists) {
-            const opt = document.createElement('option');
-            opt.value = strVal;
-            opt.textContent = val >= 0 ? `▲ +${val}m` : `▼ ${val}m`;
-            elevSel.appendChild(opt);
+        const st = window.modalShotState;
+        const isTeeNow = st && (st.isFirst || (typeof isTee === 'function' && isTee(st.landing)));
+        if (st) {
+          st.shotElev = val;
+        }
+        if (isTeeNow) {
+          const elevSel = document.getElementById('hole-elevation');
+          if (elevSel) {
+            const strVal = String(val);
+            const exists = Array.from(elevSel.options).some(o => o.value === strVal);
+            if (!exists) {
+              const opt = document.createElement('option');
+              opt.value = strVal;
+              opt.textContent = val >= 0 ? `▲ +${val}m` : `▼ ${val}m`;
+              elevSel.appendChild(opt);
+            }
+            elevSel.value = strVal;
+            elevSel.dispatchEvent(new Event('change', { bubbles: true }));
           }
-          elevSel.value = strVal;
-          elevSel.dispatchEvent(new Event('change', { bubbles: true }));
         }
         if (typeof window.renderModalPlaysLikeBar === 'function') {
           window.renderModalPlaysLikeBar();

@@ -900,7 +900,7 @@ window.handleHoleDistanceChange = function() {
         }).join('');
     }
 
-    window.modalShotState = { club: '', distance: 0, trajectory: '', landing: '', windDir: '무', inheritedWindDir: '무', windTouched: false, undulation: '평지', targetMiss: '', shortSide: false, puttResult: '', puttCause: '', isFirst: false, isStrictFirst: false, shotOrder: 0 };
+    window.modalShotState = { club: '', distance: 0, trajectory: '', landing: '', windDir: '무', inheritedWindDir: '무', windTouched: false, undulation: '평지', shotElev: null, targetMiss: '', shortSide: false, puttResult: '', puttCause: '', isFirst: false, isStrictFirst: false, shotOrder: 0 };
     window.modalPrevShotState = { prevIdx: -1, club: '', orderTag: '', gpsDistance: 0, isPutter: false, isTeeMode: false, trajectory: 'ST', targetMiss: '', shortSide: false, puttResult: '', puttCause: '' };
     window.modalEditingIdx = -1;
 
@@ -959,6 +959,7 @@ window.handleHoleDistanceChange = function() {
             // 아직 바람이 기록되지 않은 기본 생성 샷은 같은 홀 이전 샷의 바람을 기본값으로 자동 상속
             window.modalShotState.windDir = isFieldClub ? (s.windDir !== undefined ? s.windDir : inheritedWind) : '무';
             window.modalShotState.undulation = wasLegacyTrouble ? '평지' : (s.undulation || '평지');
+            window.modalShotState.shotElev = (s.shotElev !== undefined && s.shotElev !== null && s.shotElev !== '') ? parseInt(s.shotElev, 10) : null;
             window.modalShotState.targetMiss = s.targetMiss || '';
             window.modalShotState.shortSide = !!s.shortSide;
             window.modalShotState.puttResult = s.puttResult || '';
@@ -1031,6 +1032,7 @@ window.handleHoleDistanceChange = function() {
             window.modalShotState.landing = defaultLandOverride;
             window.modalShotState.windDir = isDefFieldClub ? defaultWindOverride : '무';
             window.modalShotState.undulation = defaultUndulOverride;
+            window.modalShotState.shotElev = null;
             window.modalShotState.targetMiss = '';
             window.modalShotState.shortSide = false;
             window.modalShotState.trajectory = "";
@@ -1161,11 +1163,20 @@ window.handleHoleDistanceChange = function() {
             }
         }
 
-        // 2) 고도 / 경사 보정 (10m 이상 고저차 시 1.15x 실전 체감 계수 적용)
+        // 2) 고도 / 경사 보정 (티샷·세컨샷 공통: 조정 모달 고저차 우선, 10m 이상 시 1.15x 적용)
         let elevDeltaM = 0;
         let elevTag = '';
         const isTeeShotNow = st.isFirst || isTee(st.landing);
-        if (isTeeShotNow) {
+        const hasManualShotElev = (st.shotElev !== null && st.shotElev !== undefined && !isNaN(st.shotElev));
+
+        if (hasManualShotElev) {
+            const sElev = parseInt(st.shotElev, 10) || 0;
+            if (sElev !== 0) {
+                const factor = Math.abs(sElev) >= 10 ? 1.15 : 1.0;
+                elevDeltaM = Math.round(sElev * factor);
+                elevTag = sElev > 0 ? `오르막 +${fmtFieldDist(sElev, 0)}` : `내리막 ${fmtFieldDist(sElev, 0)}`;
+            }
+        } else if (isTeeShotNow) {
             const holeElev = parseInt(document.getElementById('hole-elevation')?.value, 10) || 0;
             if (holeElev !== 0) {
                 const factor = Math.abs(holeElev) >= 10 ? 1.15 : 1.0;
@@ -2367,6 +2378,7 @@ window.handleHoleDistanceChange = function() {
         let newShot = {
             club: s.club, distance: s.distance, trajectory: s.trajectory, landing: s.landing,
             windDir: s.windDir || '무', undulation: s.undulation || '평지',
+            shotElev: (s.shotElev !== null && s.shotElev !== undefined && !isNaN(s.shotElev)) ? parseInt(s.shotElev, 10) : null,
             targetMiss: s.targetMiss || '', shortSide: !!s.shortSide,
             puttResult: s.puttResult, puttCause: s.puttResult ? (s.puttCause || '') : '', isMulligan: false
         };
