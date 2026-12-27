@@ -137,12 +137,46 @@
         }).catch((err) => console.warn('[GolfDB] init error:', err));
     }
 
-    // 오프라인 PWA Service Worker 등록
+    window.APP_VERSION = '8.1';
+
+    // 오프라인 PWA Service Worker 등록 (updateViaCache: 'none' + 새 버전 자동 리로드)
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
         window.addEventListener('load', () => {
-            navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('[SW] register failed:', err));
+            let swRefreshing = false;
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+                if (swRefreshing) return;
+                swRefreshing = true;
+                window.location.reload();
+            });
+            navigator.serviceWorker.register('./sw.js?v=' + window.APP_VERSION, { updateViaCache: 'none' })
+                .then((reg) => {
+                    if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
+                })
+                .catch((err) => console.warn('[SW] register failed:', err));
         });
     }
+
+    // 🔄 원터치 캐시 강제 갱신 (라운드 기록·클럽·코스·API키는 100% 유지)
+    window.forceRefreshAppCache = async function() {
+        if (!confirm('앱 캐시를 비우고 최신 버전으로 새로고침할까요?\n(저장된 라운드 기록·골프장·클럽 데이터는 그대로 유지됩니다.)')) {
+            return;
+        }
+        try {
+            if ('serviceWorker' in navigator) {
+                const regs = await navigator.serviceWorker.getRegistrations();
+                await Promise.all(regs.map((r) => r.unregister()));
+            }
+            if ('caches' in window) {
+                const keys = await caches.keys();
+                await Promise.all(keys.map((k) => caches.delete(k)));
+            }
+        } catch (err) {
+            console.warn('[CacheRefresh] cleanup warning:', err);
+        }
+        const nextUrl = new URL(window.location.href);
+        nextUrl.searchParams.set('_refresh', String(Date.now()));
+        window.location.replace(nextUrl.toString());
+    };
 
 window.resetApp = function() {
     if (confirm("정말 모든 라운드 기록과 클럽 세팅을 삭제하시겠습니까?\n이 작업은 절대 복구할 수 없습니다.")) {

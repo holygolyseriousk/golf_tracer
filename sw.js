@@ -1,24 +1,31 @@
-// CHANG Golf Shot Tracker Pro v7.6 — Offline-First PWA Service Worker
-const CACHE_NAME = 'golf-tracker-v8.0';
+// CHANG Golf Shot Tracker Pro v8.1 — Offline-First PWA Service Worker
+const CACHE_NAME = 'golf-tracker-v8.1';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './icons/icon.svg',
-  './css/style.css?v=8.0',
-  './data/courses.js?v=8.0',
-  './js/db.js?v=8.0',
-  './js/storage.js?v=8.0',
-  './js/gps-weather.js?v=8.0',
-  './js/practice.js?v=8.0',
-  './js/tracker.js?v=8.0',
-  './js/analytics.js?v=8.0',
-  './js/app.js?v=8.0'
+  './css/style.css?v=8.1',
+  './data/courses.js?v=8.1',
+  './js/db.js?v=8.1',
+  './js/storage.js?v=8.1',
+  './js/gps-weather.js?v=8.1',
+  './js/practice.js?v=8.1',
+  './js/tracker.js?v=8.1',
+  './js/analytics.js?v=8.1',
+  './js/app.js?v=8.1'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME)
+      .then((cache) => Promise.all(
+        CORE_ASSETS.map((url) =>
+          fetch(new Request(url, { cache: 'no-cache' }))
+            .then((resp) => (resp && resp.ok ? cache.put(url, resp) : null))
+            .catch(() => null)
+        )
+      ))
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -28,6 +35,12 @@ self.addEventListener('activate', (event) => {
       Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('fetch', (event) => {
@@ -58,16 +71,23 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Same-origin app files: Network-First, fallback to Cache when offline
+  // Same-origin app files: Network-First (bypass HTTP cache) with Cache fallback when offline
   if (url.origin === self.location.origin) {
     event.respondWith(
-      fetch(req).then((resp) => {
-        if (resp && resp.ok) {
-          const copy = resp.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+      (async () => {
+        try {
+          const freshReq = new Request(req, { cache: 'no-cache' });
+          const resp = await fetch(freshReq);
+          if (resp && resp.ok) {
+            const copy = resp.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          }
+          return resp;
+        } catch (err) {
+          const cached = await caches.match(req);
+          return cached || caches.match('./index.html');
         }
-        return resp;
-      }).catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html')))
+      })()
     );
   }
 });
