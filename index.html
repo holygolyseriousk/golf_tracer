@@ -3268,5 +3268,96 @@
       }
     })();
   </script>
+  <script id="quick-elevation-modal-patch">
+    (function() {
+      const ELEV_PRESETS = [-30, -20, -10, 0, 10, 20, 30];
+
+      function ensureElevModal() {
+        if (document.getElementById('hole-quick-elev-modal')) return;
+        const modal = document.createElement('div');
+        modal.id = 'hole-quick-elev-modal';
+        modal.className = 'hidden fixed inset-0 bg-black/70 z-[135] flex items-center justify-center p-4';
+        modal.innerHTML = `
+          <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xs p-4 space-y-3 border border-emerald-200 text-gray-800">
+            <div class="flex justify-between items-center border-b pb-2">
+              <div>
+                <h4 class="text-sm font-black text-gray-900">⛰️ 고저차 빠른 입력</h4>
+                <p class="text-[10px] text-gray-500 font-semibold">미입력 시 현재 홀 기본값이 유지됩니다.</p>
+              </div>
+              <button type="button" id="qe-close-btn" class="text-gray-400 hover:text-red-500 text-2xl font-black leading-none">&times;</button>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <label class="text-[11px] font-black text-blue-900">높낮이 (m)</label>
+              <input id="qe-elev-input" type="number" step="1" class="w-24 px-2 py-1 border border-blue-300 rounded-lg text-right text-sm font-black text-blue-700 outline-none">
+            </div>
+            <div id="qe-elev-presets" class="grid grid-cols-4 gap-1"></div>
+            <div class="flex gap-2 pt-1">
+              <button type="button" id="qe-keep-btn" class="flex-1 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-xs font-bold text-gray-600">기본값 유지</button>
+              <button type="button" id="qe-apply-btn" class="flex-[1.3] py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-xs font-black text-white shadow">✅ 적용</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(modal);
+
+        document.getElementById('qe-close-btn').onclick = closeElevModal;
+        document.getElementById('qe-keep-btn').onclick = closeElevModal;
+        document.getElementById('qe-apply-btn').onclick = applyElevModal;
+      }
+
+      function renderPresets(cur) {
+        const wrap = document.getElementById('qe-elev-presets');
+        if (!wrap) return;
+        wrap.innerHTML = ELEV_PRESETS.map(v => {
+          const active = Number(v) === Number(cur);
+          const lbl = v > 0 ? `+${v}m` : `${v}m`;
+          return `<button type="button" data-v="${v}" class="py-1.5 rounded-lg border text-[11px] font-black ${active ? 'bg-blue-600 text-white border-blue-600' : 'bg-blue-50 text-blue-800 border-blue-200'}">${lbl}</button>`;
+        }).join('');
+        wrap.querySelectorAll('button').forEach(btn => {
+          btn.onclick = () => {
+            const val = Number(btn.dataset.v);
+            const inp = document.getElementById('qe-elev-input');
+            if (inp) inp.value = val;
+            renderPresets(val);
+          };
+        });
+      }
+
+      window.openQuickTerrainModal = function(e) {
+        if (e) e.stopPropagation();
+        ensureElevModal();
+        const elevSel = document.getElementById('hole-elevation');
+        const cur = parseInt(elevSel?.value, 10) || 0;
+        const inp = document.getElementById('qe-elev-input');
+        if (inp) inp.value = cur;
+        renderPresets(cur);
+        document.getElementById('hole-quick-elev-modal')?.classList.remove('hidden');
+      };
+
+      function closeElevModal() {
+        document.getElementById('hole-quick-elev-modal')?.classList.add('hidden');
+      }
+
+      function applyElevModal() {
+        const val = parseInt(document.getElementById('qe-elev-input')?.value, 10) || 0;
+        const elevSel = document.getElementById('hole-elevation');
+        if (elevSel) {
+          const strVal = String(val);
+          const exists = Array.from(elevSel.options).some(o => o.value === strVal);
+          if (!exists) {
+            const opt = document.createElement('option');
+            opt.value = strVal;
+            opt.textContent = val >= 0 ? `▲ +${val}m` : `▼ ${val}m`;
+            elevSel.appendChild(opt);
+          }
+          elevSel.value = strVal;
+          elevSel.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        if (typeof window.renderModalPlaysLikeBar === 'function') {
+          window.renderModalPlaysLikeBar();
+        }
+        closeElevModal();
+      }
+    })();
+  </script>
 </body>
 </html>
