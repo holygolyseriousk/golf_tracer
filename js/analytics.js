@@ -1731,6 +1731,9 @@ document.getElementById('putt-mod-safety').innerText = safetyChances > 0 ? Math.
       };
 
       window.renderCurrentRoundMissions();
+      if (typeof window.renderTabletRoundAIAnalysisPanel === 'function') {
+          window.renderTabletRoundAIAnalysisPanel(round);
+      }
 
       document.getElementById('analysis-dashboard-view').classList.remove('hidden');
     }
@@ -4576,3 +4579,612 @@ window.toggleGIRLayer = function() {
             }
         }
     };
+
+
+// =========================================================================
+// 🤖 태블릿 가로모드 전용: 개별 경기 AI 종합 분석 & 직전 경기 비교 엔진
+// =========================================================================
+(function() {
+    const AI_REPORT_CACHE_KEY = 'vibe_golf_ai_round_reports_v1';
+
+    function _loadReportCache() {
+        try {
+            return JSON.parse(localStorage.getItem(AI_REPORT_CACHE_KEY) || '{}') || {};
+        } catch (e) {
+            return {};
+        }
+    }
+
+    function _saveReportCache(cacheObj) {
+        try {
+            localStorage.setItem(AI_REPORT_CACHE_KEY, JSON.stringify(cacheObj));
+        } catch (e) {}
+    }
+
+    function _escapeHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function _getRoundSortTime(r) {
+        if (!r || !r.date) return 0;
+        const t = String(r.time || '07:00').padStart(5, '0');
+        const ts = Date.parse(`${r.date}T${t}:00`);
+        return isNaN(ts) ? (Date.parse(r.date) || 0) : ts;
+    }
+
+    function findPreviousRoundForComparison(round) {
+        if (!round || !Array.isArray(roundHistoryDatabase)) return null;
+        const sorted = [...roundHistoryDatabase]
+            .filter(r => r && r.id && r.totalScore > 0)
+            .sort((a, b) => _getRoundSortTime(b) - _getRoundSortTime(a));
+        const idx = sorted.findIndex(r => r.id === round.id);
+        if (idx === -1 || idx + 1 >= sorted.length) return null;
+        return sorted[idx + 1];
+    }
+
+    function extractRoundSnapshotForAI(round) {
+        if (!round) return null;
+        const m = calculateMetricsForRounds([round]);
+        const env = (typeof getRoundEnvironment === 'function') ? getRoundEnvironment(round) : { tee: 'White', wind: '없음', greenSpeed: '보통' };
+
+        let parSum = 0, p3s = 0, p3c = 0, p4s = 0, p4c = 0, p5s = 0, p5c = 0;
+        let drSum = 0, drCnt = 0, maxTee = 0, teeSlice = 0, teeHook = 0, teeTotal = 0;
+        let sc100Hit = 0, sc100Try = 0, girPuttSum = 0, girPuttCnt = 0;
+        let appr30Sum = 0, appr30Cnt = 0, appr50Sum = 0, appr50Cnt = 0;
+        let fwBunkers = 0, grBunkers = 0, tpDfCnt = 0, concedeCnt = 0;
+        let firstPuttRemSum = 0, firstPuttRemCnt = 0;
+        const puttMissCounts = { SHT: 0, LNG: 0, PRO: 0, AMA: 0, PUL: 0, PSH: 0 };
+        const worstHoles = [];
+        const terrainSummary = [];
+
+        for (let h = 1; h <= 18; h++) {
+            const pVal = round.pars ? (round.pars[h] || 4) : 4;
+            const sVal = round.scores ? (round.scores[h] || 0) : 0;
+            if (!sVal || sVal <= 0) continue;
+            parSum += pVal;
+            if (pVal === 3) { p3s += sVal; p3c++; }
+            else if (pVal === 4) { p4s += sVal; p4c++; }
+            else if (pVal === 5) { p5s += sVal; p5c++; }
+
+            const rawShots = (round.shotDetails && round.shotDetails[h]) ? round.shotDetails[h] : [];
+            const valid = rawShots.filter(sh => sh && !sh.isMulligan);
+            let hPen = 0, hPutts = 0, hFirstPuttSeen = false, hGir = false;
+            const hTags = [];
+
+            for (let i = 0; i < valid.length; i++) {
+                const s = valid[i];
+                const nxt = valid[i + 1];
+                const c = s.club;
+                if (isHoleIn(c)) continue;
+                if (isConcede(c)) { concedeCnt++; hPutts++; continue; }
+                if (isPenalty(c)) { hPen++; continue; }
+                if (isSpecialTee(c)) continue;
+
+                if (s.trajectory === 'TP' || s.trajectory === 'DF') tpDfCnt++;
+                if (isFWBunker(s.landing)) fwBunkers++;
+                if (isGRBunker(s.landing)) grBunkers++;
+                if (Array.isArray(s.terrainTags) && s.terrainTags.length > 0) {
+                    s.terrainTags.forEach(tg => { if (!hTags.includes(tg)) hTags.push(tg); });
+                }
+
+                // 티샷 분석 (Par4/5)
+                if (i === 0 && pVal > 3) {
+                    teeTotal++;
+                    if (isSlice(s.trajectory)) teeSlice++;
+                    if (isHook(s.trajectory)) teeHook++;
+                    const dead = nxt && (isPenalty(nxt.club) || isSpecialTee(nxt.club));
+                    if (!dead && nxt) {
+                        const trav = getShotTraveledDistance(s, nxt);
+                        if (trav > maxTee) maxTee = trav;
+                        if (isDriver(c) && trav > 0 && s.trajectory !== 'TP' && s.trajectory !== 'DF') {
+                            drSum += getNormalizedDistance(trav, c, s.trajectory || 'ST', h, round, s);
+                            drCnt++;
+                        }
+                    }
+                }
+
+                // 100m 이하 / 30m / 50m 어프로치 분석
+                if (!isPutter(c)) {
+                    const dist = parseFloat(s.distance) || 0;
+                    const landedGreen = !!(nxt && (isPutter(nxt.club) || isHoleIn(nxt.club) || isConcede(nxt.club) || isGreen(nxt.landing)));
+                    if (dist > 0 && dist <= 100 && i > 0) {
+                        sc100Try++;
+                        if (landedGreen) sc100Hit++;
+                    }
+                    if (dist > 0 && dist <= 50 && landedGreen && nxt) {
+                        const prox = isHoleIn(nxt.club) ? 0 : (isConcede(nxt.club) ? 1.0 : (parseFloat(nxt.distance) || 0));
+                        appr50Sum += prox; appr50Cnt++;
+                        if (dist <= 30) { appr30Sum += prox; appr30Cnt++; }
+                    }
+                } else {
+                    hPutts++;
+                    if (!hFirstPuttSeen) {
+                        hFirstPuttSeen = true;
+                        if (i <= pVal - 2) hGir = true;
+                        if (nxt && !isHoleIn(nxt.club) && !isConcede(nxt.club) && isPutter(nxt.club)) {
+                            const rem = parseFloat(nxt.distance);
+                            if (!isNaN(rem) && rem >= 0) { firstPuttRemSum += rem; firstPuttRemCnt++; }
+                        }
+                    }
+                    if (s.puttResult && typeof decodePuttMissComponents === 'function') {
+                        decodePuttMissComponents(s.puttResult, s.trajectory).forEach(code => {
+                            if (puttMissCounts[code] !== undefined) puttMissCounts[code]++;
+                        });
+                    }
+                }
+            }
+
+            if (hGir && hPutts > 0) { girPuttSum += hPutts; girPuttCnt++; }
+            const over = sVal - pVal;
+            if (over >= 2) {
+                const reasons = [];
+                if (hPen > 0) reasons.push(`벌타${hPen}`);
+                if (hPutts >= 3) reasons.push(`${hPutts}퍼트`);
+                if (hTags.length > 0) reasons.push(hTags.join('/'));
+                worstHoles.push({ hole: h, par: pVal, score: sVal, over, note: reasons.join(', ') || '트러블/미스' });
+            }
+            if (hTags.length > 0) {
+                terrainSummary.push(`${h}H(${hTags.join('/')}, ${over >= 0 ? '+' + over : over})`);
+            }
+        }
+
+        worstHoles.sort((a, b) => b.over - a.over);
+        const firPct = m.fwChances > 0 ? Math.round((m.fwHits / m.fwChances) * 100) : 0;
+        const girPct = m.girChances > 0 ? Math.round((m.girHits / m.girChances) * 100) : 0;
+        const scramPct = m.scramChances > 0 ? Math.round((m.scramSuccess / m.scramChances) * 100) : 0;
+        const sandPct = m.bunkerHits > 0 ? Math.round((m.sandSaves / m.bunkerHits) * 100) : null;
+        const sc100Pct = sc100Try > 0 ? Math.round((sc100Hit / sc100Try) * 100) : null;
+        const avgFirstPutt = m.firstPuttCount > 0 ? Number((m.firstPuttSum / m.firstPuttCount).toFixed(1)) : 0;
+        const avgGirPutt = girPuttCnt > 0 ? Number((girPuttSum / girPuttCnt).toFixed(2)) : 0;
+        const sgTotal = Number((m.sg.Driver + m.sg.WoodLong + m.sg.MidShort + m.sg.Wedge + m.sg.Putter).toFixed(2));
+        const topPuttMiss = Object.entries(puttMissCounts).sort((a, b) => b[1] - a[1]).filter(x => x[1] > 0).slice(0, 2);
+
+        return {
+            id: round.id,
+            courseName: round.courseName || '구장',
+            date: round.date || '',
+            subCourses: `${round.courseFront || 'OUT'}/${round.courseBack || 'IN'}`,
+            totalScore: round.totalScore || 0,
+            parSum: parSum || 72,
+            overPar: (round.totalScore || 0) - (parSum || 72),
+            env: { tee: env.tee, wind: env.wind, greenSpeed: env.greenSpeed },
+            parAvg: {
+                p3: p3c ? Number((p3s / p3c).toFixed(2)) : null,
+                p4: p4c ? Number((p4s / p4c).toFixed(2)) : null,
+                p5: p5c ? Number((p5s / p5c).toFixed(2)) : null
+            },
+            birdies: m.birdies,
+            doublePlus: m.doublePlus,
+            penalties: m.penalties,
+            teePenalties: m.teePenalties,
+            tpDfCnt,
+            longGame: {
+                driverAvg: drCnt > 0 ? Math.round(drSum / drCnt) : 0,
+                maxTee: Math.round(maxTee),
+                firPct,
+                fwHits: m.fwHits,
+                fwChances: m.fwChances,
+                slicePct: teeTotal > 0 ? Math.round((teeSlice / teeTotal) * 100) : 0,
+                hookPct: teeTotal > 0 ? Math.round((teeHook / teeTotal) * 100) : 0,
+                sgDriver: Number(m.sg.Driver.toFixed(2)),
+                sgWoodLong: Number(m.sg.WoodLong.toFixed(2))
+            },
+            shortGame: {
+                girPct,
+                girHits: m.girHits,
+                girChances: m.girChances,
+                sc100Pct,
+                sc100Try,
+                scramPct,
+                scramSuccess: m.scramSuccess,
+                scramChances: m.scramChances,
+                sandPct,
+                fwBunkers,
+                grBunkers,
+                avgFirstPutt,
+                appr30: appr30Cnt > 0 ? Number((appr30Sum / appr30Cnt).toFixed(1)) : null,
+                appr50: appr50Cnt > 0 ? Number((appr50Sum / appr50Cnt).toFixed(1)) : null,
+                sgMidShort: Number(m.sg.MidShort.toFixed(2)),
+                sgWedge: Number(m.sg.Wedge.toFixed(2))
+            },
+            putting: {
+                totalPutts: m.totalPutts,
+                avgPutts: m.puttHoles > 0 ? Number((m.totalPutts / m.puttHoles).toFixed(2)) : 0,
+                avgGirPutt,
+                threePutts: m.threePutts,
+                concedeCnt,
+                avgFirstPuttRem: firstPuttRemCnt > 0 ? Number((firstPuttRemSum / firstPuttRemCnt).toFixed(1)) : null,
+                topMisses: topPuttMiss,
+                sgPutter: Number(m.sg.Putter.toFixed(2))
+            },
+            sgTotal,
+            worstHoles: worstHoles.slice(0, 3),
+            terrainSummary: terrainSummary.slice(0, 5)
+        };
+    }
+
+    function _gradeTagFromSG(sgVal) {
+        if (sgVal >= 1.0) return '강점 A+';
+        if (sgVal >= 0.0) return '양호 A';
+        if (sgVal >= -1.5) return '보통 B';
+        if (sgVal >= -3.0) return '주의 C';
+        return '보완 D';
+    }
+
+    function buildLocalRoundAIAnalysis(cur, prev) {
+        const longSG = cur.longGame.sgDriver + cur.longGame.sgWoodLong;
+        const shortSG = cur.shortGame.sgMidShort + cur.shortGame.sgWedge;
+        const puttSG = cur.putting.sgPutter;
+
+        // 1) 종합 총평
+        const bestArea = (longSG >= shortSG && longSG >= puttSG) ? '롱게임' : (shortSG >= puttSG ? '숏게임·아이언' : '퍼팅');
+        const worstArea = (longSG <= shortSG && longSG <= puttSG) ? '롱게임' : (shortSG <= puttSG ? '숏게임·아이언' : '퍼팅');
+        let overall = `${cur.courseName}에서 ${cur.totalScore}타(${cur.overPar >= 0 ? '+' + cur.overPar : cur.overPar})를 기록했습니다. 전체적으로 ${bestArea}이 스코어를 지켰고, ${worstArea}에서 타수 손실이 집중되었습니다.`;
+        if (prev) {
+            const diff = cur.totalScore - prev.totalScore;
+            if (diff < 0) overall += ` 직전 경기(${prev.courseName} ${prev.totalScore}타) 대비 ${Math.abs(diff)}타 줄이며 확실한 상승 흐름을 만들었습니다.`;
+            else if (diff > 0) overall += ` 직전 경기(${prev.courseName} ${prev.totalScore}타)보다 ${diff}타 늘어났으며, 벌타(${cur.penalties}회)와 더블↑(${cur.doublePlus}홀) 관리가 분기점이었습니다.`;
+            else overall += ` 직전 경기(${prev.courseName} ${prev.totalScore}타)와 동일한 스코어를 유지했습니다.`;
+        }
+
+        // 2) 롱게임 포인트
+        const longPoints = [];
+        longPoints.push(`FIR ${cur.longGame.firPct}%(${cur.longGame.fwHits}/${cur.longGame.fwChances}), 드라이버 평균 ${cur.longGame.driverAvg > 0 ? cur.longGame.driverAvg + 'm' : '미집계'} (SG ${longSG >= 0 ? '+' : ''}${longSG.toFixed(1)}타)`);
+        if (cur.teePenalties > 0) {
+            longPoints.push(`티샷 벌타 ${cur.teePenalties}회 발생 — 좁은 홀·도그렉 구간에서 우드/아이언 티샷 전략 점검 필요`);
+        } else {
+            longPoints.push(`티샷 벌타 0회로 안정적인 티잉 구역 운영이 돋보였습니다.`);
+        }
+        if (cur.longGame.slicePct >= 25 || cur.longGame.hookPct >= 25) {
+            const missDir = cur.longGame.slicePct >= cur.longGame.hookPct ? `슬라이스(${cur.longGame.slicePct}%)` : `훅(${cur.longGame.hookPct}%)`;
+            longPoints.push(`티샷 ${missDir} 비중이 높아 에임 보정과 템포 안정화가 필요합니다.`);
+        } else {
+            longPoints.push(`좌우 구질 편차가 안정적으로 관리되어 세컨샷 공략이 수월했습니다.`);
+        }
+
+        // 3) 숏게임·아이언 포인트
+        const shortPoints = [];
+        shortPoints.push(`GIR ${cur.shortGame.girPct}%(${cur.shortGame.girHits}/${cur.shortGame.girChances}), 스크램블링 ${cur.shortGame.scramPct}% (SG ${shortSG >= 0 ? '+' : ''}${shortSG.toFixed(1)}타)`);
+        if (cur.shortGame.sc100Pct !== null) {
+            shortPoints.push(`100m 이내 스코어링 적중률 ${cur.shortGame.sc100Pct}%(${cur.shortGame.sc100Try}회 시도)${cur.shortGame.appr50 !== null ? `, 50m↓ 평균 핀접근 ${cur.shortGame.appr50}m` : ''}`);
+        } else {
+            shortPoints.push(`첫 퍼트 평균 거리 ${cur.shortGame.avgFirstPutt}m로 온그린 시 핀 접근도를 점검해 보세요.`);
+        }
+        if (cur.shortGame.grBunkers + cur.shortGame.fwBunkers > 0) {
+            shortPoints.push(`벙커 ${cur.shortGame.fwBunkers + cur.shortGame.grBunkers}회 진입(FW ${cur.shortGame.fwBunkers}/GR ${cur.shortGame.grBunkers})${cur.shortGame.sandPct !== null ? ` · 샌드세이브 ${cur.shortGame.sandPct}%` : ''}`);
+        } else if (cur.tpDfCnt > 0) {
+            shortPoints.push(`필드 탑핑/뒷땅(TP·DF) ${cur.tpDfCnt}회 발생 — 라이·경사별 볼 위치 셋업 점검 권장`);
+        } else {
+            shortPoints.push(`큰 벙커·미스샷 트러블 없이 무난하게 그린 주변을 공략했습니다.`);
+        }
+
+        // 4) 퍼트 포인트
+        const puttPoints = [];
+        puttPoints.push(`총 ${cur.putting.totalPutts}퍼트(평균 ${cur.putting.avgPutts}개), 3퍼트 ${cur.putting.threePutts}회 (SG ${puttSG >= 0 ? '+' : ''}${puttSG.toFixed(1)}타)`);
+        if (cur.putting.avgGirPutt > 0) {
+            puttPoints.push(`GIR 적중 홀 평균 퍼트 ${cur.putting.avgGirPutt}개${cur.putting.avgFirstPuttRem !== null ? `, 미스 시 잔여거리 평균 ${cur.putting.avgFirstPuttRem}m` : ''}`);
+        }
+        if (cur.putting.topMisses.length > 0) {
+            const mMap = { SHT: '짧음', LNG: '길음', PRO: '높게(PRO)', AMA: '낮게(AMA)', PUL: '당김', PSH: '밀림' };
+            const mTxt = cur.putting.topMisses.map(([k, v]) => `${mMap[k] || k}(${v}회)`).join(', ');
+            puttPoints.push(`주요 퍼트 미스 경향: ${mTxt} — 거리감·라인 리딩 우선 보정 필요`);
+        } else {
+            puttPoints.push(`컨시드 ${cur.putting.concedeCnt}회 획득 · 3퍼트 억제를 위한 롱퍼트 거리감 유지가 핵심입니다.`);
+        }
+
+        // 5) 직전 경기 비교 (잘한 점 vs 아쉬운 점)
+        const goodList = [];
+        const badList = [];
+        if (prev) {
+            const dScore = cur.totalScore - prev.totalScore;
+            const dFir = cur.longGame.firPct - prev.longGame.firPct;
+            const dGir = cur.shortGame.girPct - prev.shortGame.girPct;
+            const dPutts = cur.putting.totalPutts - prev.putting.totalPutts;
+            const dPen = cur.penalties - prev.penalties;
+            const d3P = cur.putting.threePutts - prev.putting.threePutts;
+            const dScram = cur.shortGame.scramPct - prev.shortGame.scramPct;
+
+            if (dScore < 0) goodList.push(`총 스코어 ${Math.abs(dScore)}타 단축 (${prev.totalScore}타 → ${cur.totalScore}타)`);
+            if (dFir > 0) goodList.push(`페어웨이 안착률(FIR) +${dFir}%p 개선 (${prev.longGame.firPct}% → ${cur.longGame.firPct}%)`);
+            if (dGir > 0) goodList.push(`그린 적중률(GIR) +${dGir}%p 상승 (${prev.shortGame.girPct}% → ${cur.shortGame.girPct}%)`);
+            if (dPutts < 0) goodList.push(`총 퍼트수 ${Math.abs(dPutts)}개 절감 (${prev.putting.totalPutts}개 → ${cur.putting.totalPutts}개)`);
+            if (dPen < 0) goodList.push(`벌타 ${Math.abs(dPen)}타 감소 (${prev.penalties}회 → ${cur.penalties}회)`);
+            if (dScram > 0) goodList.push(`스크램블링 +${dScram}%p 향상 (${prev.shortGame.scramPct}% → ${cur.shortGame.scramPct}%)`);
+
+            if (dScore > 0) badList.push(`총 스코어 +${dScore}타 증가 (${prev.totalScore}타 → ${cur.totalScore}타)`);
+            if (dFir < 0) badList.push(`페어웨이 안착률(FIR) ${dFir}%p 하락 (${prev.longGame.firPct}% → ${cur.longGame.firPct}%)`);
+            if (dGir < 0) badList.push(`그린 적중률(GIR) ${dGir}%p 하락 (${prev.shortGame.girPct}% → ${cur.shortGame.girPct}%)`);
+            if (dPutts > 0) badList.push(`총 퍼트수 +${dPutts}개 증가 (${prev.putting.totalPutts}개 → ${cur.putting.totalPutts}개)`);
+            if (d3P > 0) badList.push(`쓰리펏 +${d3P}회 증가 (${prev.putting.threePutts}회 → ${cur.putting.threePutts}회)`);
+            if (dPen > 0) badList.push(`페널티 +${dPen}회 증가 (${prev.penalties}회 → ${cur.penalties}회)`);
+
+            if (goodList.length === 0) goodList.push(`직전 경기 대비 큰 변동 없이 ${bestArea} 중심의 일관된 흐름을 유지했습니다.`);
+            if (badList.length === 0) badList.push(`직전 경기 대비 뚜렷하게 악화된 지표가 없는 전반적 상승 라운드였습니다.`);
+        } else {
+            goodList.push(`비교할 직전 경기가 없는 첫 기록입니다. 현재 ${bestArea}이 가장 안정적인 지표입니다.`);
+            badList.push(`다음 라운드가 등록되면 직전 경기 대비 상승·하락 항목이 자동으로 비교됩니다.`);
+        }
+
+        const nextAction = worstArea === '퍼팅'
+            ? `다음 라운드 전 2m 숏펏과 10m 거리감(1m 이내 붙이기) 루틴에 15분 집중해 3퍼트를 줄이세요.`
+            : (worstArea === '롱게임'
+                ? `다음 라운드에서는 좁은 홀·도그렉에서 무리한 드라이버 대신 페어웨이 키핑 위주 티샷으로 벌타를 차단하세요.`
+                : `100m 이내 웨지 거리감과 그린 미스 시 안전한 중앙 공략으로 보기를 막는 데 집중하세요.`);
+
+        return {
+            source: 'local',
+            generatedAt: new Date().toISOString(),
+            overall,
+            longGame: { grade: _gradeTagFromSG(longSG), points: longPoints },
+            shortGame: { grade: _gradeTagFromSG(shortSG), points: shortPoints },
+            putting: { grade: _gradeTagFromSG(puttSG), points: puttPoints },
+            compareGood: goodList.slice(0, 3),
+            compareBad: badList.slice(0, 3),
+            nextAction
+        };
+    }
+
+    function renderDeltaStrip(cur, prev) {
+        const strip = document.getElementById('ai-round-delta-strip');
+        if (!strip || !cur) return;
+
+        const fmtDelta = (diff, unit, lowerIsBetter) => {
+            if (prev === null) return `<span class="text-[9px] text-slate-400">첫 경기</span>`;
+            if (diff === 0) return `<span class="text-[9px] text-slate-400">동일 (0${unit})</span>`;
+            const good = lowerIsBetter ? (diff < 0) : (diff > 0);
+            const cls = good ? 'text-emerald-400' : 'text-rose-400';
+            const arrow = diff > 0 ? '▲' : '▼';
+            return `<span class="text-[9px] font-black ${cls}">${arrow} ${diff > 0 ? '+' : ''}${diff}${unit}</span>`;
+        };
+
+        const items = [
+            { lbl: '스코어', val: `${cur.totalScore}타`, dHtml: fmtDelta(prev ? cur.totalScore - prev.totalScore : 0, '타', true) },
+            { lbl: 'FIR', val: `${cur.longGame.firPct}%`, dHtml: fmtDelta(prev ? cur.longGame.firPct - prev.longGame.firPct : 0, '%', false) },
+            { lbl: 'GIR', val: `${cur.shortGame.girPct}%`, dHtml: fmtDelta(prev ? cur.shortGame.girPct - prev.shortGame.girPct : 0, '%', false) },
+            { lbl: '총 퍼트', val: `${cur.putting.totalPutts}개`, dHtml: fmtDelta(prev ? cur.putting.totalPutts - prev.putting.totalPutts : 0, '개', true) },
+            { lbl: '3퍼트', val: `${cur.putting.threePutts}회`, dHtml: fmtDelta(prev ? cur.putting.threePutts - prev.putting.threePutts : 0, '회', true) },
+            { lbl: '페널티', val: `${cur.penalties}타`, dHtml: fmtDelta(prev ? cur.penalties - prev.penalties : 0, '타', true) }
+        ];
+
+        strip.innerHTML = items.map(it => `
+            <div class="bg-slate-800/85 border border-slate-700/80 rounded-xl px-2 py-1.5 text-center flex flex-col items-center justify-center">
+                <span class="text-[9px] font-bold text-slate-400">${it.lbl}</span>
+                <span class="text-xs font-black text-white leading-tight mt-0.5">${it.val}</span>
+                <div class="mt-0.5 leading-none">${it.dHtml}</div>
+            </div>
+        `).join('');
+    }
+
+    function applyAIReportToDOM(report, cur, prev) {
+        const badgeEl = document.getElementById('ai-round-engine-badge');
+        const subEl = document.getElementById('ai-round-compare-subtitle');
+        const runBtn = document.getElementById('btn-run-tablet-ai-analysis');
+        const refBtn = document.getElementById('btn-refresh-tablet-ai-analysis');
+        const updEl = document.getElementById('ai-round-updated-at');
+        const overallEl = document.getElementById('ai-round-overall-text');
+
+        if (subEl) {
+            subEl.innerText = prev
+                ? `비교 대상(직전 경기): ${prev.date} ${prev.courseName} (${prev.totalScore}타) vs 이번 경기 ${cur.totalScore}타`
+                : `비교 대상: 직전 경기 없음 (단독 라운드 분석 모드)`;
+        }
+
+        if (badgeEl) {
+            if (report.source === 'gemini') {
+                badgeEl.innerText = `✨ Gemini AI (${report.modelUsed || 'Flash'})`;
+                badgeEl.className = 'text-[9px] font-black px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300 border border-emerald-400/60';
+                if (runBtn) runBtn.classList.add('hidden');
+                if (refBtn) refBtn.classList.remove('hidden');
+            } else {
+                badgeEl.innerText = '📊 자동 요약 (AI 심층분석 대기)';
+                badgeEl.className = 'text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/50';
+                if (runBtn) runBtn.classList.remove('hidden');
+                if (refBtn) refBtn.classList.add('hidden');
+            }
+        }
+
+        if (updEl && report.generatedAt) {
+            const dt = new Date(report.generatedAt);
+            updEl.innerText = isNaN(dt.getTime()) ? '' : `${dt.getMonth()+1}/${dt.getDate()} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')} 분석`;
+        }
+
+        if (overallEl) overallEl.innerText = report.overall || '';
+
+        const setMetricLine = (id, txt) => { const el = document.getElementById(id); if (el) el.innerText = txt; };
+        const setGrade = (id, txt) => { const el = document.getElementById(id); if (el) el.innerText = txt || '--'; };
+        const setList = (id, arr, dot) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const list = Array.isArray(arr) ? arr : [];
+            el.innerHTML = list.map(item => `<li class="flex items-start gap-1.5"><span class="shrink-0 mt-0.5">${dot}</span><span>${_escapeHtml(item)}</span></li>`).join('');
+        };
+
+        setGrade('ai-long-grade-badge', report.longGame?.grade);
+        setMetricLine('ai-long-metrics', `FIR ${cur.longGame.firPct}% · DR ${cur.longGame.driverAvg > 0 ? cur.longGame.driverAvg + 'm' : '-'} · SG ${(cur.longGame.sgDriver + cur.longGame.sgWoodLong).toFixed(1)}`);
+        setList('ai-long-points', report.longGame?.points, '•');
+
+        setGrade('ai-short-grade-badge', report.shortGame?.grade);
+        setMetricLine('ai-short-metrics', `GIR ${cur.shortGame.girPct}% · 스크램 ${cur.shortGame.scramPct}% · SG ${(cur.shortGame.sgMidShort + cur.shortGame.sgWedge).toFixed(1)}`);
+        setList('ai-short-points', report.shortGame?.points, '•');
+
+        setGrade('ai-putt-grade-badge', report.putting?.grade);
+        setMetricLine('ai-putt-metrics', `${cur.putting.totalPutts}펏 · 3펏 ${cur.putting.threePutts}회 · SG ${cur.putting.sgPutter.toFixed(1)}`);
+        setList('ai-putt-points', report.putting?.points, '•');
+
+        setList('ai-compare-good-list', report.compareGood, '✅');
+        setList('ai-compare-bad-list', report.compareBad, '🔻');
+
+        const actEl = document.getElementById('ai-round-action-text');
+        if (actEl) actEl.innerText = report.nextAction || '';
+    }
+
+    async function callGeminiForRoundAnalysis(apiKey, curSnap, prevSnap) {
+        const stanceKo = (window.playerStance === 'Right') ? '우타' : '좌타';
+        const promptText = `당신은 PGA 투어 데이터 기반 전문 골프 코치입니다.
+플레이어는 ${stanceKo} 골퍼입니다. 아래 제공된 [이번 라운드 데이터]와 [직전 라운드 데이터]를 종합 분석해 한국어로 간결하고 실전적인 코칭 리포트를 JSON으로만 반환하세요.
+
+규칙:
+1. 모든 코멘트는 반드시 제공된 실제 수치(FIR, GIR, SG, 퍼트수, 벌타, 최악의 홀 등)를 근거로 구체적으로 작성하세요.
+2. 각 포인트는 태블릿 화면 카드에서 한눈에 읽히도록 1~2문장 이내로 명확하게 쓰세요.
+3. longGame.points, shortGame.points, putting.points는 각각 2~3개 항목, compareGood과 compareBad는 각각 2~3개 항목으로 작성하세요.
+4. 직전 라운드가 null이면 compareGood에는 이번 경기의 강점 2가지를, compareBad에는 보완점 2가지를 작성하세요.
+
+[이번 라운드 데이터]
+${JSON.stringify(curSnap)}
+
+[직전 라운드 데이터]
+${prevSnap ? JSON.stringify(prevSnap) : 'null (직전 경기 없음)'}
+
+반환할 JSON 스키마:
+{
+  "overall": "이번 경기 종합 총평 (2~3문장)",
+  "longGame": { "grade": "예: 강점 A / 보통 B / 주의 C", "points": ["포인트1", "포인트2", "포인트3"] },
+  "shortGame": { "grade": "예: 강점 A / 보통 B / 주의 C", "points": ["포인트1", "포인트2", "포인트3"] },
+  "putting": { "grade": "예: 강점 A / 보통 B / 주의 C", "points": ["포인트1", "포인트2", "포인트3"] },
+  "compareGood": ["직전 경기 대비 잘한 점 1", "잘한 점 2"],
+  "compareBad": ["직전 경기 대비 아쉬운 점 1", "아쉬운 점 2"],
+  "nextAction": "다음 라운드에서 바로 적용할 핵심 공략/연습 액션 1문장"
+}`;
+
+        const bodyPayload = {
+            contents: [{ parts: [{ text: promptText }] }],
+            generationConfig: {
+                temperature: 0.25,
+                responseMimeType: 'application/json'
+            }
+        };
+
+        const models = ['gemini-2.5-flash', 'gemini-flash-latest'];
+        let lastErr = '';
+
+        const invoke = async (modelName) => {
+            const clean = String(modelName).replace(/^models\//i, '');
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(clean)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const resp = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(bodyPayload)
+            });
+            if (resp.ok) {
+                const json = await resp.json();
+                const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                if (!rawText) throw new Error('AI 응답이 비어 있습니다.');
+                const cleanStr = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+                return { parsed: JSON.parse(cleanStr), modelUsed: clean };
+            } else {
+                let detail = `HTTP ${resp.status}`;
+                try {
+                    const ej = await resp.json();
+                    if (ej?.error?.message) detail = ej.error.message;
+                } catch (_) {}
+                lastErr = detail;
+                if ((resp.status === 400 || resp.status === 403) && /API key|API_KEY|permission|invalid/i.test(detail)) {
+                    throw new Error('Gemini API 키가 올바르지 않습니다. [설정] 탭에서 키를 확인해 주세요.');
+                }
+                if (resp.status === 429) {
+                    throw new Error('무료 API 요청 한도를 잠시 초과했습니다. 잠시 후 다시 시도해 주세요.');
+                }
+                return null;
+            }
+        };
+
+        for (const m of models) {
+            const res = await invoke(m);
+            if (res) return res;
+        }
+        throw new Error(lastErr || 'Gemini AI 분석 호출에 실패했습니다.');
+    }
+
+    window.renderTabletRoundAIAnalysisPanel = function(round) {
+        const targetRound = round || window.currentAnalysisRound;
+        if (!targetRound) return;
+
+        const curSnap = extractRoundSnapshotForAI(targetRound);
+        const prevRound = findPreviousRoundForComparison(targetRound);
+        const prevSnap = prevRound ? extractRoundSnapshotForAI(prevRound) : null;
+
+        renderDeltaStrip(curSnap, prevSnap);
+
+        const statusBar = document.getElementById('ai-round-status-bar');
+        if (statusBar) statusBar.classList.add('hidden');
+
+        const cacheKey = `${targetRound.id}__${prevRound ? prevRound.id : 'NONE'}`;
+        const cache = _loadReportCache();
+        if (cache[cacheKey] && cache[cacheKey].source === 'gemini') {
+            applyAIReportToDOM(cache[cacheKey], curSnap, prevSnap);
+        } else {
+            const localReport = buildLocalRoundAIAnalysis(curSnap, prevSnap);
+            applyAIReportToDOM(localReport, curSnap, prevSnap);
+        }
+    };
+
+    window.runTabletRoundAIAnalysis = async function(forceRefresh = false) {
+        const targetRound = window.currentAnalysisRound;
+        if (!targetRound) return;
+
+        const curSnap = extractRoundSnapshotForAI(targetRound);
+        const prevRound = findPreviousRoundForComparison(targetRound);
+        const prevSnap = prevRound ? extractRoundSnapshotForAI(prevRound) : null;
+        const cacheKey = `${targetRound.id}__${prevRound ? prevRound.id : 'NONE'}`;
+
+        if (!forceRefresh) {
+            const cache = _loadReportCache();
+            if (cache[cacheKey] && cache[cacheKey].source === 'gemini') {
+                applyAIReportToDOM(cache[cacheKey], curSnap, prevSnap);
+                return;
+            }
+        }
+
+        const apiKey = (typeof getSavedGeminiApiKey === 'function')
+            ? getSavedGeminiApiKey()
+            : (localStorage.getItem('vibe_golf_gemini_api_key') || '').trim();
+
+        const statusBar = document.getElementById('ai-round-status-bar');
+        const statusTxt = document.getElementById('ai-round-status-text');
+
+        if (!apiKey) {
+            if (statusBar && statusTxt) {
+                statusBar.classList.remove('hidden');
+                statusTxt.innerText = 'Gemini API 키가 미설정 상태입니다. [설정 → AI 사진인식 API 키]에 키를 저장하면 Gemini AI 심층 코칭이 활성화됩니다. (현재 자동 요약 표시 중)';
+            }
+            const localReport = buildLocalRoundAIAnalysis(curSnap, prevSnap);
+            applyAIReportToDOM(localReport, curSnap, prevSnap);
+            return;
+        }
+
+        if (statusBar && statusTxt) {
+            statusBar.classList.remove('hidden');
+            statusTxt.innerText = 'Gemini AI가 이번 경기와 직전 경기 데이터를 종합 분석 중입니다... (3~6초 소요)';
+        }
+
+        try {
+            const { parsed, modelUsed } = await callGeminiForRoundAnalysis(apiKey, curSnap, prevSnap);
+            const report = {
+                source: 'gemini',
+                modelUsed,
+                generatedAt: new Date().toISOString(),
+                overall: parsed.overall || '',
+                longGame: parsed.longGame || { grade: '--', points: [] },
+                shortGame: parsed.shortGame || { grade: '--', points: [] },
+                putting: parsed.putting || { grade: '--', points: [] },
+                compareGood: Array.isArray(parsed.compareGood) ? parsed.compareGood : [],
+                compareBad: Array.isArray(parsed.compareBad) ? parsed.compareBad : [],
+                nextAction: parsed.nextAction || ''
+            };
+            const cache = _loadReportCache();
+            cache[cacheKey] = report;
+            _saveReportCache(cache);
+            applyAIReportToDOM(report, curSnap, prevSnap);
+            if (statusBar) statusBar.classList.add('hidden');
+        } catch (err) {
+            if (statusBar && statusTxt) {
+                statusBar.classList.remove('hidden');
+                statusTxt.innerText = `⚠️ ${err.message || 'AI 분석 중 오류가 발생했습니다.'}`;
+            }
+        }
+    };
+})();
