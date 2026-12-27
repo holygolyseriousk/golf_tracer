@@ -1161,15 +1161,16 @@ window.handleHoleDistanceChange = function() {
             }
         }
 
-        // 2) 고도 / 경사 보정
+        // 2) 고도 / 경사 보정 (10m 이상 고저차 시 1.15x 실전 체감 계수 적용)
         let elevDeltaM = 0;
         let elevTag = '';
         const isTeeShotNow = st.isFirst || isTee(st.landing);
         if (isTeeShotNow) {
             const holeElev = parseInt(document.getElementById('hole-elevation')?.value, 10) || 0;
             if (holeElev !== 0) {
-                elevDeltaM = holeElev;
-                elevTag = holeElev > 0 ? `오르막 +${fmtFieldDist(holeElev, 0)}` : `내리막 -${fmtFieldDist(Math.abs(holeElev), 0)}`;
+                const factor = Math.abs(holeElev) >= 10 ? 1.15 : 1.0;
+                elevDeltaM = Math.round(holeElev * factor);
+                elevTag = holeElev > 0 ? `오르막 +${fmtFieldDist(holeElev, 0)}` : `내리막 ${fmtFieldDist(holeElev, 0)}`;
             }
         } else {
             const und = st.undulation || '평지';
@@ -1197,7 +1198,9 @@ window.handleHoleDistanceChange = function() {
             valEl.className = 'text-[12.5px] font-black text-sky-700 whitespace-nowrap';
             bar.className = 'bg-sky-50 border border-sky-200 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2';
         }
-        detEl.innerText = parts.length > 0 ? parts.join(' · ') : '정거리 (바람·경사 보정 없음)';
+        detEl.innerHTML = parts.length > 0
+            ? `${parts.join(' · ')} <button type="button" onclick="event.stopPropagation(); if(window.openQuickTerrainModal) window.openQuickTerrainModal(event);" class="ml-1 underline decoration-dotted font-black text-current opacity-85 hover:opacity-100">조정 ▾</button>`
+            : '정거리 <button type="button" onclick="event.stopPropagation(); if(window.openQuickTerrainModal) window.openQuickTerrainModal(event);" class="ml-1 underline decoration-dotted font-black text-current opacity-85 hover:opacity-100">고저차 ▾</button>';
     };
 
     window.onModalDistInputChanged = function(val) {
