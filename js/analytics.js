@@ -1734,6 +1734,9 @@ document.getElementById('putt-mod-safety').innerText = safetyChances > 0 ? Math.
       if (typeof window.renderTabletRoundAIAnalysisPanel === 'function') {
           window.renderTabletRoundAIAnalysisPanel(round);
       }
+      if (typeof window.renderRoundPuttMissMatrix === 'function') {
+          window.renderRoundPuttMissMatrix(round);
+      }
 
       document.getElementById('analysis-dashboard-view').classList.remove('hidden');
     }
@@ -5188,3 +5191,503 @@ ${prevSnap ? JSON.stringify(prevSnap) : 'null (직전 경기 없음)'}
         }
     };
 })();
+
+
+    // =========================================================================
+    // 🎯 경기분석 탭(태블릿 가로모드) 전용: 단일 경기 퍼팅 미스 정밀 분석
+    // =========================================================================
+    window._roundPuttHeatmapState = {
+        cells: {},
+        selectedSlope: 'UP',
+        selectedDir: 'SL',
+        axisFilter: null,
+        grandTotalMisses: 0
+    };
+
+    function _refreshRoundPuttAxisBanner() {
+        const st = window._roundPuttHeatmapState;
+        const af = st.axisFilter;
+        const layout = _getPuttStanceLayout();
+        const dirs = layout.dirs;
+        const slopes = ['UP', 'FL', 'DN'];
+        const slopeNames = { 'UP': '오르막', 'FL': '평지', 'DN': '내리막' };
+        const dirNames = layout.labels;
+        const slotLabels = {
+            'OL': '좌·김', 'OC': '김', 'OR': '우·김',
+            'ML': '좌측', 'MR': '우측',
+            'SL': '좌·짧음', 'SC': '짧음', 'SR': '우·짧음'
+        };
+
+        document.querySelectorAll('[data-round-putt-axis]').forEach(el => {
+            const match = af && el.getAttribute('data-round-putt-axis-kind') === af.kind && el.getAttribute('data-round-putt-axis-key') === af.key;
+            el.classList.toggle('ring-1', !!match);
+            el.classList.toggle('ring-emerald-400', !!match);
+            el.classList.toggle('bg-emerald-950/70', !!match);
+        });
+
+        document.querySelectorAll('[data-round-putt-cell]').forEach(el => {
+            const parts = (el.getAttribute('data-round-putt-cell') || '').split('_');
+            const sl = parts[0], dr = parts[1];
+            if (!af) {
+                el.style.opacity = '1';
+            } else {
+                const match = (af.kind === 'slope' && sl === af.key) || (af.kind === 'dir' && dr === af.key);
+                el.style.opacity = match ? '1' : '0.32';
+            }
+        });
+
+        const bannerEl = document.getElementById('round-miss-axis-banner');
+        if (!bannerEl) return;
+        if (!af) {
+            bannerEl.classList.add('hidden');
+            bannerEl.innerHTML = '';
+            return;
+        }
+
+        const keys = [];
+        if (af.kind === 'slope') dirs.forEach(dr => keys.push(`${af.key}_${dr}`));
+        else slopes.forEach(sl => keys.push(`${sl}_${af.key}`));
+
+        let total = 0, holeIn = 0, missTotal = 0;
+        const aggCounts = { OL: 0, OC: 0, OR: 0, ML: 0, MR: 0, SL: 0, SC: 0, SR: 0 };
+        keys.forEach(k => {
+            const c = st.cells[k];
+            if (!c) return;
+            total += c.total || 0;
+            holeIn += c.holeIn || 0;
+            missTotal += c.missTotal || 0;
+            Object.keys(aggCounts).forEach(code => { aggCounts[code] += (c.counts && c.counts[code]) || 0; });
+        });
+
+        const axisTitle = af.kind === 'slope' ? `${slopeNames[af.key]} 전체` : `${dirNames[af.key]} 전체`;
+        const sucPct = total > 0 ? Math.round((holeIn / total) * 100) : 0;
+        const top3 = Object.entries(aggCounts).filter(([, cnt]) => cnt > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
+        const topHtml = top3.length > 0
+            ? top3.map(([code, cnt], idx) => {
+                const cls = idx === 0 ? 'text-rose-300 font-black' : 'text-amber-200 font-bold';
+                return `<span class="${cls}">${slotLabels[code]} ${cnt}회</span>`;
+            }).join(' · ')
+            : '<span class="text-emerald-300">미스 없음</span>';
+
+        bannerEl.classList.remove('hidden');
+        bannerEl.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <span class="text-emerald-300 font-black">${axisTitle}</span>
+                    <span class="text-slate-400 mx-1">|</span>
+                    <span class="text-white font-bold">성공률 ${sucPct}% (${holeIn}/${total})</span>
+                    <span class="text-slate-400 mx-1">·</span>
+                    ${topHtml}
+                </div>
+                <button type="button" onclick="clearRoundPuttAxisFilter()" class="shrink-0 text-[9px] px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 font-bold">해제</button>
+            </div>
+        `;
+    }
+
+    window.selectRoundPuttAxis = function(kind, key) {
+        const st = window._roundPuttHeatmapState;
+        if (st.axisFilter && st.axisFilter.kind === kind && st.axisFilter.key === key) {
+            st.axisFilter = null;
+        } else {
+            st.axisFilter = { kind, key };
+        }
+        _refreshRoundPuttAxisBanner();
+    };
+
+    window.clearRoundPuttAxisFilter = function() {
+        window._roundPuttHeatmapState.axisFilter = null;
+        _refreshRoundPuttAxisBanner();
+    };
+
+    window.selectRoundPuttHeatmapCell = function(slope, dir) {
+        window._roundPuttHeatmapState.selectedSlope = slope;
+        window._roundPuttHeatmapState.selectedDir = dir;
+
+        document.querySelectorAll('[data-round-putt-cell]').forEach(el => {
+            const match = el.getAttribute('data-round-putt-cell') === `${slope}_${dir}`;
+            el.style.outline = match ? '2px solid #ffffff' : 'none';
+            el.style.outlineOffset = match ? '-2px' : '0px';
+            el.style.zIndex = match ? '10' : '1';
+        });
+
+        const layout = _getPuttStanceLayout();
+        const slopeNames = { 'UP': '오르막', 'FL': '평지', 'DN': '내리막' };
+        const dirNames = layout.labels;
+        const slotLabels = {
+            'OL': '좌·김', 'OC': '김', 'OR': '우·김',
+            'ML': '좌측', 'MR': '우측',
+            'SL': '좌·짧음', 'SC': '짧음', 'SR': '우·짧음'
+        };
+
+        const cellData = window._roundPuttHeatmapState.cells[`${slope}_${dir}`];
+        const detailEl = document.getElementById('round-miss-cell-detail');
+        if (!detailEl) return;
+
+        if (!cellData || cellData.total === 0) {
+            detailEl.innerHTML = `<span class="text-slate-300">${slopeNames[slope]} × ${dirNames[dir]}</span><span class="text-slate-400">기록 없음</span>`;
+            return;
+        }
+
+        if (cellData.missTotal === 0) {
+            detailEl.innerHTML = `
+                <span class="text-white font-black">${slopeNames[slope]} × ${dirNames[dir]}</span>
+                <span class="text-emerald-300">미스 기록 없음 (100% 성공)</span>
+            `;
+            return;
+        }
+
+        const top3Misses = Object.entries(cellData.counts)
+            .filter(([, cnt]) => cnt > 0)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 3);
+
+        const missChipsHtml = top3Misses.map(([code, cnt], idx) => {
+            const colorCls = idx === 0 ? 'text-rose-300 font-black' : (idx === 1 ? 'text-amber-200 font-bold' : 'text-sky-200 font-bold');
+            return `<span class="${colorCls}">${slotLabels[code]} ${cnt}회</span>`;
+        }).join('<span class="text-slate-600 mx-1">·</span>');
+
+        const topCode = top3Misses[0][0];
+        const stance = window.playerStance || 'Left';
+        const isL = topCode.endsWith('L');
+        const isR = topCode.endsWith('R');
+        const isLong = topCode.startsWith('O');
+        const isShort = topCode.startsWith('S');
+
+        let cellOneLiner = '';
+        if (dir === 'ST') {
+            if (isL || isR) {
+                const isPull = (stance === 'Right') ? isL : isR;
+                const dirNote = isPull ? '당김(Pull)' : '열림·밀림(Push)';
+                const distNote = isLong ? ' + 강함' : (isShort ? ' + 짧음' : '');
+                cellOneLiner = `직진 라인에서 ${slotLabels[topCode]} 최다 → 페이스 ${dirNote}${distNote} 경향`;
+            } else if (isLong) {
+                cellOneLiner = `직진 라인에서 지나침 최다 → 스트로크 스피드가 다소 강함`;
+            } else {
+                cellOneLiner = `직진 라인에서 짧음 최다 → 스트로크 스피드 보강 필요`;
+            }
+        } else {
+            const isRightToLeft = (stance === 'Right') ? (dir === 'HK') : (dir === 'SL');
+            if (isL || isR) {
+                const isPro = isRightToLeft ? isR : isL;
+                const readTag = isPro ? '라인을 더 봄 · 프로라인(PRO)' : '라인을 덜 봄 · 아마추어라인(AMA)';
+                const distNote = isLong ? ' (스피드도 다소 강함)' : (isShort ? ' (스피드도 다소 약함)' : '');
+                cellOneLiner = `${slotLabels[topCode]} 최다 → ${readTag}${distNote}`;
+            } else if (isLong) {
+                cellOneLiner = `${slopeNames[slope]} 브레이크에서 지나침 최다 → 터치 세기 조절 필요`;
+            } else {
+                cellOneLiner = `${slopeNames[slope]} 브레이크에서 짧음 최다 → 과감한 스트로크 필요`;
+            }
+        }
+
+        detailEl.innerHTML = `
+            <div class="w-full flex flex-wrap items-center justify-between gap-1">
+                <span class="text-white font-black">${slopeNames[slope]} × ${dirNames[dir]} <span class="text-slate-400 font-semibold">(미스 ${cellData.missTotal}회)</span></span>
+                <span>${missChipsHtml}</span>
+            </div>
+            <div class="w-full text-[9px] text-amber-200/95 font-semibold mt-0.5">${cellOneLiner}</div>
+        `;
+    };
+
+    window.renderRoundPuttMissMatrix = function(targetRound) {
+        const round = targetRound || window.currentAnalysisRound;
+        const gridContainer = document.getElementById('round-miss-heatmap-grid');
+        if (!gridContainer) return;
+
+        const layout = _getPuttStanceLayout();
+        const dirs = layout.dirs;
+        const colL = document.getElementById('round-miss-col-left');
+        const colC = document.getElementById('round-miss-col-center');
+        const colR = document.getElementById('round-miss-col-right');
+
+        [
+            [colL, dirs[0]],
+            [colC, dirs[1]],
+            [colR, dirs[2]]
+        ].forEach(([el, dKey]) => {
+            if (!el) return;
+            el.innerHTML = layout.headerHtml[dKey];
+            el.setAttribute('data-round-putt-axis', '1');
+            el.setAttribute('data-round-putt-axis-kind', 'dir');
+            el.setAttribute('data-round-putt-axis-key', dKey);
+            el.classList.add('cursor-pointer', 'hover:bg-slate-800/80', 'transition-colors');
+            el.onclick = () => selectRoundPuttAxis('dir', dKey);
+        });
+
+        const coordCardEl = document.getElementById('round-miss-coord-card');
+        const remGrid = document.getElementById('round-putt-line-rem-grid');
+        const remScope = document.getElementById('round-putt-rem-scope');
+        const causeList = document.getElementById('round-putt-dist-cause-list');
+
+        if (!round || !round.shotDetails) {
+            gridContainer.innerHTML = '<div class="py-6 text-center text-[10px] text-slate-400">이 경기의 퍼팅 데이터가 없습니다.</div>';
+            if (coordCardEl) coordCardEl.innerHTML = `<div class="text-[9.5px] font-black text-indigo-300 mb-0.5">9방위 좌표분석</div><div class="text-[9.5px] text-slate-300">퍼팅 데이터가 없습니다.</div>`;
+            if (remGrid) remGrid.innerHTML = '';
+            if (causeList) causeList.innerHTML = '';
+            return;
+        }
+
+        const distFilterEl = document.getElementById('round-miss-dist-filter');
+        const distLimit = distFilterEl ? (parseFloat(distFilterEl.value) || 999) : 999;
+
+        const slopes = ['UP', 'FL', 'DN'];
+        const slopeLabels = { 'UP': '오르막', 'FL': '평지', 'DN': '내리막' };
+        const missSlots = ['OL', 'OC', 'OR', 'ML', 'MR', 'SL', 'SC', 'SR'];
+
+        const cellStore = {};
+        slopes.forEach(sl => {
+            dirs.forEach(dr => {
+                const counts = {};
+                missSlots.forEach(k => counts[k] = 0);
+                cellStore[`${sl}_${dr}`] = { total: 0, holeIn: 0, missTotal: 0, counts };
+            });
+        });
+
+        const causeTotals = { LINE: 0, SWING: 0, SPEED: 0 };
+        const subTagCounts = { LINE: {}, SWING: {}, SPEED: {} };
+        let explicitCauseCount = 0;
+        let grandTotalMisses = 0;
+
+        // 라인별 첫 펏 후 남은 거리 & 거리 미스/원인 비중 (단일 경기)
+        const statsByLine = {
+            SL: { attempts: 0, misses: 0, holeIn: 0, concedeCnt: 0, remSum: 0, remCnt: 0, okCnt: 0, sht: 0, lng: 0, cause: { LINE: 0, SWING: 0, SPEED: 0 } },
+            ST: { attempts: 0, misses: 0, holeIn: 0, concedeCnt: 0, remSum: 0, remCnt: 0, okCnt: 0, sht: 0, lng: 0, cause: { LINE: 0, SWING: 0, SPEED: 0 } },
+            HK: { attempts: 0, misses: 0, holeIn: 0, concedeCnt: 0, remSum: 0, remCnt: 0, okCnt: 0, sht: 0, lng: 0, cause: { LINE: 0, SWING: 0, SPEED: 0 } }
+        };
+
+        Object.values(round.shotDetails).forEach(rawShots => {
+            const shots = (rawShots || []).filter(sh => sh && !sh.isMulligan);
+            shots.forEach((s, idx) => {
+                if (!isPutter(s.club)) return;
+                const pDist = parseFloat(s.distance) || 0;
+                if (distLimit < 999 && pDist > distLimit) return;
+
+                const trajParts = String(s.trajectory || '').split('/');
+                let dir = trajParts[0] || 'ST';
+                let slope = trajParts[1] || 'FL';
+                if (!['SL', 'ST', 'HK'].includes(dir)) dir = 'ST';
+                if (!slopes.includes(slope)) slope = 'FL';
+
+                const nextShot = shots[idx + 1] || null;
+                const isSuccess = !!(nextShot && typeof isHoleIn === 'function' && isHoleIn(nextShot.club));
+                const isConcedeShot = !!(nextShot && typeof isConcede === 'function' && isConcede(nextShot.club));
+                const isNextPutt = !!(nextShot && isPutter(nextShot.club));
+
+                // 1) 3x3 히트맵 집계
+                const slot9 = _mapShotTo9WaySlot(s, isSuccess);
+                const cell = cellStore[`${slope}_${dir}`];
+                if (slot9 === 'MC') {
+                    cell.holeIn++;
+                    cell.total++;
+                } else if (slot9 && cell.counts[slot9] !== undefined) {
+                    cell.counts[slot9]++;
+                    cell.missTotal++;
+                    cell.total++;
+                    grandTotalMisses++;
+
+                    const interp = _interpretPuttRootCause(s, slot9, dir, slope);
+                    causeTotals[interp.causeCat]++;
+                    subTagCounts[interp.causeCat][interp.subTag] = (subTagCounts[interp.causeCat][interp.subTag] || 0) + 1;
+                    if (interp.isExplicit) explicitCauseCount++;
+                }
+
+                // 2) 라인별 남은 거리 & 거리 미스/원인 비중 집계
+                const bucket = statsByLine[dir] || statsByLine.ST;
+                bucket.attempts++;
+                if (isSuccess) bucket.holeIn++;
+                if (isConcedeShot) bucket.concedeCnt++;
+
+                const pr = String(s.puttResult || '').trim().toUpperCase();
+                const isMiss = !isSuccess && (Boolean(pr) || isConcedeShot || isNextPutt);
+                if (isMiss) {
+                    bucket.misses++;
+                    if (nextShot && !isConcedeShot && isNextPutt) {
+                        const rem = parseFloat(nextShot.distance);
+                        if (!isNaN(rem) && rem >= 0) {
+                            bucket.remSum += rem;
+                            bucket.remCnt++;
+                            if (rem <= 1.2) bucket.okCnt++;
+                        }
+                    }
+                }
+
+                const addLineCause = (rawCause, inferredType) => {
+                    const c = String(rawCause || '').trim().toUpperCase();
+                    if (c.includes('LINE') || c.includes('에임') || c.includes('라인')) bucket.cause.LINE++;
+                    else if (c.includes('SWING') || c.includes('스윙') || c.includes('밀') || c.includes('당')) bucket.cause.SWING++;
+                    else if (c.includes('SPEED') || c.includes('스피드') || c.includes('거리')) bucket.cause.SPEED++;
+                    else if (inferredType) bucket.cause[inferredType]++;
+                };
+
+                if (pr) {
+                    if (pr === 'LNG' || pr.startsWith('O')) {
+                        bucket.lng++;
+                        addLineCause(s.puttCause, 'SPEED');
+                    } else if (pr === 'SHT' || pr.startsWith('S')) {
+                        bucket.sht++;
+                        addLineCause(s.puttCause, 'SPEED');
+                    }
+                    if (pr.endsWith('L') || pr.endsWith('R') || ['PRO', 'AMA', 'PUL', 'PSH'].includes(pr)) {
+                        if (pr === 'PUL' || pr === 'PSH') addLineCause(s.puttCause, 'SWING');
+                        else addLineCause(s.puttCause, 'LINE');
+                    } else if (s.puttCause) {
+                        addLineCause(s.puttCause, null);
+                    }
+                } else if (s.puttCause) {
+                    addLineCause(s.puttCause, null);
+                }
+            });
+        });
+
+        window._roundPuttHeatmapState.cells = cellStore;
+        window._roundPuttHeatmapState.grandTotalMisses = grandTotalMisses;
+        window._roundPuttHeatmapState.axisFilter = null;
+
+        let rowsHtml = '';
+        slopes.forEach((sl, rIdx) => {
+            let colsHtml = '';
+            dirs.forEach((dr, cIdx) => {
+                const canvasId = `round-putt-hm-canvas-${sl}-${dr}`;
+                const borderR = cIdx < 2 ? 'border-r border-slate-600/80' : '';
+                const borderB = rIdx < 2 ? 'border-b border-slate-600/80' : '';
+                const cData = cellStore[`${sl}_${dr}`];
+                const hasData = cData.total > 0;
+                const holeInPct = hasData ? Math.round(((cData.holeIn || 0) / cData.total) * 100) : null;
+                const rateOverlay = hasData
+                    ? `<div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                           <span class="px-1.5 py-0.5 rounded-md bg-slate-950/60 text-white font-black text-[15px] sm:text-[17px] leading-none tracking-tight border border-white/25 shadow-md" style="text-shadow: 0 1px 3px rgba(0,0,0,0.95);">${holeInPct}%</span>
+                       </div>`
+                    : `<div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                           <span class="text-slate-500 font-bold text-xs">-</span>
+                       </div>`;
+
+                colsHtml += `
+                    <div data-round-putt-cell="${sl}_${dr}" onclick="selectRoundPuttHeatmapCell('${sl}', '${dr}')"
+                         class="relative aspect-square w-full ${borderR} ${borderB} cursor-pointer overflow-hidden">
+                        <canvas id="${canvasId}" class="w-full h-full block"></canvas>
+                        ${rateOverlay}
+                    </div>
+                `;
+            });
+            const rowBorderB = rIdx < 2 ? 'border-b border-slate-700/80' : '';
+            rowsHtml += `
+                <div class="grid grid-cols-[44px_1fr] items-stretch">
+                    <div data-round-putt-axis="1" data-round-putt-axis-kind="slope" data-round-putt-axis-key="${sl}" onclick="selectRoundPuttAxis('slope', '${sl}')"
+                         class="flex items-center justify-center text-[9px] font-extrabold text-slate-300 border-r border-slate-600/80 ${rowBorderB} bg-slate-800/50 hover:bg-slate-700/70 cursor-pointer transition-colors select-none">
+                        ${slopeLabels[sl]}
+                    </div>
+                    <div class="grid grid-cols-3 gap-0">
+                        ${colsHtml}
+                    </div>
+                </div>
+            `;
+        });
+        gridContainer.innerHTML = rowsHtml;
+
+        slopes.forEach(sl => {
+            dirs.forEach(dr => {
+                const cvs = document.getElementById(`round-putt-hm-canvas-${sl}-${dr}`);
+                if (cvs) {
+                    const cData = cellStore[`${sl}_${dr}`];
+                    _drawSeamless3x3HeatmapCanvas(cvs, cData.counts, cData.missTotal);
+                }
+            });
+        });
+
+        let selSlope = window._roundPuttHeatmapState.selectedSlope || 'UP';
+        let selDir = window._roundPuttHeatmapState.selectedDir || dirs[0];
+        if (!cellStore[`${selSlope}_${selDir}`] || cellStore[`${selSlope}_${selDir}`].total === 0) {
+            outer: for (const sl of slopes) {
+                for (const dr of dirs) {
+                    if (cellStore[`${sl}_${dr}`].total > 0) {
+                        selSlope = sl; selDir = dr;
+                        break outer;
+                    }
+                }
+            }
+        }
+        window.selectRoundPuttHeatmapCell(selSlope, selDir);
+        _refreshRoundPuttAxisBanner();
+
+        // 9방위 좌표분석 카드
+        if (grandTotalMisses < 1) {
+            const emptyMsg = distLimit === 999 ? '이 경기에 기록된 퍼팅 미스 좌표가 없습니다.' : `${distLimit}m 이내 퍼팅 미스 좌표 기록이 없습니다.`;
+            if (coordCardEl) coordCardEl.innerHTML = `<div class="text-[9.5px] font-black text-indigo-300 mb-0.5">9방위 좌표분석</div><div class="text-[9.5px] text-slate-300">${emptyMsg}</div>`;
+        } else {
+            const causeLabelMap = { LINE: '라인미스', SWING: '스윙미스', SPEED: '스피드미스' };
+            const rankedCauses = Object.entries(causeTotals).filter(([, cnt]) => cnt > 0).sort((a, b) => b[1] - a[1]);
+            const parts = rankedCauses.map(([cKey, cnt]) => {
+                const pct = Math.round((cnt / grandTotalMisses) * 100);
+                const topSub = Object.entries(subTagCounts[cKey]).sort((a, b) => b[1] - a[1])[0];
+                const subTxt = topSub ? ` (${topSub[0]})` : '';
+                return `<b class="text-white">${causeLabelMap[cKey]} ${pct}%</b><span class="text-slate-300">${subTxt}</span>`;
+            });
+            const topCauseKey = rankedCauses[0][0];
+            const topSubEntry = Object.entries(subTagCounts[topCauseKey]).sort((a, b) => b[1] - a[1])[0];
+            const primaryDetail = topSubEntry ? topSubEntry[0] : causeLabelMap[topCauseKey];
+            const basisNote = explicitCauseCount > 0 ? '' : ' <span class="text-[8px] text-slate-400">(9방위 자동)</span>';
+
+            if (coordCardEl) {
+                coordCardEl.innerHTML = `
+                    <div class="text-[9.5px] font-black text-indigo-300 mb-0.5">9방위 좌표분석${basisNote}</div>
+                    <div class="text-[9.5px] text-slate-200 leading-snug break-keep">
+                        ${parts.join(' · ')} 순이며, 주로 <b class="text-amber-300">${primaryDetail}</b> 경향이 두드러집니다.
+                    </div>
+                `;
+            }
+        }
+
+        // 라인별 첫 펏 후 남은 거리 + 라인별 거리 미스 & 미스 원인 비중
+        const LINE_DEFS = [
+            { key: 'SL', label: '슬라이스', badgeCls: 'text-sky-300' },
+            { key: 'ST', label: '똑바로',   badgeCls: 'text-emerald-300' },
+            { key: 'HK', label: '훅',       badgeCls: 'text-amber-300' }
+        ];
+        const totalConcedeCnt = LINE_DEFS.reduce((acc, ld) => acc + (statsByLine[ld.key]?.concedeCnt || 0), 0);
+        if (remScope) {
+            const baseScopeTxt = distLimit < 999 ? `${distLimit}m↓·OK제외` : '실측잔여·OK제외';
+            remScope.innerText = `${baseScopeTxt} · OK ${totalConcedeCnt}개`;
+        }
+        if (remGrid) {
+            remGrid.innerHTML = LINE_DEFS.map(ld => {
+                const st = statsByLine[ld.key];
+                const avgRemTxt = st.remCnt > 0 ? `${(st.remSum / st.remCnt).toFixed(1)}m` : '--m';
+                const subInfoTxt = `OK ${st.concedeCnt}개${st.remCnt > 0 ? ` · 1m내${Math.round((st.okCnt / st.remCnt) * 100)}%` : ''}`;
+                return `<div class="bg-slate-900/90 border border-slate-700/90 rounded-md px-1.5 py-1.5 flex flex-col items-center justify-center">
+                    <span class="text-[8.5px] font-black ${ld.badgeCls}">${ld.label}</span>
+                    <span class="text-xs font-black text-white mt-0.5 leading-tight">${avgRemTxt}</span>
+                    <span class="text-[7.5px] text-emerald-300/90 font-semibold mt-0.5 leading-none">${subInfoTxt}</span>
+                </div>`;
+            }).join('');
+        }
+        if (causeList) {
+            const causeLabels = { LINE: '라인/에임', SWING: '스윙/밀당', SPEED: '스피드/거리' };
+            causeList.innerHTML = LINE_DEFS.map(ld => {
+                const st = statsByLine[ld.key];
+                const distMissTot = st.sht + st.lng;
+                const shtPct = distMissTot > 0 ? Math.round((st.sht / distMissTot) * 100) : 0;
+                const lngPct = distMissTot > 0 ? (100 - shtPct) : 0;
+                const distSummary = distMissTot > 0
+                    ? `<span class="text-blue-300">짧음 ${shtPct}%</span> · <span class="text-rose-300">길음 ${lngPct}%</span>`
+                    : `<span class="text-slate-400">거리미스 없음</span>`;
+
+                const cTot = st.cause.LINE + st.cause.SWING + st.cause.SPEED;
+                let causeSummary = `<span class="text-slate-400">원인미기록</span>`;
+                if (cTot > 0) {
+                    const sortedC = Object.entries(st.cause).sort((a, b) => b[1] - a[1]);
+                    causeSummary = sortedC
+                        .filter(([, cnt]) => cnt > 0)
+                        .slice(0, 2)
+                        .map(([k, cnt]) => `${causeLabels[k]} ${Math.round((cnt / cTot) * 100)}%`)
+                        .join(' · ');
+                }
+
+                return `<div class="bg-slate-900/90 border border-slate-700/90 rounded-md px-2 py-1 flex items-center justify-between gap-1.5 text-[8.5px]">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="font-black ${ld.badgeCls} shrink-0">${ld.label}</span>
+                        <span class="font-bold truncate">${distSummary}</span>
+                    </div>
+                    <span class="text-indigo-200 font-bold shrink-0 text-right">${causeSummary}</span>
+                </div>`;
+            }).join('');
+        }
+    };
