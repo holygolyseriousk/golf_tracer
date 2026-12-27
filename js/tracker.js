@@ -1121,6 +1121,106 @@ window.handleHoleDistanceChange = function() {
 
     window.closeShotModal = function() { document.getElementById('shot-input-modal').classList.add('hidden'); }
     
+    window.computeModalPlaysLikeInfo = function() {
+        const st = window.modalShotState || {};
+        const c = st.club;
+        const d = parseFloat(st.distance) || 0;
+        if (!c || d <= 0 || isPutter(c) || isHoleIn(c) || isConcede(c) || isPenalty(c) || isSpecialTee(c)) {
+            return { valid: false, rawDist: d, playsLikeM: d, totalDelta: 0, windDeltaM: 0, elevDeltaM: 0, windTag: '', elevTag: '' };
+        }
+
+        // 1) 바람 보정: 실측 풍속(Open-Meteo) 우선, 없으면 라운드 바람 세기 매핑
+        const wDir = st.windDir || '무';
+        let windDeltaM = 0;
+        let windTag = '';
+        if (wDir !== '무') {
+            let speedMs = 0;
+            const rw = window.currentRoundWeather;
+            if (rw && typeof rw.windSpeedMs === 'number') {
+                const isBack9 = currentHole >= 10;
+                speedMs = (isBack9 && typeof rw.backWindMs === 'number') ? rw.backWindMs : (typeof rw.frontWindMs === 'number' ? rw.frontWindMs : rw.windSpeedMs);
+            } else {
+                const rWind = document.getElementById('round-wind') ? document.getElementById('round-wind').value : '중간';
+                const spdMap = { '없음': 1.0, '약함': 2.5, '중간': 4.5, '강함': 7.0 };
+                speedMs = spdMap[rWind] !== undefined ? spdMap[rWind] : 4.0;
+            }
+            if (wDir === '앞') {
+                windDeltaM = Math.round(d * Math.min(0.22, speedMs * 0.015));
+                if (windDeltaM > 0) windTag = `맞바람 +${fmtFieldDist(windDeltaM, 0)}`;
+            } else if (wDir === '뒤') {
+                windDeltaM = -Math.round(d * Math.min(0.16, speedMs * 0.011));
+                if (windDeltaM < 0) windTag = `뒷바람 -${fmtFieldDist(Math.abs(windDeltaM), 0)}`;
+            } else if (wDir === '슬라이스' || wDir === '훅') {
+                windDeltaM = Math.round(d * Math.min(0.06, speedMs * 0.004));
+                windTag = windDeltaM > 0 ? `${wDir}풍 +${fmtFieldDist(windDeltaM, 0)}` : `${wDir}풍(좌우주의)`;
+            }
+        }
+
+        // 2) 고도 / 경사 보정 (티샷·세컨샷 공통: 조정 모달 고저차 우선, 10m 이상 시 1.15x 적용)
+        let elevDeltaM = 0;
+        let elevTag = '';
+        const isTeeShotNow = st.isFirst || isTee(st.landing);
+        const hasManualShotElev = (st.shotElev !== null && st.shotElev !== undefined && !isNaN(st.shotElev));
+
+        if (hasManualShotElev) {
+            const sElev = parseInt(st.shotElev, 10) || 0;
+            if (sElev !== 0) {
+                const factor = Math.abs(sElev) >= 10 ? 1.15 : 1.0;
+                elevDeltaM = Math.round(sElev * factor);
+                elevTag = sElev > 0 ? `오르막 +${fmtFieldDist(sElev, 0)}` : `내리막 ${fmtFieldDist(sElev, 0)}`;
+            }
+        } else if (isTeeShotNow) {
+            const holeElev = parseInt(document.getElementById('hole-elevation')?.value, 10) || 0;
+            if (holeElev !== 0) {
+                const factor = Math.abs(holeElev) >= 10 ? 1.15 : 1.0;
+                elevDeltaM = Math.round(holeElev * factor);
+                elevTag = holeElev > 0 ? `오르막 +${fmtFieldDist(holeElev, 0)}` : `내리막 ${fmtFieldDist(holeElev, 0)}`;
+            }
+        } else {
+            const und = st.undulation || '평지';
+            if (und === '오르막') {
+                elevDeltaM = Math.max(2, Math.round(d * 0.05));
+                elevTag = `오르막 +${fmtFieldDist(elevDeltaM, 0)}`;
+            } else if (und === '내리막') {
+                elevDeltaM = -Math.max(2, Math.round(d * 0.04));
+                elevTag = `내리막 -${fmtFieldDist(Math.abs(elevDeltaM), 0)}`;
+            }
+        }
+
+        const totalDelta = windDeltaM + elevDeltaM;
+        const playsLikeM = Math.max(1, Math.round(d + totalDelta));
+        return { valid: true, rawDist: d, playsLikeM, totalDelta, windDeltaM, elevDeltaM, windTag, elevTag };
+    };
+
+    window.getModalRecommendationDistM = function() {
+        const st = window.modalShotState || {};
+        const rawD = parseFloat(st.distance) || 0;
+        const curPar = parBoardData[currentHole] || 4;
+        const isPar45Tee = (st.isFirst || isTee(st.landing)) && curPar > 3;
+        if (isPar45Tee) return rawD;
+        const pl = window.computeModalPlaysLikeInfo();
+        return pl.valid ? pl.playsLikeM : rawD;
+    };
+
+    window.syncModalAutoClubByPlaysLike = function() {
+        const st = window.modalShotState;
+        if (!st || st.clubManuallyPicked) return false;
+        const c = st.club;
+        if (isPutter(c) || isHoleIn(c) || isConcede(c) || isPenalty(c) || isSpecialTee(c)) return false;
+        const recDist = window.getModalRecommendationDistM();
+        const bestClub = window.pickSmartDefaultClubForShot(recDist, {
+            isFirst: st.isFirst,
+            par: parBoardData[currentHole] || 4,
+            landing: st.landing
+        });
+        if (bestClub && bestClub !== st.club) {
+            st.club = bestClub;
+            syncModalLieOptions();
+            return true;
+        }
+        return false;
+    };
+
     window.renderModalPlaysLikeBar = function() {
         const bar = document.getElementById('modal-plays-like-bar');
         const valEl = document.getElementById('modal-plays-like-value');
@@ -1218,18 +1318,9 @@ window.handleHoleDistanceChange = function() {
         const st = window.modalShotState;
         const isPt = isPutter(st.club) || isConcede(st.club) || isHoleIn(st.club);
         st.distance = isPt ? fromInputPutt(val, 2) : fromInputField(val, 1);
-        if (!isPt && !isHoleIn(st.club) && !isConcede(st.club) && !isPenalty(st.club) && !isSpecialTee(st.club) && !st.clubManuallyPicked) {
-            const bestClub = window.pickSmartDefaultClubForShot(st.distance, {
-                isFirst: st.isFirst,
-                par: parBoardData[currentHole] || 4,
-                landing: st.landing
-            });
-            if (bestClub && bestClub !== st.club) {
-                st.club = bestClub;
-                syncModalLieOptions();
-                renderModalUI();
-                return;
-            }
+        if (!isPt && window.syncModalAutoClubByPlaysLike()) {
+            renderModalUI();
+            return;
         }
         renderModalPlaysLikeBar();
         renderModalCaddyInsight();
@@ -1244,17 +1335,7 @@ window.handleHoleDistanceChange = function() {
         } else {
             const curDisp = toDisplayField(st.distance, 0);
             st.distance = Math.max(0, fromInputField(Math.max(0, curDisp + val), 1));
-            if (!isHoleIn(st.club) && !isConcede(st.club) && !isPenalty(st.club) && !isSpecialTee(st.club) && !st.clubManuallyPicked) {
-                const bestClub = window.pickSmartDefaultClubForShot(st.distance, {
-                    isFirst: st.isFirst,
-                    par: parBoardData[currentHole] || 4,
-                    landing: st.landing
-                });
-                if (bestClub) {
-                    st.club = bestClub;
-                    syncModalLieOptions();
-                }
-            }
+            window.syncModalAutoClubByPlaysLike();
         }
         renderModalUI();
     }
@@ -1307,21 +1388,11 @@ window.handleHoleDistanceChange = function() {
     window.setModalLand = function(l) {
         const st = window.modalShotState;
         st.landing = l;
-        if (!isPutter(st.club) && !isHoleIn(st.club) && !isConcede(st.club) && !isPenalty(st.club) && !isSpecialTee(st.club) && !st.clubManuallyPicked) {
-            const bestClub = window.pickSmartDefaultClubForShot(st.distance, {
-                isFirst: st.isFirst,
-                par: parBoardData[currentHole] || 4,
-                landing: l
-            });
-            if (bestClub) {
-                st.club = bestClub;
-                syncModalLieOptions();
-            }
-        }
+        window.syncModalAutoClubByPlaysLike();
         renderModalUI();
     }
-    window.setModalWindDir = function(w) { window.modalShotState.windDir = w; window.modalShotState.windTouched = true; renderModalUI(); }
-    window.setModalUndul = function(u) { window.modalShotState.undulation = u; renderModalUI(); }
+    window.setModalWindDir = function(w) { window.modalShotState.windDir = w; window.modalShotState.windTouched = true; window.syncModalAutoClubByPlaysLike(); renderModalUI(); }
+    window.setModalUndul = function(u) { window.modalShotState.undulation = u; window.syncModalAutoClubByPlaysLike(); renderModalUI(); }
     window.setModalTargetMiss = function(tm) { window.modalShotState.targetMiss = tm; renderModalUI(); }
     window.toggleModalShortSide = function() { window.modalShotState.shortSide = !window.modalShotState.shortSide; renderModalUI(); }
     window.setModalPuttResult = function(pr) {
@@ -1581,11 +1652,14 @@ window.handleHoleDistanceChange = function() {
         // 상단 3줄: 현재 샷순서 & 남은거리 구간별 과거 클럽 추천 TOP 2 (평균비거리 · 온그린/FIR · 주요 탄착방향)
         // =====================================================================
         if (dh && dt) {
-            const curDist = parseFloat(st.distance) || 0;
-            const bucket = getCaddyDistanceBucket(curDist);
+            const rawDist = parseFloat(st.distance) || 0;
             const shotOrder = typeof st.shotOrder === 'number' ? st.shotOrder : (st.isFirst ? 0 : 1);
             const currentPar = parBoardData[currentHole] || 4;
             const isPar45Tee = (shotOrder === 0 && currentPar > 3);
+            const plInfo = (!isPar45Tee && typeof window.computeModalPlaysLikeInfo === 'function') ? window.computeModalPlaysLikeInfo() : null;
+            const curDist = (plInfo && plInfo.valid) ? plInfo.playsLikeM : rawDist;
+            const isPlaysLikeRec = !!(plInfo && plInfo.valid && Math.round(plInfo.playsLikeM) !== Math.round(rawDist));
+            const bucket = getCaddyDistanceBucket(curDist);
             const orderLabel = shotOrder === 0 ? (currentPar === 3 ? '파3 티샷' : '티샷') : (shotOrder === 1 ? '세컨샷' : `${shotOrder + 1}rd샷`);
 
             if (!bucket) {
@@ -1696,7 +1770,7 @@ window.handleHoleDistanceChange = function() {
                 };
 
                 let dRes = scanDistClubs('EXACT', bucket.match);
-                let scopeTag = `${orderLabel} · ${bucket.label}`;
+                let scopeTag = isPlaysLikeRec ? `${orderLabel} · 체감 ${fmtFieldDist(curDist, 0)} (${bucket.label})` : `${orderLabel} · ${bucket.label}`;
                 let fbTag = '';
 
                 if (dRes.tot === 0 && shotOrder >= 1) {

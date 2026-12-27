@@ -116,11 +116,17 @@
         
         let normDist = rawDist;
         let layout = (roundObj.holeLayouts && roundObj.holeLayouts[hIdx]) ? roundObj.holeLayouts[hIdx] : '스트레이트';
-        let elev = (roundObj.holeElevations && roundObj.holeElevations[hIdx]) ? parseInt(roundObj.holeElevations[hIdx]) : 0;
+        let hasShotElev = !!(shotObj && shotObj.shotElev !== undefined && shotObj.shotElev !== null && shotObj.shotElev !== '' && !isNaN(parseInt(shotObj.shotElev, 10)));
+        let elev = hasShotElev
+            ? parseInt(shotObj.shotElev, 10)
+            : ((roundObj.holeElevations && roundObj.holeElevations[hIdx]) ? parseInt(roundObj.holeElevations[hIdx], 10) : 0);
         let stance = window.playerStance || 'Left';
 
-        // 1. 경사도(고도) 보정: 내리막이면 거리가 늘어난 것이므로 차감, 오르막이면 거리가 준 것이므로 더함
-        normDist += elev;
+        // 1. 경사도(고도) 보정: 샷별 개별 고저차(shotElev) 우선 반영, 10m 이상 시 1.15x 체감 계수 일관 적용
+        if (elev !== 0) {
+            let elevFactor = Math.abs(elev) >= 10 ? 1.15 : 1.0;
+            normDist += Math.round(elev * elevFactor);
+        }
 
         // 2. 도그렉 코스 최단거리 보정 (드라이버 기준)
         if (isDriver(club)) {

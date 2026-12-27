@@ -3365,7 +3365,12 @@
             elevSel.dispatchEvent(new Event('change', { bubbles: true }));
           }
         }
-        if (typeof window.renderModalPlaysLikeBar === 'function') {
+        if (typeof window.syncModalAutoClubByPlaysLike === 'function') {
+          window.syncModalAutoClubByPlaysLike();
+        }
+        if (typeof window.renderModalUI === 'function') {
+          window.renderModalUI();
+        } else if (typeof window.renderModalPlaysLikeBar === 'function') {
           window.renderModalPlaysLikeBar();
         }
         closeElevModal();
